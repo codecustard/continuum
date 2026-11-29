@@ -51,28 +51,17 @@ The `content` package is separate from `continuum` on purpose: it's a demo of th
 
 ## Clip
 
-**[demo/continuum-demo.mp4](../demo/continuum-demo.mp4)** (59 s, 1280×720, no audio, captions on screen). Recorded in a headless browser against the live sites; nothing is staged:
-
-1. Every One Counts loads *Block Party* from its Walrus record (`ones.suikoi.life/?walrus=f0vP2h…`).
-2. Suiscan shows the original ContentRef's fields (game, author, blob ID).
-3. The demo page reads it from Sui and draws it.
-4. The page remixes *Speedrun*: the record goes to Walrus, then `content_ref::remix` is signed with the testnet deploy key (a script stands in for the wallet; no wallet window is shown). Real time, not sped up.
-5. The lineage shows four items, each link verified by `derive`; then the real transaction on Suiscan.
-6. Repo and demo links.
-
-Recording scripts: `demo/clip/` (Playwright + ffmpeg). Running them makes a new remix on testnet.
-
-## 60-second clip (script)
-
-Screen recording at 1280×720, browser zoom 110%, cursor visible. No voice needed; captions in brackets.
+**[demo/continuum-demo.mp4](../demo/continuum-demo.mp4)** (60 s, 1280×720, no audio, captions on screen). Recorded in a headless browser against the live sites; nothing is staged:
 
 | Time | On screen | Caption |
 | --- | --- | --- |
-| 0:00–0:08 | Every One Counts, playing *Block Party* (the duck wave) | [A run made in Every One Counts] |
-| 0:08–0:15 | Suiscan: the original ContentRef `0x47e8…e1c4`, fields visible (game, author, blob_id) | [Recorded on Sui as a ContentRef. The run itself lives on Walrus] |
-| 0:15–0:25 | Demo page loads the original: "made in Every One Counts by 0xccgg", waves drawn | [A second game reads it from Sui and draws it its own way] |
-| 0:25–0:40 | Click "Speedrun", wallet (Slush, testnet) pops up, approve; page reloads with the new item | [Remix it. The wallet signs one transaction] |
-| 0:40–0:52 | Lineage section: new item → Goose Rush → Block Party, each "verified by provenance::derive" | [Lineage is verified on chain, not claimed] |
-| 0:52–0:60 | Repo and site URL | [Continuum: open standard for games that build on each other. github.com/codecustard/continuum] |
+| 0:00–0:07 | Every One Counts loads *Block Party* from its Walrus record (`ones.suikoi.life/?walrus=f0vP2h…`) | A level from the game Every One Counts, saved on Walrus |
+| 0:07–0:14 | Suiscan: the original ContentRef `0x47e8…e1c4`, fields (game, author, blob ID) | It's registered on Sui: which game, who made it, where it's stored |
+| 0:14–0:22 | Demo page reads it from Sui and draws the level | A different app reads it from Sui and shows it its own way |
+| 0:22–0:38 | Click *Speedrun*: the record goes to Walrus, then `content_ref::remix` is signed with the testnet deploy key (a script stands in for the wallet; no wallet window). Real time | Make your own version (signed here with a testnet key) / Saved. Your version is now on Sui testnet |
+| 0:38–0:44 | The new item's family tree: it links back to *Block Party*, the link checked by `derive` | It links back to the original. Sui checks the link, so it can't be faked |
+| 0:44–0:50 | A remix of a remix of a remix (`0x879a…8397`): four items | Remixes of remixes keep the whole trail |
+| 0:50–0:55 | Suiscan: the remix transaction | The real transaction on Sui testnet |
+| 0:55–1:00 | Repo and demo links | |
 
-Before recording: have testnet SUI in the wallet, and remix from *Goose Rush* so the chain shows three items.
+Recording scripts: `demo/clip/` (Playwright + ffmpeg). Running them makes a new remix on testnet.

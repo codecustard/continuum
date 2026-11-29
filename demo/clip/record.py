@@ -2,7 +2,7 @@ import asyncio, json, time
 from playwright.async_api import async_playwright
 
 ORIG = '0x47e8725c9a53b2917922c3db5bfac3dfd6743e0889a54fb8c84f73bf2878e1c4'
-SPEED = '0xe96a136211ad81d8e19bab1858e763eda87ef564a67553128bc4d57660a01e80'
+DEEP = '0x879af74cdfbead905e6a95163d76cde9f028ae574608a22e0e0bdd5ca26a8397'
 BLOB = 'f0vP2hOST23DjxJ0yCv77GqFIC7jkeQOOyBSXVgXxPY'
 DEMO = 'https://codecustard.github.io/continuum/demo/'
 
@@ -56,62 +56,64 @@ async def main():
         await ctx.add_init_script(WALLET_JS)
         pg = await ctx.new_page()
 
-        # 1. Every One Counts loads the run from its Walrus record
+        # 1. Every One Counts loads the level from its Walrus record
         await pg.goto(f'https://ones.suikoi.life/?walrus={BLOB}')
         await pg.wait_for_url('**/?run=*', timeout=30000)
         await pg.wait_for_selector('text=PLAY NOW', timeout=30000)
-        await cap(pg, 'Every One Counts: the run "Block Party", loaded from its record on Walrus')
+        await cap(pg, 'A level from the game Every One Counts, saved on Walrus')
         await pg.wait_for_timeout(1500); mark('s1')
-        await pg.wait_for_timeout(9000); mark('s1e')
+        await pg.wait_for_timeout(8000); mark('s1e')
 
-        # 2. The same run, recorded on Sui as a ContentRef
+        # 2. Registered on Sui
         await pg.goto(f'https://suiscan.xyz/testnet/object/{ORIG}')
         await pg.wait_for_selector('text=Object ID', timeout=40000)
         await pg.wait_for_timeout(2500)
-        try:
-            await pg.click('text=Fields', timeout=5000); await pg.wait_for_timeout(2500)
-        except Exception as e:
-            print('fields tab', e)
-        await cap(pg, 'Recorded on Sui testnet as a ContentRef: game, author, Walrus blob ID')
+        await pg.click('text=Fields'); await pg.wait_for_timeout(2500)
+        await pg.evaluate("""() => { const el=[...document.querySelectorAll('div,span')].find(e=>e.children.length===0 && /^Author$/i.test(e.innerText.trim())); if(el){ el.scrollIntoView({block:'center'}); window.scrollBy(0,40);} }""")
+        await cap(pg, "It's registered on Sui: which game, who made it, where it's stored")
         await pg.wait_for_timeout(1000); mark('s2')
-        await pg.mouse.wheel(0, 300); await pg.wait_for_timeout(8000); mark('s2e')
+        await pg.wait_for_timeout(7500); mark('s2e')
 
-        # 3. A second game reads it from Sui and draws it its own way
+        # 3. A different app reads it from Sui
         await pg.goto(f'{DEMO}?ref={ORIG}')
-        await pg.wait_for_selector('text=2 · Lineage on Sui', timeout=40000)
-        await cap(pg, 'A second game reads the ContentRef from Sui and draws the run its own way')
+        await pg.wait_for_selector('text=Its family tree', timeout=40000)
+        await cap(pg, 'A different app reads it from Sui and shows it its own way')
         await pg.wait_for_timeout(1500); mark('s3')
-        await pg.mouse.wheel(0, 260); await pg.wait_for_timeout(9500); mark('s3e')
+        await pg.mouse.wheel(0, 330); await pg.wait_for_timeout(8500); mark('s3e')
 
-        # 4. Remix it (from the Speedrun remix, so the chain grows to four)
-        await pg.goto(f'{DEMO}?ref={SPEED}')
-        await pg.wait_for_selector('[data-twist="rush"]', timeout=40000)
+        # 4. Make your own version
         await pg.evaluate("document.querySelector('[data-twist]').scrollIntoView({block:'center'})")
-        await cap(pg, 'Remix it: the new record goes to Walrus, the remix is signed with a testnet key')
+        await cap(pg, 'Make your own version (signed here with a testnet key)')
         await pg.wait_for_timeout(2500); mark('s4')
-        await pg.click('[data-twist="rush"]'); mark('s4click')
+        await pg.click('[data-twist="short"]'); mark('s4click')
         await pg.wait_for_selector('#status.done', timeout=120000); mark('s4done')
         await pg.evaluate("window.scrollTo(0,0)")
-        await cap(pg, 'Published: a new ContentRef on Sui testnet')
+        await cap(pg, 'Saved. Your version is now on Sui testnet')
         await pg.wait_for_timeout(4000); mark('s4e')
         new_id = await pg.input_value('#refId')
         digest = await pg.evaluate('window.__digest')
 
-        # 5. Lineage: verified by provenance::derive, then the real transaction
-        await pg.evaluate("document.querySelector('.chain').scrollIntoView({block:'start'}); window.scrollBy(0,-60)")
-        await cap(pg, 'Lineage on Sui: every link verified by provenance::derive, not claimed')
+        # 5. The family tree, a longer trail, the real transaction
+        await pg.evaluate("document.querySelector('.tree').scrollIntoView({block:'start'}); window.scrollBy(0,-90)")
+        await cap(pg, 'It links back to the original. Sui checks the link, so it can\'t be faked')
         await pg.wait_for_timeout(1000); mark('s5')
-        await pg.wait_for_timeout(6500); mark('s5e')
+        await pg.wait_for_timeout(6000); mark('s5e')
+        await pg.goto(f'{DEMO}?ref={DEEP}')
+        await pg.wait_for_selector('text=Its family tree', timeout=40000)
+        await pg.evaluate("document.querySelector('.tree').scrollIntoView({block:'start'}); window.scrollBy(0,-90)")
+        await cap(pg, 'Remixes of remixes keep the whole trail')
+        await pg.wait_for_timeout(1500); mark('s5d')
+        await pg.wait_for_timeout(5500); mark('s5de')
         await pg.goto(f'https://suiscan.xyz/testnet/tx/{digest}')
         await pg.wait_for_timeout(9000)
-        await cap(pg, f'The remix transaction on Suiscan (testnet): {digest[:10]}…')
+        await cap(pg, f'The real transaction on Sui testnet ({digest[:10]}…)')
         await pg.wait_for_timeout(1000); mark('s5b')
-        await pg.wait_for_timeout(6000); mark('s5be')
+        await pg.wait_for_timeout(5500); mark('s5be')
 
         # 6. End card
         await pg.goto('file:///tmp/clip/endcard.html')
         await pg.wait_for_timeout(2500); mark('s6')
-        await pg.wait_for_timeout(8500); mark('s6e')
+        await pg.wait_for_timeout(7000); mark('s6e')
 
         await ctx.close(); await b.close()
         json.dump({'marks': marks, 'new_id': new_id, 'digest': digest}, open('/tmp/clip/marks.json', 'w'), indent=1)
