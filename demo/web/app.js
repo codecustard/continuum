@@ -67,6 +67,23 @@ async function lineage(id) {
 }
 
 // ---------- Walrus reads ----------
+/** Remixes made from `id`: Published events from the content package whose parent is `id`, each re-checked on its object. */
+async function children(id) {
+  if (!CONFIG.package) return [];
+  const type = `${CONFIG.package}::content_ref::Published`;
+  const want = id.toLowerCase();
+  const ids = [];
+  let after = null;
+  for (let page = 0; page < 20; page++) {
+    const d = await gql('query($t:String!,$a:String){ events(filter:{type:$t}, first:50, after:$a){ pageInfo{ hasNextPage endCursor } nodes{ contents{ json } } } }', { t: type, a: after });
+    for (const n of d.events.nodes) { const j = n.contents?.json; if (j?.parent && String(j.parent).toLowerCase() === want) ids.push(j.id); }
+    if (!d.events.pageInfo.hasNextPage) break;
+    after = d.events.pageInfo.endCursor;
+  }
+  const refs = await Promise.all(ids.map((c) => readRef(c).catch(() => null)));
+  return refs.filter((r) => r && isContentRef(r.type) && sourceOf(r.f.parent)?.id?.toLowerCase() === want);
+}
+
 async function readRecord(blobId) {
   if (!BLOB_RE.test(blobId)) throw new Error('bad blob id');
   const r = await fetch(`${AGG}/v1/blobs/${blobId}`);
@@ -120,6 +137,12 @@ function renderTree(chain) {
     return `<li><div class="leaf${here ? ' here' : ''}"><div><div class="leaf-name">${name}</div><div class="leaf-meta">${meta}</div></div><div class="leaf-end">${tag}${open}</div></div>${link}</li>`;
   }).join('');
   return `<ol class="tree">${items}</ol>`;
+}
+
+function renderKids(kids) {
+  if (!kids.length) return '<p class="muted">No remixes of this one yet. Make the first below.</p>';
+  const items = kids.map((k) => `<li><div class="leaf"><div><div class="leaf-name">${esc(k.f.name)}</div><div class="leaf-meta">${esc(gameName(k.f.game))} · by ${esc(who(k.f.author))}</div></div><div class="leaf-end"><a class="view" href="?ref=${k.id}">View</a></div></div></li>`).join('');
+  return `<p class="join"><span class="check" aria-hidden="true">✓</span> Each one links back to this level <span class="muted">· checked on Sui</span></p><ul class="tree kids">${items}</ul>`;
 }
 
 function renderDev(chain, ref) {
@@ -205,7 +228,7 @@ async function load(id) {
   $('#out').innerHTML = '<p class="muted">Loading…</p>';
   try {
     if (!ID_RE.test(id)) throw new Error('That link doesn\'t point to an item. Try one of the examples.');
-    const chain = await lineage(id);
+    const [chain, kids] = await Promise.all([lineage(id), children(id).catch(() => [])]);
     const head = chain[0];
     if (!isContentRef(head.type)) throw new Error('That object is not a ContentRef');
     const rec = await readRecord(head.f.blob_id);
@@ -213,6 +236,7 @@ async function load(id) {
     $('#out').innerHTML = `
       <section><h3>The level</h3>${renderRecord(rec, head)}</section>
       <section><h3>Its family tree</h3>${renderTree(chain)}</section>
+      <section><h3>Remixes of this (${kids.length})</h3>${renderKids(kids)}</section>
       ${remixable ? `<section><h3>Make your own version</h3>
         <div class="row">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn" data-twist="${k}"><b>${esc(t.label)}</b><span>${esc(t.hint)}</span></button>`).join('')}</div>
         <p class="small muted">Your version is saved and added to the tree, with a link back to this one. Needs a Sui wallet (like Slush) set to testnet, with free test coins.</p>
