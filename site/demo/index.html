@@ -3,74 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Continuum demo: one item, two games</title>
-<meta name="description" content="A run made in Every One Counts, recorded on Sui testnet, read and remixed by a second game with on-chain lineage.">
+<title>Remix a level across games · Continuum demo</title>
+<meta name="description" content="Make a level in one game, remix it in another, and the credit follows it. A live demo on Sui testnet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#141518);--ink:light-dark(#18191d,#ececea);--muted:light-dark(#5a5d66,#a2a5ad);
-  --line:light-dark(#e3e3e6,#2b2d33);--soft:light-dark(#f5f5f6,#1c1d21);--hi:#cf3528;--hi-deep:#a9271c;--ok:light-dark(#1f6b52,#5fc39a)}
+  --line:light-dark(#e3e3e6,#2b2d33);--soft:light-dark(#f5f5f6,#1c1d21);--hi:#cf3528;--hi-deep:light-dark(#a9271c,#ef6a5d);--ok:light-dark(#1f6b52,#5fc39a);--okbg:light-dark(#e8f4ee,#16271f)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:40px 20px 80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 80px}
 h1,h2,h3{font-family:"Familjen Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0}
-h1{font-size:clamp(30px,5vw,44px)}
-h2{font-size:28px;margin:4px 0 6px}
-h3{font-size:15px;color:var(--muted);font-weight:500;margin:34px 0 10px}
+h1{font-size:clamp(32px,5.4vw,50px);letter-spacing:-.01em}
+h2{font-size:30px;margin:2px 0 6px}
+h3{font-size:22px;margin:44px 0 12px}
 p{margin:8px 0}
 a{color:var(--hi-deep)}a:hover{color:var(--hi)}
-code{font:13px "JetBrains Mono",ui-monospace,monospace}
-.lede{color:var(--muted);max-width:62ch}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px}
-.bar input{flex:1 1 380px;min-width:0;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:13px "JetBrains Mono",monospace}
-.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:600 14px "Instrument Sans",sans-serif;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+code{font:13px "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.top{font-size:14px;color:var(--muted);margin:0 0 18px}
+.lede{color:var(--muted);font-size:19px;max-width:58ch;margin-top:14px}
+.examples{font-size:15px;color:var(--muted);margin-top:14px}
+.btn{min-height:48px;padding:8px 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:600 16px "Instrument Sans",sans-serif;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;text-decoration:none;gap:1px}
+.btn span{font-weight:400;font-size:14px;opacity:.8}
 .btn:hover{background:var(--hi);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.small{font-size:14px}.muted{color:var(--muted)}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.kicker{font-size:14px;color:var(--muted)}
-.blurb{font-size:17px}
-.boss-line{margin-top:12px}
+.btn:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.small{font-size:15px}.muted{color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.kicker{font-size:15px;color:var(--muted);margin:0}
+.blurb{font-size:18px}
+.boss-line{margin-top:14px}
 .waves{list-style:none;padding:0;margin:8px 0 0;border-top:1px solid var(--line)}
-.waves li{display:grid;grid-template-columns:70px 1fr auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.waves li{display:grid;grid-template-columns:72px 1fr auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
 .waves .wn{color:var(--muted)}.waves .wcount{font-variant-numeric:tabular-nums;color:var(--muted)}
 .waves li.boss .wn,.waves li.boss .wname{color:var(--hi-deep);font-weight:600}
-.chain{list-style:none;padding:0;margin:0}
-.chain .node{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--soft)}
-.chain .link{font-size:13px;padding:6px 0 6px 18px;color:var(--muted)}
-.chain .link.ok{color:var(--ok)}
+.tree{list-style:none;padding:0;margin:0}
+.leaf{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--soft)}
+.leaf.here{border:2px solid var(--ink);background:var(--bg)}
+.leaf-name{font-weight:600;font-size:18px}
+.leaf-meta{font-size:15px;color:var(--muted)}
+.leaf-end{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.tag.soft{background:var(--line);color:var(--ink)}
+.view{font-weight:600;font-size:15px}
+.join{display:flex;align-items:center;gap:8px;padding:8px 0 8px 22px;font-size:15px;color:var(--ok);font-weight:600}
+.check{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;background:var(--okbg);color:var(--ok);font-size:13px}
 .err{color:var(--hi-deep)}
-#status{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--soft)}
-#status.done{border:1px solid var(--ok)}
-footer{margin-top:48px;font-size:14px;color:var(--muted)}
+#status{margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--soft);font-size:16px}
+#status.done{background:var(--okbg);color:var(--ok);font-weight:600}
+#status.done a{color:inherit}
+details{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;font-size:15px}
+summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.bar input{flex:1 1 360px;min-width:0;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:13px "JetBrains Mono",monospace}
+.bar .btn{min-height:44px;font-size:14px}
+.ids{padding-left:20px}.ids li{margin:6px 0}
+@media (max-width:560px){.leaf{flex-direction:column;align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <p class="small muted"><a href="../">Continuum</a> · demo on Sui testnet</p>
-  <h1>One item, two games</h1>
-  <p class="lede">A run made in <b>Every One Counts</b> is stored on Walrus and recorded on Sui as a <code>ContentRef</code>. This page is a second game: it reads that object, loads the run, draws it its own way, and can publish a remix whose link back to the original is verified on chain.</p>
+  <p class="top"><a href="../">Continuum</a> · live demo on Sui testnet <span id="who"></span></p>
+  <h1>Make a level in one game. Remix it in another. The credit follows it.</h1>
+  <p class="lede">This level was made in the game Every One Counts. This page is a different app: it can show the level, and anyone can make their own version. Every version keeps a link back to the one it came from, and Sui checks that link, so nobody can fake it.</p>
+  <p class="examples">Try: <span id="examples"></span></p>
 
-  <div class="bar">
-    <label for="refId" class="small muted" style="position:absolute;left:-9999px">ContentRef object id</label>
-    <input id="refId" placeholder="ContentRef object id (0x…)" spellcheck="false" autocomplete="off">
-    <button id="go" class="btn">Read from Sui</button>
-    <button id="connect" class="btn ghost">Connect wallet</button>
-  </div>
-  <p class="small muted"><span id="examples"></span> <span id="who"></span></p>
   <div id="status" hidden></div>
   <div id="out"></div>
 
-  <footer>
-    Testnet only. Records are untrusted: this page caps their size, escapes their text and only draws what it understands.
-    Spec: <a href="https://github.com/codecustard/continuum/blob/main/docs/content.md">content records</a> ·
-    Walkthrough: <a href="https://github.com/codecustard/continuum/blob/main/docs/demo.md">docs/demo.md</a>
-  </footer>
+  <details>
+    <summary>For developers</summary>
+    <div class="bar">
+      <label for="refId" style="position:absolute;left:-9999px">ContentRef object id</label>
+      <input id="refId" placeholder="ContentRef object id (0x…)" spellcheck="false" autocomplete="off">
+      <button id="go" class="btn">Read from Sui</button>
+      <button id="connect" class="btn ghost">Connect wallet</button>
+    </div>
+    <div id="dev-out"></div>
+    <p>Records are untrusted: this page caps their size, escapes their text and only draws what it understands.
+      Spec: <a href="https://github.com/codecustard/continuum/blob/main/docs/content.md">content records</a> ·
+      Walkthrough and IDs: <a href="https://github.com/codecustard/continuum/blob/main/docs/demo.md">docs/demo.md</a> ·
+      Code: <a href="https://github.com/codecustard/continuum">github.com/codecustard/continuum</a></p>
+  </details>
 </main>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>

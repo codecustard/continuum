@@ -16,7 +16,7 @@ const TX = (d) => `https://suiscan.xyz/testnet/tx/${d}`;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (id) => (id ? `${id.slice(0, 6)}…${id.slice(-4)}` : '');
-const who = (a) => (/^0x[0-9a-f]{64}$/i.test(a ?? '') ? short(a) : a);
+const who = (a) => (account && a && a.toLowerCase() === account.address.toLowerCase() ? 'you' : /^0x[0-9a-f]{64}$/i.test(a ?? '') ? short(a) : a);
 
 // ---------- Sui reads ----------
 async function gql(query, variables) {
@@ -79,7 +79,7 @@ async function readRecord(blobId) {
 }
 
 // ---------- rendering (game B's own view of the content) ----------
-const GAME_NAMES = { 'every-one-counts': 'Every One Counts', 'continuum-demo': 'Continuum demo' };
+const GAME_NAMES = { 'every-one-counts': 'Every One Counts', 'continuum-demo': 'the demo app' };
 const gameName = (g) => GAME_NAMES[g] ?? g;
 
 function renderRun(file) {
@@ -95,32 +95,39 @@ function renderRun(file) {
 
 function renderRecord(rec, ref) {
   const o = rec.origin ?? {};
-  const label = rec.kind === 'run' ? 'Run' : rec.kind;
   const play = rec.game === 'every-one-counts' && ref?.f?.blob_id
-    ? `<a class="btn ghost" href="https://ones.suikoi.life/?walrus=${encodeURIComponent(ref.f.blob_id)}" target="_blank" rel="noopener">Play it in Every One Counts</a>` : '';
+    ? `<a class="btn" href="https://ones.suikoi.life/?walrus=${encodeURIComponent(ref.f.blob_id)}" target="_blank" rel="noopener">Play it in Every One Counts</a>` : '';
   return `
-    <div class="card">
-      <div class="kicker">${esc(label)} · made in <b>${esc(gameName(o.game || rec.game))}</b> by <b>${esc(who(o.author))}</b></div>
+    <div class="card level">
+      <p class="kicker">Made in <b>${esc(gameName(o.game || rec.game))}</b> by <b>${esc(who(o.author))}</b></p>
       <h2>${esc(rec.name)}</h2>
       <p class="blurb">${esc(rec.body?.blurb ?? '')}</p>
-      ${rec.kind === 'run' ? renderRun(rec.body?.file) : '<p class="muted">Body shown as data only.</p>'}
-      <p class="small muted">Record on Walrus: <a href="${AGG}/v1/blobs/${esc(ref.f.blob_id)}" target="_blank" rel="noopener">${esc(short(ref.f.blob_id))}</a> · its own parent reference: ${esc(o.parent ?? 'none')} (a claim)</p>
-      <div class="row">${play}</div>
+      ${rec.kind === 'run' ? renderRun(rec.body?.file) : ''}
+      ${play ? `<div class="row">${play}</div>` : ''}
     </div>`;
 }
 
-function renderChain(chain) {
+function renderTree(chain) {
   const items = chain.map((n, i) => {
     const f = n.f ?? {};
     const isRef = isContentRef(n.type);
-    const title = isRef ? `${esc(f.name)} <span class="muted">· ${esc(gameName(f.game))} · ${esc(f.kind)} · by ${esc(who(f.author))}</span>` : `${esc(n.type.split('::').slice(-1)[0])} object`;
-    const link = n.verified
-      ? `<div class="link ok">made from the item below · verified by <code>provenance::derive</code></div>`
-      : (i < chain.length - 1 ? '' : `<div class="link root">${isRef ? 'original' : 'source object'}</div>`);
-    const open = isRef && i > 0 ? ` <a href="?ref=${n.id}">open</a>` : '';
-    return `<li><div class="node"><a href="${EXPLORER(n.id)}" target="_blank" rel="noopener" title="View on Suiscan"><code>${short(n.id)}</code></a> ${title}${open}</div>${link}</li>`;
+    const here = i === 0;
+    const name = isRef ? esc(f.name) : `${esc(n.type.split('::').slice(-1)[0])}`;
+    const meta = isRef ? `${esc(gameName(f.game))} · by ${esc(who(f.author))}` : 'an object on Sui';
+    const tag = here ? '<span class="tag">You\'re looking at this</span>' : (i === chain.length - 1 && !n.verified ? '<span class="tag soft">The original</span>' : '');
+    const open = !here && isRef ? `<a class="view" href="?ref=${n.id}">View</a>` : '';
+    const link = n.verified ? '<div class="join"><span class="check" aria-hidden="true">✓</span> Remixed from the one below <span class="muted">· checked on Sui</span></div>' : '';
+    return `<li><div class="leaf${here ? ' here' : ''}"><div><div class="leaf-name">${name}</div><div class="leaf-meta">${meta}</div></div><div class="leaf-end">${tag}${open}</div></div>${link}</li>`;
   }).join('');
-  return `<ol class="chain">${items}</ol>`;
+  return `<ol class="tree">${items}</ol>`;
+}
+
+function renderDev(chain, ref) {
+  const rows = chain.map((n) => `<li><a href="${EXPLORER(n.id)}" target="_blank" rel="noopener"><code>${esc(n.id)}</code></a> <span class="muted">${esc((n.f?.name) ?? n.type)}</span>${n.verified ? ` <span class="muted">· parent linked by <code>provenance::derive</code> (made by <code>${esc(String(n.deriver).split('::').slice(-2).join('::'))}</code>)</span>` : ''}</li>`).join('');
+  return `
+    <p>Each item is a <code>ContentRef</code> object on Sui testnet pointing at a <code>continuum.content/0</code> record on Walrus. A remix is created with Continuum's <code>provenance::derive</code>, which only works if the parent object is passed into the same transaction, so the link can't be faked.</p>
+    <ol class="ids">${rows}</ol>
+    <p>Record of this item on Walrus: <a href="${AGG}/v1/blobs/${esc(ref.f.blob_id)}" target="_blank" rel="noopener"><code>${esc(ref.f.blob_id)}</code></a></p>`;
 }
 
 // ---------- remix (wallet) ----------
@@ -135,12 +142,12 @@ async function connect() {
   const r = await wallet.features['standard:connect'].connect();
   account = (r.accounts ?? wallet.accounts)[0];
   if (!account) throw new Error('wallet gave no account');
-  $('#who').textContent = `${wallet.name}: ${short(account.address)}`;
+  $('#who').textContent = `Signed in: ${short(account.address)}`;
 }
 
 const TWISTS = {
-  rush: { label: 'Goose Rush: double every goose', apply: (f) => ({ ...f, waves: f.waves.map((w) => ({ ...w, foes: (w.foes ?? []).map((x) => (x.foe === 'goose' ? { ...x, count: x.count * 2 } : x)) })) }) },
-  short: { label: 'Speedrun: first two waves, then the boss', apply: (f) => ({ ...f, waves: [...f.waves.slice(0, 2), f.waves[f.waves.length - 1]] }) },
+  rush: { label: 'Goose Rush', hint: 'double every goose', apply: (f) => ({ ...f, waves: f.waves.map((w) => ({ ...w, foes: (w.foes ?? []).map((x) => (x.foe === 'goose' ? { ...x, count: x.count * 2 } : x)) })) }) },
+  short: { label: 'Speedrun', hint: 'two waves, then the boss', apply: (f) => ({ ...f, waves: [...f.waves.slice(0, 2), f.waves[f.waves.length - 1]] }) },
 };
 
 async function putBlob(text) {
@@ -154,16 +161,16 @@ async function putBlob(text) {
 async function remix(parentRef, parentRec, twistKey) {
   if (!account) await connect();
   const t = TWISTS[twistKey];
-  const name = `${parentRec.name}, ${t.label.split(':')[0]}`.slice(0, 80);
+  const name = `${parentRec.name}, ${t.label}`.slice(0, 80);
   const rec = {
     schema: 'continuum.content/0', game: 'continuum-demo', kind: parentRec.kind, id: `r-${Date.now().toString(36)}`, name,
     origin: { author: account.address, parent: `sui:${parentRef.id}`, game: 'continuum-demo' },
-    body: { ...parentRec.body, blurb: `${t.label}. Remixed from ${parentRec.name}.`, file: t.apply(parentRec.body.file) },
+    body: { ...parentRec.body, blurb: `${t.label}: ${t.hint}. Remixed from ${parentRec.name}.`, file: t.apply(parentRec.body.file) },
     assets: {}, published: new Date().toISOString(),
   };
-  status('Storing the remix on Walrus…');
+  status('Saving your version…');
   const blobId = await putBlob(JSON.stringify(rec));
-  status('Approve the transaction in your wallet…');
+  status('Approve it in your wallet…');
   const tx = new Transaction();
   tx.moveCall({
     target: `${CONFIG.package}::content_ref::remix`,
@@ -171,9 +178,9 @@ async function remix(parentRef, parentRec, twistKey) {
     arguments: [tx.object(parentRef.id), tx.pure.string('continuum-demo'), tx.pure.string(rec.kind), tx.pure.string(account.address), tx.pure.string(name), tx.pure.string(blobId)],
   });
   const res = await wallet.features['sui:signAndExecuteTransaction'].signAndExecuteTransaction({ transaction: tx, account, chain: 'sui:testnet' });
-  status('Waiting for Sui…');
+  status('Adding it to the family tree…');
   const newId = await createdRef(res.digest);
-  const done = `Remix published. <a href="${TX(res.digest)}" target="_blank" rel="noopener">View the transaction</a>`;
+  const done = `Done. Your version is now part of the family tree. <a href="${TX(res.digest)}" target="_blank" rel="noopener">See it on Sui</a>`;
   if (newId) { $('#refId').value = newId; history.replaceState(null, '', `?ref=${newId}`); await load(newId); }
   status(done, true);
 }
@@ -195,21 +202,22 @@ function status(html, keep) { const el = $('#status'); el.innerHTML = html; el.h
 
 async function load(id) {
   status('');
-  $('#out').innerHTML = '<p class="muted">Reading Sui…</p>';
+  $('#out').innerHTML = '<p class="muted">Loading…</p>';
   try {
-    if (!ID_RE.test(id)) throw new Error('Enter a ContentRef object id (0x…)');
+    if (!ID_RE.test(id)) throw new Error('That link doesn\'t point to an item. Try one of the examples.');
     const chain = await lineage(id);
     const head = chain[0];
     if (!isContentRef(head.type)) throw new Error('That object is not a ContentRef');
     const rec = await readRecord(head.f.blob_id);
     const remixable = rec.kind === 'run' && Array.isArray(rec.body?.file?.waves) && CONFIG.package;
     $('#out').innerHTML = `
-      <section><h3>1 · The content</h3>${renderRecord(rec, head)}</section>
-      <section><h3>2 · Lineage on Sui</h3>${renderChain(chain)}</section>
-      ${remixable ? `<section><h3>3 · Remix it here</h3>
-        <p class="small">Makes a new record on Walrus and a new ContentRef whose parent is <code>${short(head.id)}</code>, linked with <code>derive</code>. Needs a Sui wallet on <b>testnet</b> with a little testnet SUI.</p>
-        <div class="row">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn" data-twist="${k}">${esc(t.label)}</button>`).join('')}</div>
+      <section><h3>The level</h3>${renderRecord(rec, head)}</section>
+      <section><h3>Its family tree</h3>${renderTree(chain)}</section>
+      ${remixable ? `<section><h3>Make your own version</h3>
+        <div class="row">${Object.entries(TWISTS).map(([k, t]) => `<button class="btn" data-twist="${k}"><b>${esc(t.label)}</b><span>${esc(t.hint)}</span></button>`).join('')}</div>
+        <p class="small muted">Your version is saved and added to the tree, with a link back to this one. Needs a Sui wallet (like Slush) set to testnet, with free test coins.</p>
       </section>` : ''}`;
+    $('#dev-out').innerHTML = renderDev(chain, head);
     document.querySelectorAll('[data-twist]').forEach((b) => b.addEventListener('click', async () => {
       document.querySelectorAll('[data-twist]').forEach((x) => { x.disabled = true; });
       try { await remix(head, rec, b.dataset.twist); } catch (e) { status(esc(e.message ?? e)); document.querySelectorAll('[data-twist]').forEach((x) => { x.disabled = false; }); }
@@ -226,7 +234,7 @@ function init() {
   $('#go').addEventListener('click', () => load($('#refId').value.trim()));
   $('#refId').addEventListener('keydown', (e) => { if (e.key === 'Enter') load($('#refId').value.trim()); });
   $('#connect').addEventListener('click', () => connect().catch((e) => status(esc(e.message ?? e))));
-  const ex = [['Original (Every One Counts)', CONFIG.demo?.original], ['Remix (Continuum demo)', CONFIG.demo?.remix]].filter(([, v]) => v);
+  const ex = [['The original level', CONFIG.demo?.original], ['A remix', CONFIG.demo?.remix]].filter(([, v]) => v);
   $('#examples').innerHTML = ex.map(([l, v]) => `<a href="?ref=${v}">${esc(l)}</a>`).join(' · ');
   if (start) load(start);
 }

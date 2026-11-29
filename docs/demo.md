@@ -25,7 +25,7 @@ The `content` package is separate from `continuum` on purpose: it's a demo of th
 2. **Recorded on Sui.** `content_ref::publish` makes a `ContentRef` (game, kind, author handle, name, blob ID) and freezes it, so any game can read it in any transaction.
 3. **Read in game B.** The demo page reads the `ContentRef` from Sui GraphQL, fetches the record from the Walrus aggregator, checks it (schema, size cap, escaped text) and draws the waves its own way.
 4. **Remixed in game B.** "Remix it here" changes the run, stores the new record on Walrus, then asks the wallet to sign `content_ref::remix(parent, …)`. That calls `provenance::derive` with the parent object, so the new `ContentRef` carries a verified link to it.
-5. **Lineage.** The page walks parent links on chain back to the original and marks each one "verified by `provenance::derive`".
+5. **Lineage.** The page walks parent links on chain back to the original and shows them as a family tree, each link marked "checked on Sui". IDs, Walrus links and the `provenance::derive` details are under "For developers".
 
 ## Run it yourself
 
