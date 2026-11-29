@@ -116,6 +116,21 @@ The `content` package (`move/content`) records a content record on Sui:
 
 A remix's own record should name the same parent as `sui:<ContentRef id>`. Package IDs and a walkthrough: [demo.md](demo.md).
 
+## Keeping content alive
+
+Walrus storage is bought for a fixed time (up to 53 epochs, about two years on mainnet; a testnet epoch is shorter, and testnet can be wiped). When a blob expires, the record can no longer be read.
+
+What survives: the `ContentRef` on Sui. Name, game, author, the parent link and the blob ID stay, so the credit trail and the family tree keep working. Only the body (the level, the run) is gone, and a reader should say so ("record not available") rather than hide the item.
+
+How to keep a record readable:
+
+1. **Extend it before it expires.** Store records as **shared blobs**: anyone can pay to extend a shared blob (the game, the author, a fan); an owned blob can only be extended by its owner. A small job that checks expiry dates and extends what is still in use is enough.
+2. **Re-upload it.** The blob ID is derived from the content (with the network's encoding settings), so storing the same bytes again gives the same ID. Anyone who kept a copy can bring a record back, and every existing `ContentRef` and `walrus:` reference works again, and readers can tell the record is unchanged.
+3. **Keep copies.** Games should cache the records they load (Every One Counts keeps one when it loads a record). Popular content then always has a copy to re-upload from.
+4. **Put very small records on Sui.** Sui objects don't expire, but storage costs more and objects have a size limit, so this only suits tiny records.
+
+The demo's blobs are on testnet, stored through a public publisher, and expire in mid-January 2027. That publisher keeps their `Blob` objects, so they can be re-uploaded but not extended. Production content should be stored as shared blobs (or owned by the game) from the start.
+
 ## Later (not built)
 
 Today the record lives only on Walrus. The planned link to Continuum's rules, once players actually make content:
