@@ -68,6 +68,15 @@ nav a.l:hover{color:var(--ink)}
 .status b{color:var(--ink)}
 
 /* pedigree */
+/* videos */
+.vids{padding-top:0}
+.vids .wrap{display:grid;gap:clamp(28px,4vw,48px)}
+.vid{max-width:1040px}
+.vid{margin:0}
+.vid h2{margin:0 0 12px}
+.vid video{display:block;width:100%;aspect-ratio:16/9;height:auto;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.vid figcaption{margin-top:10px;color:var(--muted);font-size:15px}
+.vid .credit{display:block;margin-top:4px;font-size:13.5px}
 .ped{background:var(--hi);color:var(--on-hi);padding:clamp(20px,3vw,40px) max(5vw,16px) clamp(24px,3vw,36px)}
 .fig{position:relative;max-width:1240px;margin:0 auto;aspect-ratio:1200/470}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -166,6 +175,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     <p class="status"><b>Draft v0.</b> On Sui testnet, with a live demo: a run from one game, read and remixed in another. MIT licensed.</p>
   </div>
 </div></header>
+
+<section class="band vids" aria-label="Videos"><div class="wrap">
+  <figure class="vid">
+    <h2>Where this is going</h2>
+    <video id="vision" src="media/where-this-is-going.mp4" poster="media/where-this-is-going.jpg" muted autoplay loop playsinline preload="auto" aria-label="Concept video: a koi pond game, Every One Counts, a Sugar vs. Ants pack and a 3D scene sharing the same characters"></video>
+    <figcaption>Where this is going: games that build on each other. Concept video; the Sugar vs. Ants pack and the 3D scene aren't connected through Continuum yet.<span class="credit">Sugar vs. Ants art by Kevin Ngo (MIT)</span></figcaption>
+  </figure>
+  <figure class="vid">
+    <h2>What works today (testnet)</h2>
+    <video src="media/continuum-demo.mp4" poster="media/continuum-demo.jpg" muted controls playsinline preload="metadata" aria-label="60-second demo: a level from Every One Counts, registered on Sui, read and remixed in another app"></video>
+    <figcaption>60 seconds, recorded against the live sites: a level made in Every One Counts, registered on Sui, read and remixed in another app, with the link back checked on chain. <a href="demo/">Try the demo</a>.</figcaption>
+  </figure>
+</div></section>
 
 <section class="ped" aria-label="Example lineage across games">
   <div class="fig" id="fig"><svg id="ped" role="img" aria-label="A koi from Suikoi carries a slot from Tindahan and has a dish and a dragon made from it; a badge is made from the dish. A collectible from an outside collection and an item on another chain each lead to a fan game's record."></svg></div>
@@ -341,6 +363,8 @@ function draw(){
 const ro=new ResizeObserver(draw);ro.observe(fig.parentElement);
 draw();
 
+const vis=document.getElementById('vision');
+if(vis&&matchMedia('(prefers-reduced-motion: reduce)').matches){vis.removeAttribute('autoplay');vis.pause();vis.controls=true}
 const btn=document.getElementById('copy');
 btn.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(document.getElementById('excode').innerText);btn.textContent='Copied'}
