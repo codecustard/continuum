@@ -53,6 +53,7 @@ export class PortalSession {
     this.attempt = 0;
     this.listeners = new Map();
     this.connected = false;
+    this.knownRefs = o.knownRefs ?? []; // published refs of this world (sui:<ContentRef>, walrus:<blob>)
   }
 
   on(ev, fn) {
@@ -254,7 +255,7 @@ export class PortalSession {
   }
 
   receiveRecord(rec, live) {
-    const c = checkTakeout(rec, this.world);
+    const c = checkTakeout(rec, this.world, this.knownRefs);
     if (!c.ok) {
       if (live) this.emit('log', `ignored a record: ${c.reason}`);
       return;
@@ -270,7 +271,7 @@ export class PortalSession {
    * Each view draws them its own way (the amiibo model).
    */
   souvenirList() {
-    return this.souvenirs().map((r) => ({ record: r, check: checkTakeout(r, this.world) }));
+    return this.souvenirs().map((r) => ({ record: r, check: checkTakeout(r, this.world, this.knownRefs) }));
   }
 
   /** Call when storage changed elsewhere (another tab or engine on this device). */

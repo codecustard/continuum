@@ -2,6 +2,14 @@
 
 Newest first. One line of why each.
 
+## 2026-12-01
+
+- **Worlds as data: `kind: world` draft, vocabulary v0, portals demo.** [world.md](world.md), [vocabulary.md](vocabulary.md), `packages/world` (validator, `continuum.roll/0`), `packages/relay`, [portals-demo.md](portals-demo.md). Meaning, not geometry; facts shared, looks per engine.
+- **The pond on testnet.** Record on Walrus (`cX0du7n7…S658`), `ContentRef` `0x3cca…ea80`. One take-out (*Showa, 22 cm*, seed `seed-1`) recorded as a remix of it via `provenance::derive` (`0x6653…ef54`): credit for a catch is verified on chain. Browser take-outs stay local; on-chain take-outs need a signer.
+- **Shared kinds `world`, `takeout`, `translation`** folded into [content.md](content.md); world references written `game/world:id`.
+- **Vocabulary grows by use:** an extension word moves to the core when three unrelated games use it.
+- **Relay is a pattern, not a service:** any world or link can run `packages/relay`; the studio runs a reference one when it's hosted.
+
 ## 2026-11-27
 
 - **Demo on testnet: `content` package with `ContentRef`.** Package `0xceadf57865927408659b8e0acb543bda5f754e10a5a271c63b15af6a82641aa3`. `publish` for originals, `remix` via `provenance::derive` for verified lineage; refs are frozen so any game can read and remix them. Separate from `continuum` because it's a demo of the content format, not the standard, and adding it to `continuum` would need an upgrade signed with the maintainer's wallet. Reader page at `site/demo/`. Walkthrough: [demo.md](demo.md).

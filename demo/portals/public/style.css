@@ -20,3 +20,9 @@ button:hover { background: #f1ebfa; }
 input { font: inherit; padding: 2px 4px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; border: 1px solid #0003; }
 .hint { position: fixed; left: 8px; bottom: 6px; font-size: 12px; color: #555; background: #fffc; padding: 2px 6px; border-radius: 4px; }
+@media (max-width: 760px) {
+  #panel { width: 230px; padding: 6px 8px; font-size: 12px; }
+  #panel .small { font-size: 11px; }
+  h3 { font-size: 11px; }
+  .hint { display: none; }
+}

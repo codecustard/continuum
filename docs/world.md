@@ -259,4 +259,3 @@ Everything in [content.md](content.md#reading-a-record) applies, plus:
 - **Seeds:** player-picked seeds can be re-rolled until lucky. Relay-picked (or commit–reveal) seeds for live worlds?
 - **Positions over chunks:** a player at a chunk border; who decides they crossed?
 - **Rating vocabulary:** three levels enough? Who rates a world, its maker or the engine showing it?
-- **Promoting words:** who decides a word moves to the core? Suggestion: when three unrelated games use it.

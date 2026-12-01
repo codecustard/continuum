@@ -9,9 +9,21 @@
 </style></head>
 <body>
 <header><b>Portals demo</b> · one world record (<code>suikoi/world:the-pond</code>), two engines, one relay ·
-  open separately: <a href="flat.html" target="_blank">2D view</a> · <a href="3d.html" target="_blank">3D view</a> · local only, nothing published</header>
+  open separately: <a href="flat.html" target="_blank">2D view</a> · <a href="3d.html" target="_blank">3D view</a> · world from <span id="src">a local file</span></header>
 <div class="split">
-  <iframe src="flat.html" title="2D view"></iframe>
-  <iframe src="3d.html" title="3D view"></iframe>
+  <iframe data-src="flat.html" title="2D view"></iframe>
+  <iframe data-src="3d.html" title="3D view"></iframe>
 </div>
+<script>
+  // Pass ?world=…&ref=… through to both views; ?h2d= / ?h3d= set handles.
+  const q = new URLSearchParams(location.search);
+  if (q.get('world')) document.getElementById('src').textContent = 'Walrus testnet (' + q.get('world').slice(0, 18) + '…)';
+  for (const f of document.querySelectorAll('iframe')) {
+    const p = new URLSearchParams();
+    for (const k of ['world', 'ref', 'relay', 'aggregator']) if (q.get(k)) p.set(k, q.get(k));
+    const h = q.get(f.dataset.src.startsWith('flat') ? 'h2d' : 'h3d');
+    if (h) p.set('handle', h);
+    f.src = f.dataset.src + (p.toString() ? '?' + p : '');
+  }
+</script>
 </body></html>

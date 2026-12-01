@@ -50,6 +50,16 @@ First user: Every One Counts publishes player-made runs and packs this way.
 
 Unknown top-level fields are allowed and ignored by readers that don't know them.
 
+### Shared kinds
+
+Most kinds are game-defined. Three are defined by Continuum, so any game can read them:
+
+| `kind` | Body defined in | What it is |
+| --- | --- | --- |
+| `world` | [world.md](world.md) | A world as data: places, things, doors, outcome tables |
+| `takeout` | [world.md](world.md#taking-things-home) | Something a visitor took home from a world; `body.derive` credits the world |
+| `translation` | [world.md](world.md#filling-gaps-ai) | One engine's mapping of a thing it didn't know onto its own piece; credits the world |
+
 ## `origin`
 
 Same shape as Every One Counts' `origin` (`shared/origin.ts`):
@@ -67,7 +77,7 @@ One string, in one of these forms:
 | Form | Points at | Example |
 | --- | --- | --- |
 | `kind:id` | Another item in `origin.game` | `week:2026-47`, `pack:p-19` |
-| `game/kind:id` | An item in another game, by its ID there | `suikoi/week:dragon-gate` |
+| `game/kind:id` | An item in another game, by its ID there | `suikoi/week:dragon-gate`, `suikoi/world:the-pond` |
 | `walrus:<blobId>` | Another published content record | `walrus:Xb3kq0vR…` |
 | `sui:<objectId>` | An object on Sui (for example a koi) | `sui:0x5a1c…` |
 | CAIP-19 | An item on another chain | `eip155:1/erc721:0x…/42` |

@@ -51,3 +51,13 @@ test('translation record credits the world', () => {
   assert.equal(x.body.derive.thing, 'dock-lantern');
   assert.equal(x.origin.parent, 'suikoi/world:the-pond');
 });
+
+test('a take-out crediting the published pond (sui:<ContentRef>) checks when that ref is known', () => {
+  const o = roll(pond, 'pond-catch', catchSeed);
+  const sui = 'sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80';
+  const t = makeTakeout(pond, o, { game: 'portals-2d', author: 'a', now, from: sui });
+  assert.equal(t.origin.parent, sui);
+  assert.equal(checkTakeout(t, pond).ok, false);
+  const c = checkTakeout(t, pond, [sui]);
+  assert.equal(c.checked, true);
+});

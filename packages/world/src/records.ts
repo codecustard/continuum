@@ -27,11 +27,12 @@ export function canTakeOut(world: WorldRecord, from: string): boolean {
 export function makeTakeout(
   world: WorldRecord,
   outcome: Outcome,
-  opts: { game: string; author: string; now?: Date },
+  opts: { game: string; author: string; now?: Date; from?: string },
 ): TakeoutRecord {
   if (outcome.nothing || !outcome.thing) throw new Error('nothing to take home');
   if (!canTakeOut(world, `table:${outcome.table}`)) throw new Error(`${worldRef(world)} doesn't let visitors take things from table:${outcome.table}`);
-  const ref = worldRef(world);
+  // derive.from: the world's published reference if known (sui:<ContentRef id>), else <game>/world:<id>.
+  const ref = opts.from ?? worldRef(world);
   const body: TakeoutBody = {
     takeout: 'continuum.takeout/0',
     derive: { from: ref, via: 'roll', table: outcome.table, seed: outcome.seed, entry: outcome.entry },
@@ -57,7 +58,7 @@ export type TakeoutCheck = { ok: boolean; checked: boolean; reason: string };
  * Check a take-out record (untrusted) against the world it claims to come from.
  * checked=true means the roll was re-run and matches; credit is then a fact, not a label.
  */
-export function checkTakeout(rec: unknown, world: WorldRecord | null): TakeoutCheck {
+export function checkTakeout(rec: unknown, world: WorldRecord | null, knownRefs: string[] = []): TakeoutCheck {
   const r = rec as TakeoutRecord;
   if (!r || r.schema !== 'continuum.content/0' || r.kind !== 'takeout' || r.body?.takeout !== 'continuum.takeout/0')
     return { ok: false, checked: false, reason: 'not a take-out record' };
@@ -65,7 +66,7 @@ export function checkTakeout(rec: unknown, world: WorldRecord | null): TakeoutCh
   if (!d || typeof d.from !== 'string') return { ok: false, checked: false, reason: 'no derive.from' };
   if (r.origin?.parent !== d.from) return { ok: false, checked: false, reason: 'origin.parent and derive.from differ' };
   if (!world) return { ok: true, checked: false, reason: `says it came from ${d.from} (world not loaded, not checked)` };
-  if (worldRef(world) !== d.from) return { ok: false, checked: false, reason: `world is ${worldRef(world)}, record says ${d.from}` };
+  if (worldRef(world) !== d.from && !knownRefs.includes(d.from)) return { ok: false, checked: false, reason: `world is ${worldRef(world)}, record says ${d.from}` };
   if (d.via !== 'roll' || !d.table || d.seed === undefined || d.entry === undefined) return { ok: true, checked: false, reason: 'not a rolled outcome' };
   if (!canTakeOut(world, `table:${d.table}`)) return { ok: false, checked: false, reason: `world doesn't allow taking from table:${d.table}` };
   const same = checkOutcome(world, { table: d.table, seed: d.seed, entry: d.entry, size: r.body.size, variant: r.body.variant });

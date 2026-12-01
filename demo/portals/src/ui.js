@@ -16,12 +16,19 @@ export async function boot({ engine, look, worldUrl = './worlds/pond.world.json'
   }
   handle = handle.slice(0, 32);
 
+  // ?world=walrus:<blobId> loads the published record from a Walrus aggregator (read-only);
+  // default is the local copy, so the demo works offline.
+  const w = params.get('world');
+  const AGG = params.get('aggregator') || 'https://aggregator.walrus-testnet.walrus.space';
+  if (w && /^walrus:[A-Za-z0-9_-]{20,64}$/.test(w)) worldUrl = `${AGG}/v1/blobs/${w.slice(7)}`;
   const res = parseWorld(await (await fetch(worldUrl)).text());
   if (!res.ok) {
     document.body.innerHTML = `<pre>World record failed validation:\n${esc(res.errors.map((e) => `${e.path}: ${e.message}`).join('\n'))}</pre>`;
     throw new Error('invalid world');
   }
-  const session = new PortalSession({ world: res.record, engine, handle, look, storage });
+  const knownRefs = (params.get('ref') ?? '').split(',').filter((r) => /^(sui|walrus):[A-Za-z0-9_x-]+$/.test(r));
+  if (w && w.startsWith('walrus:')) knownRefs.push(w);
+  const session = new PortalSession({ world: res.record, engine, handle, look, storage, knownRefs });
   window.addEventListener('storage', (e) => { if (e.key === 'continuum.portals.souvenirs') session.refreshSouvenirs(); });
   const relayUrl = params.get('relay') || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   session.connect(relayUrl).catch((e) => session.emit('log', `${e.message}: playing offline`));

@@ -12,7 +12,7 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
    - for a thing: falls back to the thing's `like` (a core noun, see [world.md](world.md#things)), then to its description (an AI engine may interpret it, see [world.md](world.md#filling-gaps-ai)), then to a plain marker;
    - for a verb: doesn't offer it. Nothing else changes.
 4. **An unknown bare word** (not namespaced, not in the core version you know) is probably from a newer core. Treat it like an unknown extension word; a validator may warn.
-5. **Grow from use.** When several games use the same extension word for the same idea, it can be promoted to the core in the next version. The namespaced form keeps working forever.
+5. **Grow from use.** When **three unrelated games** use the same extension word for the same idea, it is promoted to the core in the next version. The namespaced form keeps working forever.
 
 ## Nouns (15)
 

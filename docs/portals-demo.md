@@ -45,16 +45,34 @@ Other commands:
 | `node packages/relay/bin/relay.ts --port 8787` | Relay alone |
 | `python3 demo/portals/scripts/smoke.py` | Browser smoke test (needs the server running and Python Playwright; optional) |
 
+## On testnet
+
+The pond is also published on Sui testnet:
+
+| What | ID |
+| --- | --- |
+| Pond record on Walrus | blob `cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658` |
+| Pond `ContentRef` | [`0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80`](https://suiscan.xyz/testnet/object/0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80) |
+| A take-out (*Showa, 22 cm*, seed `seed-1`) | blob `UaMCwp4_ETf5siIOkwxbv-0rhDx9M5uapUXyrhrAX3M`, `ContentRef` [`0x665317f9b947b8f1266ca19d459a665676d319125e2b9980dc40071df7fdef54`](https://suiscan.xyz/testnet/object/0x665317f9b947b8f1266ca19d459a665676d319125e2b9980dc40071df7fdef54), a remix of the pond via `provenance::derive` (verified parent) |
+
+Load the published pond instead of the local file (the views fetch it from a Walrus aggregator and validate it):
+
+```
+http://127.0.0.1:8787/?world=walrus:cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658&ref=sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80
+```
+
+Clip: [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (60 s, 1280×720, no audio), recorded with `demo/portals/scripts/record-clip.py` against the published pond. IDs also in `deployments/testnet.json`.
+
 ## Mocked vs. real
 
 | Part | Tonight | To make it real |
 | --- | --- | --- |
-| World record | Real format, local file (`packages/world/fixtures/pond.world.json`) | Store on Walrus testnet, record a `ContentRef` (`content` package, `publish`) |
+| World record | Real format; local file by default, **also on Walrus testnet with a `ContentRef`** | Done for testnet; mainnet later |
 | Validator, vocabulary, roll | Real, tested, golden file | Port the roll to Suikoi's and the 3D scene's code; same golden file |
 | Engines | Two small stand-in views in `demo/portals` | Suikoi (frozen: HQ's call) and the real 3D custard scene load the record |
 | Relay | Real WebSocket relay, local, in memory, no auth | Host one (free tier), add report/mute/kick, rate limits per IP |
 | Players | Random pseudonymous handles per browser | Handles per the content spec; Sui address only if the player signs |
-| Take-out records | Real format, kept in `localStorage`, shared through the relay's **mock record store** | Walrus blob + `ContentRef` remix of the pond's `ContentRef` via `provenance::derive` (verified credit on chain) |
+| Take-out records | Real format. In the browser: `localStorage` + the relay's **mock record store**. **One on testnet** as a `ContentRef` remix of the pond via `derive` | Let players sign their own take-outs (wallet in the views) |
 | Outcome authority | Player-chosen seeds, re-checked by everyone | Relay- or world-chosen seeds for live worlds; signed results |
 | AI gap-filling | Rule-based, offline; model hook exists but unused | Optional local model; translations published as remixes |
 
