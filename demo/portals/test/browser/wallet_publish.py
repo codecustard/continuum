@@ -14,7 +14,7 @@ async def main():
         ctx = await b.new_context()
         await ctx.add_init_script(f"window.__FAKE_WALLET_KEY = {KEY!r};")
         pg = await ctx.new_page()
-        await pg.goto(BASE + "/flat.html?handle=wallet-tester")
+        await pg.goto(BASE + "/flat.html?dev&handle=wallet-tester")
         await pg.add_script_tag(path="/tmp/fake-wallet.js")
         await pg.wait_for_function("window.__fakeWalletReady && window.portal.session.connected")
         for _ in range(15):

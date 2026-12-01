@@ -7,7 +7,8 @@
 // in the other views; everything you see is the savanna's own.
 
 import { isCoreNoun } from '@continuum/world';
-import { boot, mountPanel } from './ui.js';
+import { boot, mountPanel, MODE } from './ui.js';
+import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
 
 const ENGINE = 'custard-savanna';
@@ -159,7 +160,7 @@ function syncOthers() {
       obj.add(S.makeCustard(p.look?.colors));
       obj.position.copy(toWorld(p.place, p.at));
       scene.add(obj);
-      others.set(p.id, { obj, tag: tag(`${esc(p.handle)} <small>from ${esc(p.engine)}</small>`) });
+      others.set(p.id, { obj, tag: tag(`${esc(p.handle)} <small>${MODE.pitch ? '' : 'from '}${esc(gameName(p.engine))}</small>`) });
     }
     others.get(p.id).target = toWorld(p.place, p.at);
   }
@@ -168,8 +169,9 @@ session.on('players', syncOthers);
 
 // ---- panel, fishing, keeping ------------------------------------------------------------------
 const toast = document.getElementById('toast');
+if (MODE.pitch) document.getElementById('bubble')?.remove(); // the savanna's idle thought bubble would cover the view
 let toastTimer = 0;
-function say(t) { toast.textContent = t; toast.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => (toast.style.opacity = 0), 3500); }
+function say(t) { if (MODE.pitch) return; toast.textContent = t; toast.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => (toast.style.opacity = 0), 3500); }
 const bobber = new T.Mesh(new T.SphereGeometry(0.12, 10, 8), toon('#e0502d'));
 bobber.visible = false;
 scene.add(bobber);
@@ -230,5 +232,44 @@ window.__onFrame = (dt, time) => {
     } else { bobber.visible = false; fishT = -1; }
   }
 };
+
+// ---- a big catch card, savanna style: warm and toony, the koi as a spinning 3D toon model ----
+const cardR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+cardR.setPixelRatio(1); cardR.setSize(240, 170);
+const cardScene = new T.Scene(), cardCam = new T.PerspectiveCamera(32, 240 / 170, 0.1, 50);
+cardCam.position.set(0, 3.1, 2.7); cardCam.lookAt(0, -0.1, 0);
+cardScene.add(new T.HemisphereLight(0xfff0dc, 0xd9a53e, 2.2));
+const cardSun = new T.DirectionalLight(0xfff0cf, 2.2); cardSun.position.set(2, 4, 3); cardScene.add(cardSun);
+let cardKoi = null, cardKey = '';
+function buildKoi(thing) {
+  const k = koiColors(thing), g = new T.Group();
+  const body = new T.Mesh(new T.SphereGeometry(0.5, 24, 16), toon(k.body)); body.scale.set(0.8, 0.62, 1.9); g.add(body);
+  [[k.spots[0], 0.18, 0.2, 0.45, 0.32], [k.spots[0], -0.12, 0.18, -0.25, 0.28], [k.spots[1], 0.2, 0.12, -0.55, 0.18], [k.spots[1], -0.22, 0.1, 0.15, 0.16]].forEach(([c, x, y, z, r]) => {
+    const sp = new T.Mesh(new T.SphereGeometry(r, 12, 8), toon(c)); sp.scale.set(1, 0.5, 1.2); sp.position.set(x, y + 0.14, z); g.add(sp);
+  });
+  const tail = new T.Mesh(new T.ConeGeometry(0.32, 0.7, 10), toon(k.body)); tail.rotation.x = -Math.PI / 2; tail.scale.set(1, 1, 0.35); tail.position.z = -1.15; tail.name = 'tail'; g.add(tail);
+  for (const s of [-1, 1]) { const fin = new T.Mesh(new T.ConeGeometry(0.16, 0.42, 8), toon(k.body)); fin.rotation.z = s * 1.9; fin.position.set(s * 0.42, -0.08, 0.3); g.add(fin); }
+  const eye = new T.MeshBasicMaterial({ color: 0x2e1f10 });
+  for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), eye); e.position.set(s * 0.26, 0.12, 0.82); g.add(e); }
+  return g;
+}
+mountCatchCard(session, {
+  css: {
+    card: 'background:linear-gradient(#fff6dc,#ffe8b0);border:3px solid #c98a3e;border-radius:22px;padding:14px 20px 16px;text-align:center;box-shadow:0 12px 30px rgba(74,52,24,.35);font-family:system-ui,sans-serif;color:#4a3418;min-width:260px',
+    top: 'font:700 15px system-ui,sans-serif;color:#a8601f;margin-bottom:2px',
+    art: 'display:block;margin:0 auto;width:240px;height:170px',
+    title: 'font:800 28px system-ui,sans-serif;margin-top:2px',
+    sub: 'font:600 15px system-ui,sans-serif;color:#8f6e4a;margin-top:2px',
+  },
+  art: { w: 240, h: 170, draw(c, thing, t) {
+    const key = JSON.stringify(thing?.components?.['suikoi/koi'] ?? thing?.name ?? '');
+    if (key !== cardKey) { if (cardKoi) cardScene.remove(cardKoi); cardKoi = buildKoi(thing); cardScene.add(cardKoi); cardKey = key; }
+    cardKoi.rotation.y = t / 900; cardKoi.position.y = Math.sin(t / 300) * 0.08;
+    const tl = cardKoi.getObjectByName('tail'); if (tl) tl.rotation.y = Math.sin(t / 120) * 0.35;
+    cardR.render(cardScene, cardCam);
+    const g2 = c.getContext('2d'); g2.clearRect(0, 0, 240, 170); g2.drawImage(cardR.domElement, 0, 0);
+  } },
+  words: ({ self, who, game, name, size }) => ({ top: self ? 'You caught it!' : `${who} caught it in ${game}`, title: name, sub: `${size}${size ? ' · ' : ''}from the pond` }),
+});
 
 window.portal = { session, panel, translations, made, fromWorld, toWorld };

@@ -3,7 +3,8 @@
 // bubbles over heads, wave with E. It ignores the world's palette hints and uses its own look.
 // It happens to know Suikoi's words (koi, lanterns) natively.
 
-import { boot, mountPanel } from './ui.js';
+import { boot, mountPanel, MODE } from './ui.js';
+import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 
 const ENGINE = 'cozy-island';
 const LOOK = { shape: 'bean', colors: ['#7bd3ea', '#ff8fab'], description: 'A round little bean with a pink hat.' };
@@ -72,6 +73,11 @@ const DRAW = {
     const small = /\b(spring|puddle|small|tiny|well)\b/i.test(`${t.name ?? ''} ${t.description}`);
     if (small) { ink(() => { ctx.fillStyle = INK_WATER; ctx.beginPath(); ctx.ellipse(x, y, 46, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }); return; }
     const big = session.currentPlace.size !== 'small' || t.id.startsWith('pond');
+    // a soft sandy shore first (presentation only)
+    ctx.save(); ctx.fillStyle = '#f3e3b5'; ctx.beginPath();
+    if (big) ctx.ellipse(x, y, W * 0.42 + 14, H * 0.38 + 12, 0, 0, Math.PI * 2); else ctx.ellipse(x, y, W * 0.5 + 12, H * 0.2 + 10, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
+    waterShape = big ? { x, y, rx: W * 0.42 + 24, ry: H * 0.38 + 22 } : { x, y, rx: W * 0.5 + 20, ry: H * 0.2 + 18 };
     ink(() => {
       ctx.fillStyle = INK_WATER;
       ctx.beginPath();
@@ -84,10 +90,13 @@ const DRAW = {
   },
   structure(t) {
     const [x, y] = px(t.at ?? { x: 0.5, y: 0.5 });
+    // the dock reaches from the shore up into the water: length scales with the view's height
+    const top = y - H * 0.3, len = H * 0.56, n = Math.round(len / 30);
+    blocked.push({ x: x - 90, y: top - 20, w: 180, h: len + 40 });
     ink(() => {
       ctx.fillStyle = '#b89a72';
-      ctx.fillRect(x - 70, y - 160, 140, 300); ctx.strokeRect(x - 70, y - 160, 140, 300);
-      for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.moveTo(x - 70, y - 160 + i * 30); ctx.lineTo(x + 70, y - 160 + i * 30); ctx.stroke(); }
+      ctx.fillRect(x - 70, top, 140, len); ctx.strokeRect(x - 70, top, 140, len);
+      for (let i = 1; i < n; i++) { ctx.beginPath(); ctx.moveTo(x - 70, top + i * (len / n)); ctx.lineTo(x + 70, top + i * (len / n)); ctx.stroke(); }
     });
   },
   seat(t) { const [x, y] = px(t.at); ink(() => { ctx.fillStyle = '#7a5230'; ctx.fillRect(x - 28, y - 8, 56, 16); ctx.strokeRect(x - 28, y - 8, 56, 16); }); },
@@ -204,6 +213,54 @@ session.on('acted', (a) => {
 });
 addEventListener('keydown', (e) => { if (e.target.tagName !== 'INPUT' && e.key.toLowerCase() === 'e') session.send({ t: 'act', verb: 'wave', target: null }); });
 
+
+// ---- Cozy Island's own scenery (presentation only, never facts) -------------------------------
+// Round trees, bushes and flower patches around the edges, avoiding the water and the dock.
+let waterShape = null;
+const blocked = [];
+const decorCache = new Map();
+function decorFor(placeId) {
+  if (decorCache.has(placeId)) return decorCache.get(placeId);
+  let s = [...placeId].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
+  const r = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  const free = (x, y, pad) => !(waterShape && ((x - waterShape.x) / (waterShape.rx + pad)) ** 2 + ((y - waterShape.y) / (waterShape.ry + pad)) ** 2 < 1)
+    && !blocked.some((b) => x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad);
+  const items = [];
+  for (let i = 0; i < 18; i++) { // trees hug the left and right edges
+    const left = i % 2 === 0, x = left ? r() * W * 0.12 : W - r() * W * 0.12, y = (i / 18) * H + r() * 40;
+    if (free(x, y, 30)) items.push({ k: 'tree', x, y, s: 0.8 + r() * 0.5, hue: r() });
+  }
+  for (let i = 0; i < 22; i++) { const x = r() * W, y = r() * H; if (free(x, y, 24)) items.push({ k: r() < 0.5 ? 'bush' : 'flowers', x, y, s: 0.7 + r() * 0.6, hue: r() }); }
+  items.sort((a, b) => a.y - b.y);
+  if (waterShape) decorCache.set(placeId, items);
+  return items;
+}
+function drawDecor(time, front) {
+  for (const d of decorFor(session.place)) {
+    if ((d.k === 'tree') !== front) continue;
+    ctx.save(); ctx.translate(d.x, d.y); ctx.scale(d.s, d.s);
+    if (d.k === 'tree') {
+      const sway = Math.sin(time / 1300 + d.x) * 1.5;
+      ctx.fillStyle = 'rgba(70,60,90,.14)'; ctx.beginPath(); ctx.ellipse(4, 22, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a07850'; ctx.fillRect(-4, 0, 8, 22);
+      const leaf = d.hue < 0.45 ? ['#74c69d', '#52b788'] : d.hue < 0.8 ? ['#95d5b2', '#74c69d'] : ['#ffb3c6', '#ff8fab'];
+      ink(() => { ctx.fillStyle = leaf[1]; for (const [cx, cy, rr] of [[-14, -6, 16], [14, -6, 16], [0, -18, 19]]) { ctx.beginPath(); ctx.arc(cx + sway, cy, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } });
+      ctx.fillStyle = leaf[0]; ctx.beginPath(); ctx.arc(-4 + sway, -20, 10, 0, Math.PI * 2); ctx.fill();
+    } else if (d.k === 'bush') {
+      ink(() => { ctx.fillStyle = '#74c69d'; for (const [cx, cy, rr] of [[-8, 0, 9], [8, 0, 9], [0, -6, 11]]) { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } });
+      ctx.fillStyle = '#ffd6e0'; ctx.beginPath(); ctx.arc(-3, -8, 2.5, 0, Math.PI * 2); ctx.arc(6, -3, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const c = d.hue < 0.5 ? '#fff' : d.hue < 0.75 ? '#ffd166' : '#ff8fab';
+      for (let k = 0; k < 5; k++) {
+        const fx = Math.cos(k * 2.4) * 10, fy = Math.sin(k * 2.4) * 6;
+        ctx.fillStyle = c; for (let p = 0; p < 5; p++) { ctx.beginPath(); ctx.arc(fx + Math.cos(p * 1.256) * 3, fy + Math.sin(p * 1.256) * 3, 2.4, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#f4a261'; ctx.beginPath(); ctx.arc(fx, fy, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
 const shown = new Map(); // smoothed positions of others (presentation only)
 function draw(time) {
   const place = session.currentPlace;
@@ -216,7 +273,10 @@ function draw(time) {
   }
   const order = ['path', 'water', 'structure', 'ground'];
   const things = [...(place.things ?? [])].sort((a, b) => (order.indexOf(b.is) - order.indexOf(a.is)));
+  blocked.length = 0;
+  waterShape = null;
   for (const t of things) drawThing(t, time);
+  drawDecor(time, false);
   // exits
   for (const e of place.exits ?? []) {
     const p = { n: [W / 2, 18], s: [W / 2, H - 10], e: [W - 40, H / 2], w: [40, H / 2] }[e.dir];
@@ -241,7 +301,7 @@ function draw(time) {
     const s = shown.get(p.id) ?? { ...p.at };
     s.x += (p.at.x - s.x) * 0.2; s.y += (p.at.y - s.y) * 0.2;
     shown.set(p.id, s);
-    custard(s, p.look?.colors, p.handle, `from ${p.engine}`, time, false, p.id);
+    custard(s, p.look?.colors, p.handle, MODE.pitch ? gameName(p.engine) : `from ${gameName(p.engine)}`, time, false, p.id);
   }
   // me + fishing line
   if (performance.now() < fishingUntil) {
@@ -253,6 +313,7 @@ function draw(time) {
     }
   }
   custard(session.at, LOOK.colors, session.handle, 'you', time, true, 'me');
+  drawDecor(time, true);
 }
 
 let last = performance.now();
@@ -265,4 +326,37 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ---- a big catch card, Cozy Island style: pastel, round, the koi swimming seen from above ----
+mountCatchCard(session, {
+  css: {
+    card: 'background:#fffaf3;border:4px solid #ff8fab;border-radius:28px;padding:16px 22px 18px;text-align:center;box-shadow:0 10px 30px rgba(70,60,90,.3);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:#3d3552;min-width:260px',
+    top: 'font:700 15px ui-rounded,system-ui,sans-serif;color:#d6336c;margin-bottom:6px',
+    art: 'display:block;margin:0 auto;border-radius:50%;width:180px;height:180px',
+    title: 'font:800 28px ui-rounded,system-ui,sans-serif;margin-top:8px',
+    sub: 'font:600 15px ui-rounded,system-ui,sans-serif;color:#7a7090;margin-top:2px',
+  },
+  art: { w: 360, h: 360, draw(c, thing, t) {
+    const g = c.getContext('2d'), k = koiColors(thing);
+    g.clearRect(0, 0, 360, 360);
+    g.fillStyle = '#8fd3fe'; g.beginPath(); g.arc(180, 180, 178, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 4;
+    for (let i = 0; i < 3; i++) { const r = ((t / 18 + i * 60) % 180); g.globalAlpha = 1 - r / 180; g.beginPath(); g.arc(180, 180, r, 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = 1;
+    g.fillStyle = '#5d9c59'; g.beginPath(); g.arc(80, 270, 34, 0.4, Math.PI * 2 - 0.2); g.lineTo(80, 270); g.fill();
+    g.save(); g.translate(180, 180); g.rotate(-0.6 + Math.sin(t / 400) * 0.08);
+    g.lineWidth = 5; g.strokeStyle = 'rgba(70,60,90,.35)'; g.lineJoin = 'round';
+    const wig = Math.sin(t / 160) * 10;
+    g.fillStyle = k.body; g.beginPath(); g.moveTo(0, 70); g.lineTo(-30 + wig, 120); g.lineTo(30 + wig, 120); g.closePath(); g.fill(); g.stroke();
+    for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * 42, -10, 22, 10, sx * 0.6, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.beginPath(); g.ellipse(0, 0, 40, 92, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.save(); g.beginPath(); g.ellipse(0, 0, 40, 92, 0, 0, Math.PI * 2); g.clip();
+    g.fillStyle = k.spots[0]; g.beginPath(); g.ellipse(-8, -46, 26, 22, 0.3, 0, Math.PI * 2); g.ellipse(14, 22, 22, 28, -0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = k.spots[1]; g.beginPath(); g.ellipse(-16, 46, 12, 10, 0, 0, Math.PI * 2); g.ellipse(18, -16, 9, 8, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+    g.fillStyle = '#3d3552'; g.beginPath(); g.arc(-14, -72, 5, 0, Math.PI * 2); g.arc(14, -72, 5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  } },
+  words: ({ self, who, game, name, size }) => ({ top: self ? 'You caught it!' : `${who} caught it in ${game}`, title: name, sub: `${size}${size ? ' · ' : ''}from the pond` }),
+});
+
 window.portal = { session, panel }; // for the smoke test and the curious

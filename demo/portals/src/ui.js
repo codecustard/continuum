@@ -4,6 +4,9 @@ import { parseWorld } from '@continuum/world';
 import { PortalSession, browserStorage, makeHandle, describeOutcome } from './session.js';
 import { localRelaySupported, makeLocalSocket } from './local-socket.js';
 
+/** ?pitch: the guided public view (game only, no logs). ?dev: developer knobs (seeds, relay, chunks, wallet). */
+export const MODE = (() => { const q = new URLSearchParams(location.search); return { pitch: q.has('pitch'), clean: q.has('clean') || q.has('pitch'), dev: q.has('dev') }; })();
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const WORLDS = new URL('../worlds/', import.meta.url); // bundles live in /build/
@@ -101,10 +104,17 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     <section><h3>Log</h3><ul data-log class="small log"></ul>
       <form data-say class="row"><input data-text placeholder="say something" maxlength="280"><button>Say</button></form></section>`;
   const $ = (s) => el.querySelector(s);
+  if (!MODE.dev) {
+    // Developer knobs only with ?dev: seed field, relay status and world ids, raw world refs.
+    el.querySelector('[data-seed]')?.closest('label')?.remove();
+    el.querySelector('[data-fish-box] .muted')?.remove();
+    el.querySelector('header .muted')?.remove();
+    el.insertAdjacentHTML('beforeend', '<p class="small muted">Developer view: add <code>?dev</code> to the address.</p>');
+  }
   // ?clean: game only (for side-by-side clips). The panel is hidden; a small overlay shows the
   // last few log lines and the shelf.
   let mini = null;
-  if (new URLSearchParams(location.search).has('clean')) {
+  if (MODE.clean) {
     el.style.display = 'none';
     mini = document.createElement('div');
     mini.style.cssText = 'position:fixed;left:8px;top:6px;max-width:70%;font:600 12px system-ui;color:#fff;pointer-events:none;z-index:5';
@@ -113,6 +123,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     document.getElementById('hint')?.remove();
   }
   const miniLines = [];
+  if (MODE.pitch) mini.style.display = 'none'; // the pitch view shows the game only; catches get a big card
   const miniShow = () => {
     if (!mini) return;
     const shelf = session.souvenirList();
@@ -138,7 +149,8 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     const links = session.world.body.doors.filter((d) => d.place === p.id && d.link);
     $('[data-portals-box]').hidden = !links.length;
     $('[data-portals]').innerHTML = links.map((d) => `<button data-portal="${esc(d.id)}" title="${esc(d.description)}">✦ ${esc(d.link.description ?? d.link.world)}</button> <span class="muted">${esc(d.link.world)}</span>`).join('<br>');
-    $('[data-seed]').value = '';
+    if ($('[data-seed]')) $('[data-seed]').value = '';
+    if (!MODE.dev) $('[data-portals]').querySelectorAll('.muted').forEach((x) => x.remove());
   };
   $('[data-portals]').addEventListener('click', (ev) => {
     const d = session.world.body.doors.find((x) => x.id === ev.target.closest('[data-portal]')?.dataset.portal);
@@ -179,6 +191,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
   function onchainHtml(r) {
     const o = onchain()[r.id];
     if (o?.contentRef) return `<a class="small" href="https://suiscan.xyz/testnet/object/${esc(o.contentRef)}" target="_blank" rel="noopener">on Sui ↗</a>`;
+    if (!MODE.dev) return '';
     return `<button class="small" data-publish="${esc(r.id)}" title="Save it on Sui testnet with your wallet, credited to the world">put on testnet</button>`;
   }
   $('[data-shelf]').addEventListener('click', async (ev) => {
@@ -204,7 +217,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
 
   let pending = null;
   $('[data-fish]').addEventListener('click', async () => {
-    const seed = $('[data-seed]').value.trim();
+    const seed = $('[data-seed]')?.value.trim() ?? '';
     $('[data-fish]').disabled = true;
     $('[data-keep]').hidden = true;
     $('[data-result]').textContent = 'casting…';
@@ -215,7 +228,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-result]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}" · entry ${o.entry} of <code>${esc(o.table)}</code></span>`;
     $('[data-keep]').hidden = o.nothing;
     $('[data-fish]').disabled = false;
-    $('[data-seed]').value = seed;
+    if ($('[data-seed]')) $('[data-seed]').value = seed;
   });
   $('[data-keep]').addEventListener('click', () => {
     if (!pending) return;
@@ -231,7 +244,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-text]').value = '';
   });
 
-  session.on('status', ({ connected }) => { $('[data-status]').textContent = connected ? 'linked to relay' : 'offline'; });
+  session.on('status', ({ connected }) => { if ($('[data-status]')) $('[data-status]').textContent = connected ? 'linked to relay' : 'offline'; });
   session.on('place', () => { renderPlace(); renderPlayers(); });
   session.on('players', renderPlayers);
   session.on('souvenirs', (l) => { renderShelf(l); miniShow(); });
@@ -246,7 +259,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
       : `${esc(a.who)} claims a catch that doesn't match the pond's table <span class="bad">✗</span>`);
   });
 
-  $('[data-status]').textContent = session.connected ? 'linked to relay' : 'connecting…';
+  if ($('[data-status]')) $('[data-status]').textContent = session.connected ? 'linked to relay' : 'connecting…';
   renderPlace();
   renderPlayers();
   renderShelf();

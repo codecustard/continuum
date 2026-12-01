@@ -7,7 +7,8 @@
 // edges; north/south exits and portals are doors you enter with Up. Fishing is a timing minigame:
 // the game decides whether you hook something, the world's table decides what it is.
 
-import { boot, mountPanel, travel } from './ui.js';
+import { boot, mountPanel, travel, MODE } from './ui.js';
+import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { describeOutcome } from '@continuum/world';
 
 const ENGINE = 'pixel-hop';
@@ -21,14 +22,17 @@ const panel = mountPanel(session, document.querySelector('#panel'), {
 });
 
 // ---- screen ----------------------------------------------------------------------------------
-const LW = 320, LH = 180; // low-res world, scaled up with no smoothing
+// Low-res world, scaled up with no smoothing. 320×180 on a wide screen; on a tall one (?pitch)
+// a narrower, taller view: more sky, same floor height from the bottom.
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const LW = canvas.width >= canvas.height ? 320 : 150;
+const LH = Math.round(LW * canvas.height / canvas.width);
 const lo = document.createElement('canvas');
 lo.width = LW; lo.height = LH;
 const g = lo.getContext('2d');
-const canvas = document.querySelector('canvas');
-const ctx = canvas.getContext('2d');
 const SCALE = canvas.width / LW;
-const FLOOR = 142;
+const FLOOR = LH - 38;
 const STAGE = { small: 320, medium: 520, large: 800 };
 const sw = () => STAGE[session.currentPlace.size] ?? 520;
 
@@ -102,7 +106,7 @@ async function pressed(k) {
       if (!hit) { popup = { text: 'It got away!', until: performance.now() + 1800 }; return; }
       popup = { text: 'Hooked!', until: performance.now() + 4000 };
       try {
-        const o = await session.fish(''); // the relay picks the seed; the pond's table decides
+        const o = await session.fish(window.__fishSeed ?? ''); // the relay picks the seed; the pond's table decides (recordings may fix one)
         popup = { text: o.nothing ? 'Nothing...' : `${describeOutcome(o)}!`, until: performance.now() + 3500, catch: !o.nothing };
         panel.showCatch(o);
       } catch (e) { popup = { text: e.message, until: performance.now() + 2500 }; }
@@ -149,8 +153,10 @@ function drawBackground(camX, t) {
   // clouds (parallax 0.2)
   for (let i = 0; i < 6; i++) {
     const cx = ((i * 97 - camX * 0.2 + t * 0.004) % (LW + 80) + LW + 80) % (LW + 80) - 40;
-    rect(cx, 18 + (i % 3) * 14, 30, 6, C.white); rect(cx + 6, 13 + (i % 3) * 14, 18, 6, C.white);
+    const cy = 18 + (i % 3) * 14 + (LH > LW ? (i % 2) * (LH - 180) * 0.4 : 0);
+    rect(cx, cy, 30, 6, C.white); rect(cx + 6, cy - 5, 18, 6, C.white);
   }
+  if (LH > LW) { rect(LW - 46, 22, 16, 16, '#ffe066'); rect(LW - 48, 26, 20, 8, '#ffe066'); rect(LW - 42, 20, 8, 20, '#ffe066'); }
   // hills (parallax 0.5)
   for (let i = -1; i < 8; i++) {
     const hx = i * 70 - (camX * 0.5) % 70;
@@ -261,13 +267,21 @@ function draw(t) {
   const edge = (dir) => level.place.exits?.find((e) => e.dir === dir);
   if (edge('w') && camX < 4) hiLabel(`← ${session.placeById(edge('w').to.split(':').pop())?.name ?? 'the woods'}`, 70, (FLOOR - 50) * S);
   if (edge('e') && camX > level.W - LW - 4) hiLabel(`${session.placeById(edge('e').to.split(':').pop())?.name ?? '…'} →`, canvas.width - 70, (FLOOR - 50) * S);
+  // Name tags: stack the ones that would overlap (players standing together).
+  const tags = [{ x: me.x, text: `${session.handle} (you)`, color: '#c92a2a', id: 'me', y: me.y }];
   for (const p of session.players.values()) {
     if (p.place !== session.place || !p.at) continue;
     const s = shown.get(p.id); if (!s) continue;
-    hiLabel(`${p.handle} · ${p.engine}`, (s.x - camX) * S, (FLOOR - 20) * S, '#495057');
-    const b = bubbles.get(p.id); if (b && b.until > t) hiLabel(b.text, (s.x - camX) * S, (FLOOR - 32) * S, '#1d1d2b', '#fff');
+    tags.push({ x: s.x, text: `${p.handle} · ${gameName(p.engine)}`, color: '#495057', id: p.id, y: FLOOR });
   }
-  hiLabel(`${session.handle} (you)`, (me.x - camX) * S, (me.y - 20) * S, '#c92a2a');
+  tags.sort((a, b) => a.x - b.x);
+  let prevX = -1e9, lift = 0;
+  for (const tg of tags) {
+    lift = tg.x - prevX < 40 ? lift + 1 : 0; prevX = tg.x;
+    const y = (tg.y - 20) * S - lift * 18;
+    hiLabel(tg.text, (tg.x - camX) * S, y, tg.color);
+    const b = bubbles.get(tg.id); if (b && b.until > t && tg.id !== 'me') hiLabel(b.text, (tg.x - camX) * S, y - 18, '#1d1d2b', '#fff');
+  }
   const mb = bubbles.get('me'); if (mb && mb.until > t) hiLabel(mb.text, (me.x - camX) * S, (me.y - 32) * S, '#1d1d2b', '#fff');
   if (popup && popup.until > t) hiLabel(popup.text, (me.x - camX) * S, (me.y - 46) * S, popup.catch ? '#2b8a3e' : '#1d1d2b', '#fff3bf');
   if (minigame) hiLabel('F when the red line is in the green!', canvas.width / 2, canvas.height - 16);
@@ -286,4 +300,25 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ---- a big catch card, Pixel Hop style: chunky pixel frame, the koi as a pixel sprite ----
+mountCatchCard(session, {
+  css: {
+    card: 'background:#fff8e7;border:6px solid #1d1d2b;box-shadow:6px 6px 0 #1d1d2b;padding:14px 18px 16px;text-align:center;font-family:ui-monospace,Menlo,monospace;color:#1d1d2b;min-width:250px;image-rendering:pixelated',
+    top: 'font:800 15px ui-monospace,Menlo,monospace;color:#c92a2a;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px',
+    art: 'display:block;margin:0 auto;width:224px;height:128px;image-rendering:pixelated;background:#3a86ff;border:4px solid #1d1d2b',
+    title: 'font:800 24px ui-monospace,Menlo,monospace;text-transform:uppercase;margin-top:10px',
+    sub: 'font:700 15px ui-monospace,Menlo,monospace;color:#5f3dc4;margin-top:4px',
+  },
+  art: { w: 28, h: 16, draw(c, thing, t) {
+    const q = c.getContext('2d'), k = koiColors(thing), r = (x, y, w, h, col) => { q.fillStyle = col; q.fillRect(x, y, w, h); };
+    r(0, 0, 28, 16, '#3a86ff'); for (let i = 0; i < 28; i += 6) r((i + Math.floor(t / 120)) % 28, 2 + (i % 3) * 5, 3, 1, '#8ecbff');
+    const y = 5 + (Math.floor(t / 300) % 2), tail = Math.floor(t / 180) % 2;
+    r(4, y + 1 + tail, 3, 4 - tail * 2, k.body); r(2, y + tail * 2, 2, 6 - tail * 4, k.body); // tail
+    r(7, y, 14, 6, k.body); r(9, y - 1, 10, 8, k.body); r(21, y + 1, 3, 4, k.body); // body + head
+    r(10, y - 1, 4, 3, k.spots[0]); r(15, y + 3, 4, 3, k.spots[0]); r(19, y, 2, 2, k.spots[1]); r(12, y + 4, 2, 2, k.spots[1]);
+    r(22, y + 2, 1, 1, '#1d1d2b'); r(13, y + 7, 4, 1, k.body); // eye, fin
+  } },
+  words: ({ self, who, game, name, size }) => ({ top: self ? '★ New catch! ★' : `${who} caught it in ${game}!`, title: name, sub: size ? `${size} · from the pond` : 'from the pond' }),
+});
+
 window.portal = { session, panel, me, fps: () => frames, game: () => ({ minigame: !!minigame, inZone: !!minigame && markerAt(performance.now()) >= minigame.zone[0] + 0.02 && markerAt(performance.now()) <= minigame.zone[1] - 0.02, popup: popup?.text ?? null }) };

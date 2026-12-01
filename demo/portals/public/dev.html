@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Portals · one world, two engines</title><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #2b2633; color: #eee; height: 100vh; display: flex; flex-direction: column; }
+  header { padding: 6px 12px; } header b { color: #f2b544; } a { color: #c9b6ef; }
+  .split { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0 4px 4px; }
+  iframe { width: 100%; height: 100%; border: 0; background: #fff; border-radius: 4px; }
+</style></head>
+<body>
+<header><a href="./">← the guided demo</a> · <b>Portals prototype (developer view)</b> · one world record (<code>suikoi/world:the-pond</code>), engines that each draw it their own way, one link ·
+  open separately: <a href="flat.html" target="_blank">Cozy Island</a> · <a href="side.html" target="_blank">Pixel Hop</a> · <a href="3d.html" target="_blank">3D view</a> · <a href="savanna/" target="_blank">Custard savanna</a> · world from <span id="src">a local file</span><br><small>Everything runs in your browser. Each view draws the same world its own way; open any view in another tab and you'll meet there. Fish with an empty seed and the link picks it.</small></header>
+<div class="split">
+  <iframe data-src="flat.html" title="2D view"></iframe>
+  <iframe data-src="side.html" title="Pixel Hop"></iframe>
+</div>
+<script>
+  // Pass ?world=…&ref=… through to both views; ?h2d= / ?h3d= set handles.
+  const q = new URLSearchParams(location.search);
+  if (q.get('world')) document.getElementById('src').textContent = 'Walrus testnet (' + q.get('world').slice(0, 18) + '…)';
+  for (const f of document.querySelectorAll('iframe')) {
+    const p = new URLSearchParams();
+    for (const k of ['world', 'ref', 'relay', 'aggregator']) if (q.get(k)) p.set(k, q.get(k));
+    // Two different players side by side by default (a standalone view uses the device's handle).
+    const h = q.get(f.dataset.src.startsWith('flat') ? 'h2d' : 'hside') ?? (f.dataset.src.startsWith('flat') ? 'bean-bud' : 'pixel-pal');
+    if (h) p.set('handle', h);
+    f.src = f.dataset.src + (p.toString() ? '?' + p : '');
+  }
+</script>
+</body></html>

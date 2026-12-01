@@ -308,6 +308,7 @@ export class PortalSession {
     this.saveSouvenir(rec);
     this.send({ t: 'record', record: rec }); // mock storage through the relay (stands in for Walrus)
     this.emit('souvenirs', this.souvenirList());
+    this.emit('took', { record: rec, self: true });
     return rec;
   }
 
@@ -325,7 +326,10 @@ export class PortalSession {
     // Only keep our own take-outs as souvenirs; others' are shown in the log.
     if (rec.origin?.author === this.handle) {
       if (this.saveSouvenir(rec)) this.emit('souvenirs', this.souvenirList());
-    } else if (live) this.emit('log', `${rec.origin?.author} took home ${rec.name} (${rec.game})`);
+    } else if (live) {
+      this.emit('log', `${rec.origin?.author} took home ${rec.name} (${rec.game})`);
+      this.emit('took', { record: rec, self: false, check: c });
+    }
   }
 
   /**

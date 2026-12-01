@@ -1,4 +1,6 @@
-# Portals demo: one world, two engines (local)
+# Portals demo: three games, one pond
+
+**The 30-second version:** [`demo/portals/portals-pitch.mp4`](../demo/portals/portals-pitch.mp4) (35 s, 1280×720). Three games side by side, each drawing the same pond its own way; a koi caught in Pixel Hop pops up in all three at once, each drawn in that game's style (its pattern travels as the `suikoi/koi` component). Open <http://127.0.0.1:8787/> for the same guided path, playable. Developer knobs (seed fields, relay status, world ids, chunks, the "put on testnet" wallet button) only with `?dev` on any view, or `/dev.html` for the old side-by-side page.
 
 **Status: local prototype.** Runs entirely on your machine: no chain, no Walrus, no accounts, no network beyond `npm install`. The smallest proof from the portals idea, minus the publishing steps.
 
@@ -28,7 +30,7 @@ npm test          # world (49), relay (5), demo (11) tests
 npm run portals   # builds and serves http://127.0.0.1:8787/
 ```
 
-Open <http://127.0.0.1:8787/>: both views side by side. Or open `/flat.html` and `/3d.html` in two windows (or two browsers, or two machines on your network with `?relay=ws://<host>:8787`).
+Open <http://127.0.0.1:8787/>: the three games side by side, guided (catch a koi in Pixel Hop and keep it with K). `/dev.html`: the developer view. Or open `/flat.html` and `/3d.html` in two windows (or two browsers, or two machines on your network with `?relay=ws://<host>:8787`).
 
 **Three different games, one world.** Each reads the same world records and plays them its own way:
 
@@ -87,7 +89,7 @@ Load the published pond instead of the local file (the views fetch it from a Wal
 http://127.0.0.1:8787/?world=walrus:cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658&ref=sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80
 ```
 
-Clips (60 s, 1280×720, no audio): **[`demo/portals/portals-three-games.mp4`](../demo/portals/portals-three-games.mp4)** (Custard savanna + Cozy Island + Pixel Hop on the published pond v2; rendered frame by frame on a virtual clock with `scripts/render-trio.py`, so it plays smoothly). Earlier, recorded in real time (choppy on a machine without a GPU): [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (2D + 3D, `scripts/record-clip.py`) and [`demo/portals/portals-three-engines.mp4`](../demo/portals/portals-three-engines.mp4) (Custard savanna + 2D + 3D, `/trio.html`, relay-picked seed, `scripts/record-trio.py`). IDs also in `deployments/testnet.json`.
+Pitch clip (35 s, plain captions): **[`demo/portals/portals-pitch.mp4`](../demo/portals/portals-pitch.mp4)**, rendered frame by frame with `scripts/render-pitch.py` (fixed practice seed so every render catches the same 22 cm Showa; live, the relay picks the seed). Older clips (60 s, 1280×720, no audio): [`demo/portals/portals-three-games.mp4`](../demo/portals/portals-three-games.mp4)** (Custard savanna + Cozy Island + Pixel Hop on the published pond v2, developer captions; rendered frame by frame on a virtual clock with `scripts/render-trio.py`, so it plays smoothly). Earlier, recorded in real time (choppy on a machine without a GPU): [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (2D + 3D, `scripts/record-clip.py`) and [`demo/portals/portals-three-engines.mp4`](../demo/portals/portals-three-engines.mp4) (Custard savanna + 2D + 3D, `/trio.html`, relay-picked seed, `scripts/record-trio.py`). IDs also in `deployments/testnet.json`.
 
 ## Portals between worlds
 

@@ -9,7 +9,7 @@ execFileSync('node', [here('scripts/build.mjs')], { stdio: 'inherit' });
 const out = here('../../site/portals');
 rmSync(out, { recursive: true, force: true });
 cpSync(here('public'), out, { recursive: true });
-for (const f of ['index.html', 'flat.html', '3d.html', 'savanna/index.html']) {
+for (const f of ['index.html', 'dev.html', 'trio.html', 'flat.html', 'side.html', '3d.html', 'savanna/index.html']) {
   const p = `${out}/${f}`;
   writeFileSync(p, readFileSync(p, 'utf8').replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="continuum-static" content="1">'));
 }

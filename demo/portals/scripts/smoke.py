@@ -23,7 +23,7 @@ async def main():
         ctx = await b.new_context(viewport={"width": 1280, "height": 720})
         errs = []
         pages = {}
-        for name, path in (("flat", "/flat.html?handle=koi-custard"), ("3d", "/3d.html?handle=cube-custard")):
+        for name, path in (("flat", "/flat.html?dev&handle=koi-custard"), ("3d", "/3d.html?dev&handle=cube-custard")):
             pg = await ctx.new_page()
             pg.on("pageerror", lambda e, n=name: errs.append(f"{n}: {e}"))
             await pg.goto(args.base + path)
