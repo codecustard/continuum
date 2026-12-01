@@ -2,10 +2,19 @@
 // crediting the world they came from via body.derive (docs/world.md).
 
 import type { ContentRecord, ThingBase, WorldRecord } from './types.ts';
-import { checkOutcome, describeOutcome, fnv1a32, type Outcome } from './roll.ts';
+import { checkOutcome, describeOutcome, fnv1a32, type Outcome, type Witness } from './roll.ts';
 import { worldRef } from './validate.ts';
 
-export type Derive = { from: string; via: 'roll' | 'thing' | 'interpret'; table?: string; seed?: string; entry?: number; thing?: string };
+export type Derive = {
+  from: string;
+  via: 'roll' | 'thing' | 'interpret';
+  table?: string;
+  seed?: string;
+  entry?: number;
+  thing?: string;
+  /** The relay that picked the seed signed it: the player couldn't choose or re-roll it. */
+  witness?: Witness;
+};
 
 export type TakeoutBody = {
   takeout: 'continuum.takeout/0';
@@ -38,6 +47,7 @@ export function makeTakeout(
     derive: { from: ref, via: 'roll', table: outcome.table, seed: outcome.seed, entry: outcome.entry },
     thing: outcome.thing,
   };
+  if (outcome.witness) body.derive.witness = outcome.witness;
   if (outcome.variant) body.variant = outcome.variant;
   if (outcome.size) body.size = outcome.size;
   return {
@@ -114,4 +124,42 @@ export function makeTranslation(
     body,
     published: (opts.now ?? new Date()).toISOString(),
   };
+}
+
+// ---- relay witnesses ---------------------------------------------------------------------------
+
+/** The exact text a relay signs for a relay-picked seed (must match packages/relay witnessMessage). */
+export function witnessMessage(w: { world: string; handle: string; verb: string; target: string | null; seed: string; at: string }): string {
+  return ['continuum.witness/0', w.world, w.handle, w.verb, w.target ?? '', w.seed, w.at].join('\n');
+}
+
+const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+
+/**
+ * Verify a relay's Ed25519 signature over a relay-picked seed. Works in Node and browsers with
+ * WebCrypto Ed25519. Proves *that relay* picked the seed for *that player*; whether you trust the
+ * relay (its public key) is your call, like an allowlist of portals.
+ */
+export async function verifyWitness(
+  w: Witness,
+  fact: { world: string; handle: string; verb: string; seed: string },
+  trusted?: string[],
+): Promise<{ ok: boolean; reason: string }> {
+  if (!w || typeof w.sig !== 'string' || typeof w.by !== 'string') return { ok: false, reason: 'no witness' };
+  if (trusted && !trusted.includes(w.by)) return { ok: false, reason: 'signed by a relay you do not trust' };
+  try {
+    const key = await crypto.subtle.importKey('raw', b64url(w.by), { name: 'Ed25519' }, false, ['verify']);
+    const msg = new TextEncoder().encode(witnessMessage({ ...fact, target: w.target, at: w.at }));
+    const ok = await crypto.subtle.verify({ name: 'Ed25519' }, key, b64url(w.sig), msg);
+    return ok ? { ok, reason: `seed picked and signed by relay ${w.by.slice(0, 8)}…` } : { ok, reason: 'bad relay signature' };
+  } catch (e) {
+    return { ok: false, reason: `can't verify here (${(e as Error).message})` };
+  }
+}
+
+/** Verify the witness on a take-out (author = the player the relay signed for). */
+export function verifyTakeoutWitness(rec: TakeoutRecord, trusted?: string[]) {
+  const d = rec?.body?.derive;
+  if (!d?.witness || d.seed === undefined) return Promise.resolve({ ok: false, reason: 'player-picked seed (no relay witness)' });
+  return verifyWitness(d.witness, { world: d.witness.world, handle: rec.origin.author, verb: 'fish', seed: d.seed }, trusted);
 }

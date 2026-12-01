@@ -42,7 +42,8 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     <section><h3 data-place-name></h3><p data-place-desc class="small"></p><div data-exits class="small"></div></section>
     <section><h3>Here</h3><ul data-players class="small"></ul></section>
     <section data-fish-box><h3>Fish</h3>
-      <div class="row"><label class="small">seed <input data-seed size="18" spellcheck="false"></label><button data-fish>Fish</button></div>
+      <div class="row"><label class="small">seed <input data-seed size="18" spellcheck="false" placeholder="relay picks"></label><button data-fish>Fish</button></div>
+      <div class="small muted">Leave the seed empty and the relay picks it (fair). Type one to practice: same seed, same catch anywhere.</div>
       <div data-result class="result"></div>
       <button data-keep hidden>Keep it (take home)</button>
     </section>
@@ -63,7 +64,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-place-desc]').textContent = p.description;
     $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(session.placeById(e.to)?.name ?? e.to)}</button>`).join(' ');
     $('[data-fish-box]').hidden = !session.fishable();
-    $('[data-seed]').value = session.nextSeed();
+    $('[data-seed]').value = '';
   };
   $('[data-exits]').addEventListener('click', (ev) => {
     const to = ev.target.closest('[data-exit]')?.dataset.exit;
@@ -83,7 +84,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
 
   const renderShelf = (list = session.souvenirList()) => {
     $('[data-shelf]').innerHTML = list.length
-      ? list.map(({ record: r, check }) => `<li><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}</li>`).join('')
+      ? list.map(({ record: r, check }) => `<li><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}${r.body.derive.witness ? ' <span class="ok" title="the relay picked and signed the seed">· fair seed</span>' : ' <span class="muted">· practice seed</span>'}</li>`).join('')
       : '<li class="muted">Nothing yet. Catch something and keep it.</li>';
   };
 
@@ -94,12 +95,13 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-keep]').hidden = true;
     $('[data-result]').textContent = 'casting…';
     await (onFishStart?.() ?? Promise.resolve());
-    const o = session.fish(seed);
+    let o;
+    try { o = await session.fish(seed); } catch (e) { $('[data-result]').textContent = e.message; $('[data-fish]').disabled = false; return; }
     pending = o;
-    $('[data-result]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">seed "${esc(o.seed)}" · entry ${o.entry} of <code>${esc(o.table)}</code></span>`;
+    $('[data-result]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}" · entry ${o.entry} of <code>${esc(o.table)}</code></span>`;
     $('[data-keep]').hidden = o.nothing;
     $('[data-fish]').disabled = false;
-    $('[data-seed]').value = session.nextSeed();
+    $('[data-seed]').value = seed;
   });
   $('[data-keep]').addEventListener('click', () => {
     if (!pending) return;
@@ -123,10 +125,10 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
   session.on('said', ({ who, text }) => log(`<b>${esc(who)}</b>: ${esc(text)}`));
   session.on('acted', (a) => {
     if (a.verb !== 'fish') return log(`${esc(a.who)} ${esc(a.verb)} ${esc(a.target ?? '')}`);
-    if (a.self && a.id !== 'me') return log(`you fished (seed "${esc(a.seed)}"): <b>${esc(a.outcome ? describeOutcome(a.outcome) : '?')}</b> — relay echo matches ✓`);
+    if (a.self && a.id !== 'me') return log(`you fished (${a.seedBy === 'relay' ? 'relay-picked seed' : 'seed'} "${esc(a.seed)}"): <b>${esc(a.outcome ? describeOutcome(a.outcome) : '?')}</b>${a.seedBy === 'relay' ? '' : ' — relay echo matches ✓'}`);
     if (a.self) return;
     log(a.checked
-      ? `${esc(a.who)} fished (seed "${esc(a.seed)}"): <b>${esc(describeOutcome(a.outcome))}</b> <span class="ok">✓ re-rolled here, same result</span>`
+      ? `${esc(a.who)} fished (${a.seedBy === 'relay' ? 'relay-picked seed' : 'seed'} "${esc(a.seed)}"): <b>${esc(describeOutcome(a.outcome))}</b> <span class="ok">✓ ${a.seedBy === 'relay' ? 'rolled here from the relay\'s seed' : 're-rolled here, same result'}</span>`
       : `${esc(a.who)} claims a catch that doesn't match the pond's table <span class="bad">✗</span>`);
   });
 

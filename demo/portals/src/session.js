@@ -4,7 +4,7 @@
 // Facts live here (who is where, what was caught, which souvenirs exist).
 // Presentation lives in the views.
 
-import { roll, checkOutcome, describeOutcome, makeTakeout, checkTakeout, worldRef } from '@continuum/world';
+import { roll, checkOutcome, describeOutcome, makeTakeout, checkTakeout, worldRef, verifyTakeoutWitness } from '@continuum/world';
 
 export function memoryStorage() {
   const m = new Map();
@@ -88,6 +88,7 @@ export class PortalSession {
         try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data)); } catch { return; }
         if (m.t === 'welcome') {
           this.id = m.id;
+          this.relayKey = m.relayKey ?? null;
           this.connected = true;
           this.applySnapshot(m.snapshot);
           this.sendMove();
@@ -134,7 +135,13 @@ export class PortalSession {
       }
       case 'acted': {
         const who = m.id === this.id ? this.handle : this.players.get(m.id)?.handle ?? m.id;
-        if (m.verb === 'fish' && m.result && typeof m.seed === 'string') {
+        if (m.verb === 'fish' && m.witness && typeof m.seed === 'string') {
+          // Relay-picked seed: every engine rolls the world's table with it; nobody chose it.
+          const thing = this.thingById(m.target);
+          const outcome = thing?.table ? { ...roll(this.world, thing.table, m.seed), witness: m.witness } : null;
+          if (m.id === this.id && m.req) this.emit('_relaySeed', { req: m.req, outcome });
+          this.emit('acted', { id: m.id, who, verb: m.verb, seed: m.seed, outcome, checked: !!outcome, seedBy: 'relay', self: m.id === this.id });
+        } else if (m.verb === 'fish' && m.result && typeof m.seed === 'string') {
           // Facts must agree: re-roll the claimed catch from the world's own table.
           const r = m.result;
           const checked = checkOutcome(this.world, { table: r.table, seed: m.seed, entry: r.entry, size: r.size, variant: r.variant });
@@ -206,11 +213,31 @@ export class PortalSession {
     return `${this.handle}:${this.attempt + 1}`;
   }
 
-  /** Fish with a seed. The outcome is the world's (same seed → same catch in any engine). */
-  fish(seed) {
+  thingById(id) {
+    for (const p of this.world.body.places) for (const t of p.things ?? []) if (t.id === id) return t;
+    return null;
+  }
+
+  /**
+   * Fish. The outcome is the world's (same seed → same catch in any engine).
+   * No seed + linked to a relay: the relay picks and signs the seed (can't be re-rolled).
+   * A seed you type: practice mode, anyone can reproduce it.
+   */
+  async fish(seed) {
     const water = this.fishable();
     if (!water) throw new Error('nothing to fish in here');
     this.attempt += 1;
+    if ((!seed || !seed.length) && this.connected) {
+      const req = `q${this.attempt}`;
+      const got = new Promise((ok, fail) => {
+        const timer = setTimeout(() => { off(); fail(new Error('relay did not answer')); }, 4000);
+        const off = this.on('_relaySeed', (m) => { if (m.req === req) { clearTimeout(timer); off(); ok(m.outcome); } });
+      });
+      this.send({ t: 'act', verb: 'fish', target: water.id, seed: 'relay', req });
+      const outcome = await got;
+      this.lastOutcome = outcome;
+      return outcome;
+    }
     const s = seed && seed.length ? seed : `${this.handle}:${this.attempt}`;
     const outcome = roll(this.world, water.table, s);
     this.lastOutcome = outcome;
@@ -252,6 +279,11 @@ export class PortalSession {
     this.send({ t: 'record', record: rec }); // mock storage through the relay (stands in for Walrus)
     this.emit('souvenirs', this.souvenirList());
     return rec;
+  }
+
+  /** Did a relay pick (and sign) this take-out's seed? Async: WebCrypto. */
+  verifyWitness(rec) {
+    return verifyTakeoutWitness(rec);
   }
 
   receiveRecord(rec, live) {

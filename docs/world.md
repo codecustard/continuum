@@ -167,7 +167,24 @@ Entries: `weight` (positive integer), then either `nothing: true` or a `thing` (
 
 Integers only, no floating point, no platform RNG. Reference implementation and golden files: [`packages/world`](../packages/world) (`roll()`, `test/golden/`).
 
-Who picks the seed: in v0 the player's engine (for example `<handle>:<attempt number>`), sent with the action so others can re-check it. That can be gamed by re-rolling seeds; a live world's relay should pick the seed instead (an open question, see the end).
+Who picks the seed:
+
+- **Relay seeds (fair, the default when linked):** the client sends `act` with `seed: "relay"`; the relay picks a random seed (`r-` + 16 hex), signs it, and sends it to everyone in the world. Every engine rolls the table with it. The player can't choose or re-roll it.
+- **Player seeds (practice, offline):** any string, sent with the action so others can re-check it. Reproducible anywhere, so good for testing; it can be re-rolled until lucky, so readers label it "practice".
+
+**Relay witness.** A relay-picked seed comes with `witness: { by, at, sig, target, world }`: `by` is the relay's Ed25519 public key (raw, base64url, also sent in `welcome` as `relayKey`), `sig` is its signature (base64url) over these lines joined by `\n`:
+
+```
+continuum.witness/0
+<world ref the players joined, e.g. suikoi/world:the-pond>
+<player handle>
+<verb>
+<target thing id>
+<seed>
+<at, RFC 3339>
+```
+
+A take-out made from a relay seed copies the witness into `body.derive.witness`. Anyone can verify it (`verifyTakeoutWitness` in `packages/world`, WebCrypto): it proves *that relay* picked *that seed* for *that player*. Whether you trust the relay's key is your call, like an allowlist of portals.
 
 ## Taking things home
 
@@ -236,11 +253,14 @@ Players in different engines meet through a small WebSocket relay per link. Mess
 | --- | --- | --- |
 | `join` | `world`, `handle`, `engine`, `look` | Enter the world. `look`: avatar descriptor (`shape`, `colors`, `description`). |
 | `move` | `place`, `at` | Now at this place and normalized position. |
-| `act` | `verb`, `target`, `seed?`, `result?` | Did something. For `fish`: the seed and the result, so others can re-check. |
+| `act` | `verb`, `target`, `seed?`, `result?`, `req?` | Did something. `seed: "relay"` asks the relay to pick and sign the seed (echoed with `req`). Otherwise the player's seed and result, so others can re-check. |
 | `say` | `text` | Chat to the place. |
+| `mute` / `unmute` | `id` | Stop / start receiving that player's chat and actions (only for you). |
+| `report` | `id`, `reason` | Tell the relay's operator. Kept by the relay. |
+| `kick` | `id`, `token`, `minutes?` | Moderators only (relay's token): remove a player from the world for a while. |
 | `leave` | — | Gone. |
 
-From relay: `welcome` (your id + a `snapshot`), `joined`, `moved`, `acted`, `said`, `left` (each with the player `id`), `snapshot` (everyone's current place, position, look). Text is plain and escaped by the receiver. Reference: [`packages/relay`](../packages/relay).
+From relay: `welcome` (your id, `relayKey`, a `snapshot`), `joined`, `moved`, `acted` (with `witness` for relay seeds), `said`, `left` (each with the player `id`), `snapshot` (everyone's current place, position, look), `ok`, `error`, `kicked`. Text is plain and escaped by the receiver. Reference: [`packages/relay`](../packages/relay).
 
 Sui and Walrus are not real-time: only results that should last are written there.
 
@@ -256,6 +276,6 @@ Everything in [content.md](content.md#reading-a-record) applies, plus:
 
 ## Open questions
 
-- **Seeds:** player-picked seeds can be re-rolled until lucky. Relay-picked (or commit–reveal) seeds for live worlds?
+- **Relay trust:** a witness proves which relay picked a seed, not that the relay is honest. Which relays does a world trust (its own key in the world record? an allowlist)?
 - **Positions over chunks:** a player at a chunk border; who decides they crossed?
 - **Rating vocabulary:** three levels enough? Who rates a world, its maker or the engine showing it?

@@ -40,7 +40,7 @@ test('two engines, one pond: meet at the dock, same catch, souvenir crosses over
 
   // Same seed, same catch, in either engine.
   const c = golden.cases.find((g) => g.size !== null);
-  const o2d = flat.fish(c.seed);
+  const o2d = await flat.fish(c.seed);
   const o3d = roll(three.world, 'pond-catch', c.seed);
   assert.deepEqual(o2d, o3d);
   assert.equal(describeOutcome(o2d), c.says);
@@ -87,16 +87,47 @@ test('a take-out from a different engine on another device arrives through the r
   await b.connect(url);
   const seed = golden.cases.find((g) => g.size !== null).seed;
   const got = until(b, 'souvenirs', (l) => l.length > 0);
-  a.keep(a.fish(seed));
+  a.keep(await a.fish(seed));
   const list = await got;
   assert.equal(list[0].check.checked, true);
   a.close();
   b.close();
 });
 
-test('offline still works: fishing and keeping need no relay', () => {
+test("offline still works: fishing and keeping need no relay", async () => {
   const s = new PortalSession({ world: pond, engine: 'portals-2d', handle: 'solo', storage: memoryStorage(), WebSocket: null });
   const seed = golden.cases.find((g) => g.size !== null).seed;
-  const o = s.fish(seed);
+  const o = await s.fish(seed);
   assert.equal(s.keep(o).origin.parent, 'suikoi/world:the-pond');
+});
+
+test('fair fishing: the relay picks and signs the seed; the take-out carries the witness', async () => {
+  const { verifyTakeoutWitness } = await import('@continuum/world');
+  const a = new PortalSession({ world: pond, engine: 'portals-2d', handle: 'fair-a', storage: memoryStorage() });
+  const b = new PortalSession({ world: pond, engine: 'custard-savanna', handle: 'fair-b', storage: memoryStorage() });
+  await a.connect(url);
+  await b.connect(url);
+  const seen = until(b, 'acted', (x) => x.who === 'fair-a' && x.seedBy === 'relay');
+  // Fish until something is caught (relay seeds are random).
+  let o;
+  for (let i = 0; i < 20; i++) { o = await a.fish(); if (!o.nothing) break; }
+  assert.match(o.seed, /^r-[0-9a-f]{16}$/);
+  assert.ok(o.witness?.sig);
+  const other = await seen;
+  assert.equal(other.checked, true);
+  const rec = a.keep(o);
+  assert.ok(rec.body.derive.witness);
+  assert.equal((await verifyTakeoutWitness(rec)).ok, true);
+  assert.equal((await verifyTakeoutWitness(rec, [relay.publicKey])).ok, true);
+  assert.equal((await verifyTakeoutWitness(rec, ['someone-else'])).ok, false);
+  // Changing the seed (to re-roll for a better koi) breaks the signature.
+  const forged = JSON.parse(JSON.stringify(rec));
+  forged.body.derive.seed = 'r-0000000000000000';
+  assert.equal((await verifyTakeoutWitness(forged)).ok, false);
+  // Claiming someone else's catch breaks it too.
+  const stolen = JSON.parse(JSON.stringify(rec));
+  stolen.origin.author = 'fair-b';
+  assert.equal((await verifyTakeoutWitness(stolen)).ok, false);
+  a.close();
+  b.close();
 });

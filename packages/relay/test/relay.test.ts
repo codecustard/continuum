@@ -141,3 +141,77 @@ test('mock record store: a take-out record reaches the other engine and the snap
   a.ws.close();
   b.ws.close();
 });
+
+test('mute: a muted player is not forwarded to the muter', async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ t: 'join', world: POND, handle: 'quiet', engine: 'test' });
+  await a.next('welcome');
+  b.send({ t: 'join', world: POND, handle: 'loud', engine: 'test' });
+  const wb = await b.next('welcome');
+  a.send({ t: 'mute', id: wb.id });
+  await a.next('ok');
+  b.send({ t: 'say', text: 'spam' });
+  await b.next('said');
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(a.inbox.filter((m) => m.t === 'said').length, 0);
+  a.send({ t: 'unmute', id: wb.id });
+  await a.next('ok');
+  b.send({ t: 'say', text: 'ok now' });
+  assert.equal((await a.next('said')).text, 'ok now');
+  a.ws.close();
+  b.ws.close();
+});
+
+test('report is recorded for the relay operator', async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ t: 'join', world: POND, handle: 'reporter', engine: 'test' });
+  await a.next('welcome');
+  b.send({ t: 'join', world: POND, handle: 'rude', engine: 'test' });
+  const wb = await b.next('welcome');
+  a.send({ t: 'report', id: wb.id, reason: 'rude words' });
+  await a.next('ok');
+  const r = relay.reports.at(-1)!;
+  assert.deepEqual([r.byHandle, r.aboutHandle, r.reason], ['reporter', 'rude', 'rude words']);
+  a.ws.close();
+  b.ws.close();
+});
+
+test('kick needs the moderator token and keeps the player out for a while', async () => {
+  const modRelay = await startRelay({ port: 0, modToken: 'sekrit' });
+  const open = (): Promise<WebSocket> => new Promise((ok) => { const ws = new WebSocket(`ws://127.0.0.1:${modRelay.port}`); ws.on('open', () => ok(ws)); });
+  const read = (ws: WebSocket, t: string) => new Promise<any>((ok) => { const h = (d: any) => { const m = JSON.parse(d.toString()); if (m.t === t) { ws.off('message', h); ok(m); } }; ws.on('message', h); });
+  const mod = await open();
+  const bad = await open();
+  mod.send(JSON.stringify({ t: 'join', world: POND, handle: 'mod', engine: 'test' }));
+  await read(mod, 'welcome');
+  bad.send(JSON.stringify({ t: 'join', world: POND, handle: 'troll', engine: 'test' }));
+  const wb = await read(bad, 'welcome');
+  mod.send(JSON.stringify({ t: 'kick', id: wb.id, token: 'wrong' }));
+  assert.equal((await read(mod, 'error')).error, 'not a moderator');
+  const kicked = read(bad, 'kicked');
+  mod.send(JSON.stringify({ t: 'kick', id: wb.id, token: 'sekrit', minutes: 5 }));
+  assert.equal((await kicked).minutes, 5);
+  const again = await open();
+  again.send(JSON.stringify({ t: 'join', world: POND, handle: 'troll', engine: 'test' }));
+  assert.match((await read(again, 'error')).error, /removed/);
+  for (const ws of [mod, again]) ws.close();
+  await modRelay.close();
+});
+
+test('relay-picked seed is signed and verifies with the relay key', async () => {
+  const { verifyWitness } = await import('../../world/src/index.ts');
+  const a = await connect();
+  a.send({ t: 'join', world: POND, handle: 'fisher', engine: 'test' });
+  const w = await a.next('welcome');
+  assert.equal(w.relayKey, relay.publicKey);
+  a.send({ t: 'act', verb: 'fish', target: 'dock-water', seed: 'relay', req: 'q1' });
+  const m = await a.next('acted');
+  assert.match(m.seed, /^r-/);
+  assert.equal(m.req, 'q1');
+  const fact = { world: POND, handle: 'fisher', verb: 'fish', seed: m.seed };
+  assert.equal((await verifyWitness(m.witness, fact)).ok, true);
+  assert.equal((await verifyWitness(m.witness, { ...fact, handle: 'someone' })).ok, false);
+  a.ws.close();
+});

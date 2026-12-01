@@ -28,7 +28,11 @@ export type Outcome = {
   variant?: string;
   size?: { value: number; unit: string };
   description?: string;
+  /** Set when a relay picked the seed and signed it (see records.ts verifyWitness). */
+  witness?: Witness;
 };
+
+export type Witness = { by: string; at: string; sig: string; target: string | null; world: string };
 
 export function rollTable(world: string, tableId: string, table: Table, seed: string): Outcome {
   const key = `${world}|${tableId}|${seed}`;
