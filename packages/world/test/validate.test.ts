@@ -1,0 +1,111 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validateWorld, parseWorld, nounKind } from '../src/index.ts';
+import { load, list, clone } from './helpers.ts';
+
+test('the pond is valid with no warnings', () => {
+  const r = validateWorld(load('fixtures/pond.world.json'));
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+});
+
+for (const f of list('fixtures/valid')) {
+  test(`valid: ${f}`, () => assert.deepEqual(validateWorld(load(f)).errors, []));
+}
+
+for (const f of list('fixtures/invalid')) {
+  test(`invalid: ${f}`, () => {
+    const r = validateWorld(load(f));
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.length >= 1);
+  });
+}
+
+test('unknown extension words are never errors, and not even warnings', () => {
+  const w = load('fixtures/pond.world.json');
+  w.body.places[0].things.push({ id: 'mecha', is: 'robot-game/mecha', like: 'npc', description: 'A small friendly robot.', verbs: ['robot-game/scan'] });
+  const r = validateWorld(w);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+});
+
+test('unknown bare words (newer core) are warnings, not errors', () => {
+  const r = validateWorld(load('fixtures/valid/unknown-words.world.json'));
+  assert.equal(r.ok, true);
+  assert.ok(r.warnings.some((w) => w.message.includes('"vehicle"')));
+  assert.ok(r.warnings.some((w) => w.message.includes('"ride"')));
+});
+
+test('descriptions are required on world, places, things, exits, doors', () => {
+  const base = load('fixtures/pond.world.json');
+  const cases: [string, (w: any) => void][] = [
+    ['world', (w) => delete w.body.description],
+    ['place', (w) => delete w.body.places[1].description],
+    ['thing', (w) => delete w.body.places[1].things[1].description],
+    ['exit', (w) => delete w.body.places[0].exits[0].description],
+    ['door', (w) => delete w.body.doors[0].description],
+    ['table thing', (w) => delete w.body.tables['pond-catch'].entries[1].thing.description],
+    ['empty', (w) => (w.body.places[0].description = '')],
+  ];
+  for (const [name, mut] of cases) {
+    const w = clone(base);
+    mut(w);
+    const r = validateWorld(w);
+    assert.equal(r.ok, false, name);
+    assert.ok(r.errors.some((e) => e.path.endsWith('.description')), name);
+  }
+});
+
+test('graph checks: duplicate ids, start, takeout refs', () => {
+  const base = load('fixtures/pond.world.json');
+  let w = clone(base);
+  w.body.places[1].id = 'dock';
+  assert.ok(validateWorld(w).errors.some((e) => e.message.includes('duplicate place')));
+  w = clone(base);
+  w.body.places[1].things[0].id = 'dock-planks';
+  assert.ok(validateWorld(w).errors.some((e) => e.message.includes('duplicate thing')));
+  w = clone(base);
+  w.body.start = 'cave';
+  assert.equal(validateWorld(w).ok, false);
+  w = clone(base);
+  w.body.takeout.push({ from: 'thing:nope', description: 'x' });
+  assert.equal(validateWorld(w).ok, false);
+  w = clone(base);
+  w.body.takeout.push({ from: 'thing:pond-lantern', description: 'A souvenir lantern.' });
+  assert.equal(validateWorld(w).ok, true);
+});
+
+test('exits into declared chunks are fine; undeclared chunks are not', () => {
+  const w = load('fixtures/pond.world.json');
+  w.body.places[2].exits.push({ to: 'forest:clearing', dir: 'n', description: 'Deeper into the woods.' });
+  assert.equal(validateWorld(w).ok, false);
+  w.body.chunks = [{ id: 'forest', ref: 'walrus:example', description: 'The woods.', places: ['clearing'] }];
+  assert.deepEqual(validateWorld(w).errors, []);
+});
+
+test('like must be a core noun', () => {
+  const w = load('fixtures/pond.world.json');
+  w.body.places[1].things[1].like = 'suikoi/fish';
+  assert.equal(validateWorld(w).ok, false);
+});
+
+test('parseWorld caps size before parsing and rejects bad JSON', () => {
+  assert.equal(parseWorld('{', 100).ok, false);
+  assert.match(parseWorld('x'.repeat(200), 100).errors[0].message, /cap/);
+  const ok = parseWorld(JSON.stringify(load('fixtures/pond.world.json')));
+  assert.equal(ok.ok, true);
+  assert.equal(ok.record?.id, 'the-pond');
+});
+
+test('non-objects and junk do not throw', () => {
+  for (const junk of [null, 1, 'x', [], { body: [] }, { body: { places: [null], doors: [null], tables: { a: null } } }]) {
+    assert.equal(validateWorld(junk).ok, false);
+  }
+});
+
+test('nounKind', () => {
+  assert.equal(nounKind('water'), 'core');
+  assert.equal(nounKind('suikoi/koi'), 'extension');
+  assert.equal(nounKind('vehicle'), 'unknown-core');
+  assert.equal(nounKind('Bad Word'), 'malformed');
+});

@@ -1,0 +1,12 @@
+{
+  "vocab": "continuum.vocab/0",
+  "structural": ["place", "exit", "door"],
+  "nouns": [
+    "ground", "water", "path", "structure", "plant", "rock", "item",
+    "creature", "npc", "container", "seat", "light", "sign"
+  ],
+  "verbs": [
+    "go", "look", "talk", "say", "give", "take", "drop", "use",
+    "open", "sit", "fish", "fight", "trade", "wave", "enter"
+  ]
+}

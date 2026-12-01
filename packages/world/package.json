@@ -1,0 +1,27 @@
+{
+  "name": "@continuum/world",
+  "version": "0.0.1",
+  "description": "World records for Continuum portals: schema, validator, vocabulary and the deterministic outcome roll.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./schema/world.schema.json",
+    "./vocab": "./vocab/continuum.vocab.0.json",
+    "./fixtures/pond.world.json": "./fixtures/pond.world.json"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "validate": "node bin/validate.ts",
+    "golden": "node bin/golden.ts"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

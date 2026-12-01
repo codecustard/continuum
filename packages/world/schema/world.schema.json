@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codecustard.github.io/continuum/schema/world.schema.json",
+  "title": "Continuum world record (continuum.content/0, kind world, continuum.world/0)",
+  "description": "Structure only. Graph checks (exits point at real places, unique ids, tables exist) are done by the validator in packages/world. Unknown fields are allowed everywhere.",
+  "type": "object",
+  "required": ["schema", "game", "kind", "id", "name", "origin", "body", "published"],
+  "properties": {
+    "schema": { "const": "continuum.content/0" },
+    "game": { "$ref": "#/$defs/slug" },
+    "kind": { "const": "world" },
+    "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "name": { "$ref": "#/$defs/name" },
+    "origin": {
+      "type": "object",
+      "required": ["author", "parent", "game"],
+      "properties": {
+        "author": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "parent": { "type": ["string", "null"], "maxLength": 256 },
+        "game": { "$ref": "#/$defs/slug" }
+      }
+    },
+    "published": { "type": "string", "format": "date-time" },
+    "assets": { "type": "object", "additionalProperties": { "type": "string" } },
+    "body": { "$ref": "#/$defs/body" }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "word": {
+      "type": "string",
+      "description": "Core word (bare) or extension word (namespace/word).",
+      "pattern": "^([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "at": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "z": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "hints": {
+      "type": "object",
+      "properties": {
+        "palette": { "type": "array", "items": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "maxItems": 16 },
+        "mood": { "type": "string", "maxLength": 200 },
+        "style": { "type": "string", "maxLength": 200 },
+        "refs": { "type": "array", "items": { "type": "string", "maxLength": 512 }, "maxItems": 16 }
+      }
+    },
+    "thingBase": {
+      "type": "object",
+      "required": ["is", "description"],
+      "properties": {
+        "is": { "$ref": "#/$defs/word" },
+        "like": { "$ref": "#/$defs/word" },
+        "name": { "$ref": "#/$defs/name" },
+        "description": { "$ref": "#/$defs/description" },
+        "verbs": { "type": "array", "items": { "$ref": "#/$defs/word" }, "maxItems": 32 },
+        "hints": { "$ref": "#/$defs/hints" }
+      }
+    },
+    "thing": {
+      "allOf": [
+        { "$ref": "#/$defs/thingBase" },
+        {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "at": { "$ref": "#/$defs/at" },
+            "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+            "table": { "$ref": "#/$defs/id" }
+          }
+        }
+      ]
+    },
+    "exit": {
+      "type": "object",
+      "required": ["to", "description"],
+      "properties": {
+        "to": { "type": "string", "pattern": "^([a-z0-9][a-z0-9-]{0,63}:)?[a-z0-9][a-z0-9-]{0,63}$" },
+        "dir": { "enum": ["n", "e", "s", "w", "up", "down", "in", "out"] },
+        "description": { "$ref": "#/$defs/description" }
+      }
+    },
+    "place": {
+      "type": "object",
+      "required": ["id", "name", "description", "size"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/name" },
+        "description": { "$ref": "#/$defs/description" },
+        "size": { "enum": ["small", "medium", "large"] },
+        "exits": { "type": "array", "items": { "$ref": "#/$defs/exit" }, "maxItems": 32 },
+        "things": { "type": "array", "items": { "$ref": "#/$defs/thing" }, "maxItems": 256 },
+        "hints": { "$ref": "#/$defs/hints" }
+      }
+    },
+    "door": {
+      "type": "object",
+      "required": ["id", "place", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "place": { "$ref": "#/$defs/id" },
+        "at": { "$ref": "#/$defs/at" },
+        "description": { "$ref": "#/$defs/description" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["weight"],
+      "properties": {
+        "weight": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "nothing": { "const": true },
+        "description": { "$ref": "#/$defs/description" },
+        "thing": { "$ref": "#/$defs/thingBase" },
+        "size": {
+          "type": "object",
+          "required": ["min", "max", "unit"],
+          "properties": {
+            "min": { "type": "integer" },
+            "max": { "type": "integer" },
+            "unit": { "type": "string", "maxLength": 16 }
+          }
+        },
+        "variants": { "type": "array", "items": { "$ref": "#/$defs/name" }, "minItems": 1, "maxItems": 64 }
+      },
+      "oneOf": [
+        { "required": ["nothing"], "not": { "required": ["thing"] } },
+        { "required": ["thing"], "not": { "required": ["nothing"] } }
+      ]
+    },
+    "table": {
+      "type": "object",
+      "required": ["roll", "entries"],
+      "properties": {
+        "roll": { "const": "continuum.roll/0" },
+        "verb": { "$ref": "#/$defs/word" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" }, "minItems": 1, "maxItems": 64 }
+      }
+    },
+    "takeout": {
+      "type": "object",
+      "required": ["from", "description"],
+      "properties": {
+        "from": { "type": "string", "pattern": "^(table|thing):[a-z0-9][a-z0-9-]{0,63}$" },
+        "description": { "$ref": "#/$defs/description" }
+      }
+    },
+    "chunk": {
+      "type": "object",
+      "required": ["id", "ref", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "ref": { "type": "string", "maxLength": 256 },
+        "description": { "$ref": "#/$defs/description" },
+        "places": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["world", "vocab", "description", "rating", "places", "doors"],
+      "properties": {
+        "world": { "const": "continuum.world/0" },
+        "vocab": { "type": "string", "pattern": "^continuum\\.vocab/[0-9]+$" },
+        "description": { "$ref": "#/$defs/description" },
+        "rating": { "enum": ["everyone", "teen", "mature"] },
+        "start": { "$ref": "#/$defs/id" },
+        "places": { "type": "array", "items": { "$ref": "#/$defs/place" }, "minItems": 1, "maxItems": 256 },
+        "doors": { "type": "array", "items": { "$ref": "#/$defs/door" }, "minItems": 1, "maxItems": 64 },
+        "tables": { "type": "object", "propertyNames": { "$ref": "#/$defs/id" }, "additionalProperties": { "$ref": "#/$defs/table" } },
+        "takeout": { "type": "array", "items": { "$ref": "#/$defs/takeout" }, "maxItems": 64 },
+        "chunks": { "type": "array", "items": { "$ref": "#/$defs/chunk" }, "maxItems": 256 },
+        "hints": { "$ref": "#/$defs/hints" }
+      }
+    }
+  }
+}
