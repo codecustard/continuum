@@ -1,0 +1,67 @@
+# Vocabulary: `continuum.vocab/0`
+
+**Status: draft, version 0.** The shared words world records use for things and actions. Small on purpose: about 15 nouns and 15 verbs. Each engine draws and plays them its own way.
+
+Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab/continuum.vocab.0.json`](../packages/world/vocab/continuum.vocab.0.json).
+
+## Rules
+
+1. **Core words are bare:** `water`, `fish`. Every engine that reads world records should understand every core word, at least roughly.
+2. **Extension words are namespaced:** `<namespace>/<word>`, lowercase `a-z0-9-`, for example `suikoi/koi`, `suikoi/lantern`, `eoc/custard`. The namespace is usually the game's slug (first come, as in [content.md](content.md)).
+3. **Unknown words are never an error.** An engine that doesn't know a word:
+   - for a thing: falls back to the thing's `like` (a core noun, see [world.md](world.md#things)), then to its description (an AI engine may interpret it, see [world.md](world.md#filling-gaps-ai)), then to a plain marker;
+   - for a verb: doesn't offer it. Nothing else changes.
+4. **An unknown bare word** (not namespaced, not in the core version you know) is probably from a newer core. Treat it like an unknown extension word; a validator may warn.
+5. **Grow from use.** When several games use the same extension word for the same idea, it can be promoted to the core in the next version. The namespaced form keeps working forever.
+
+## Nouns (15)
+
+| Word | Means | Typical use |
+| --- | --- | --- |
+| `place` | An area in a world | Records use `places`, not things, for these; listed so references can name it |
+| `exit` | A way from one place to another | Same: records use `exits` |
+| `door` | Where visitors from other worlds arrive and leave; a portal attaches here | Same: records use `doors` |
+| `ground` | Floor, land, terrain to stand on | A meadow, a plaza |
+| `water` | Water you can look at, maybe fish in | A pond, a river |
+| `path` | A way to walk along | A forest path |
+| `structure` | Something built: wall, bridge, dock, house | The dock |
+| `plant` | Tree, bush, flower, reeds | Reeds by the pond |
+| `rock` | Stone, boulder, cliff | Stepping stones |
+| `item` | A small thing that can be picked up or held | A coin, a fishing rod |
+| `creature` | An animal or monster, not someone to talk to | Koi, birds |
+| `npc` | A character you can talk to | The pond keeper |
+| `container` | Something that holds items | A chest, a bucket |
+| `seat` | Something to sit on | A bench |
+| `light` | Something that gives light | A lamp, a lantern |
+| `sign` | Something with text to read | A notice board |
+
+(16 entries: `place`, `exit` and `door` are structural; 13 are things.)
+
+## Verbs (15)
+
+| Word | Means | Target |
+| --- | --- | --- |
+| `go` | Move to a position or through an exit or door | position, exit, door |
+| `look` | Examine; engines show the description | anything |
+| `talk` | Start a conversation | `npc` |
+| `say` | Say something to everyone in the place | none (text) |
+| `give` | Hand an item to someone | player or `npc` + item |
+| `take` | Pick up | `item` |
+| `drop` | Put down | held `item` |
+| `use` | Generic interaction | anything |
+| `open` | Open | `container`, `structure` |
+| `sit` | Sit down | `seat` |
+| `fish` | Fish; outcome from the world's table | `water` |
+| `fight` | Start a fight | `creature`, `npc`, player |
+| `trade` | Offer an exchange of items (no prices; the core has no money) | player or `npc` |
+| `wave` | Emote, greet | player, `npc` |
+| `enter` | Step through a door into another world | `door` |
+
+## Versioning
+
+- `continuum.vocab/0` is a draft. In `/0` words may only be **added**. A word's meaning never changes and words are never removed; a removal or meaning change needs `/1`.
+- A world record names the version it was written against (`body.vocab`). Readers that know an older version still read it: newer words are simply unknown words (rule 4).
+
+## Changes
+
+- 0 (Dec 1, 2026): first draft. 16 nouns, 15 verbs.
