@@ -1,0 +1,132 @@
+// Shared side panel and boot for both views. Rendering of the world itself is per view.
+
+import { parseWorld } from '@continuum/world';
+import { PortalSession, browserStorage, makeHandle, describeOutcome } from './session.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export async function boot({ engine, look, worldUrl = './worlds/pond.world.json' }) {
+  const params = new URLSearchParams(location.search);
+  const storage = browserStorage();
+  const key = `continuum.portals.handle.${engine}`;
+  let handle = params.get('handle') || storage.get(key);
+  if (!handle) {
+    handle = makeHandle(engine === 'portals-3d' ? 'c' : 'k');
+    storage.set(key, handle);
+  }
+  handle = handle.slice(0, 32);
+
+  const res = parseWorld(await (await fetch(worldUrl)).text());
+  if (!res.ok) {
+    document.body.innerHTML = `<pre>World record failed validation:\n${esc(res.errors.map((e) => `${e.path}: ${e.message}`).join('\n'))}</pre>`;
+    throw new Error('invalid world');
+  }
+  const session = new PortalSession({ world: res.record, engine, handle, look, storage });
+  window.addEventListener('storage', (e) => { if (e.key === 'continuum.portals.souvenirs') session.refreshSouvenirs(); });
+  const relayUrl = params.get('relay') || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+  session.connect(relayUrl).catch((e) => session.emit('log', `${e.message}: playing offline`));
+  return session;
+}
+
+export function mountPanel(session, el, { engineLabel, describePlayer, onFishStart }) {
+  el.innerHTML = `
+    <header><b>${esc(engineLabel)}</b> <span class="muted">in</span> <b>${esc(session.world.name)}</b>
+      <div class="muted small">world <code>${esc(session.ref)}</code> · you are <code>${esc(session.handle)}</code> · <span data-status>connecting…</span></div></header>
+    <section><h3 data-place-name></h3><p data-place-desc class="small"></p><div data-exits class="small"></div></section>
+    <section><h3>Here</h3><ul data-players class="small"></ul></section>
+    <section data-fish-box><h3>Fish</h3>
+      <div class="row"><label class="small">seed <input data-seed size="18" spellcheck="false"></label><button data-fish>Fish</button></div>
+      <div data-result class="result"></div>
+      <button data-keep hidden>Keep it (take home)</button>
+    </section>
+    <section><h3>Your shelf <span class="muted small">(things you took home, from any engine)</span></h3><ul data-shelf class="small"></ul></section>
+    <section><h3>Log</h3><ul data-log class="small log"></ul>
+      <form data-say class="row"><input data-text placeholder="say something" maxlength="280"><button>Say</button></form></section>`;
+  const $ = (s) => el.querySelector(s);
+  const log = (html) => {
+    const li = document.createElement('li');
+    li.innerHTML = html;
+    $('[data-log]').prepend(li);
+    while ($('[data-log]').children.length > 30) $('[data-log]').lastChild.remove();
+  };
+
+  const renderPlace = () => {
+    const p = session.currentPlace;
+    $('[data-place-name]').textContent = p.name;
+    $('[data-place-desc]').textContent = p.description;
+    $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(session.placeById(e.to)?.name ?? e.to)}</button>`).join(' ');
+    $('[data-fish-box]').hidden = !session.fishable();
+    $('[data-seed]').value = session.nextSeed();
+  };
+  $('[data-exits]').addEventListener('click', (ev) => {
+    const to = ev.target.closest('[data-exit]')?.dataset.exit;
+    const exit = session.currentPlace.exits?.find((e) => e.to === to);
+    if (exit) session.go(exit);
+  });
+
+  const renderPlayers = () => {
+    const here = [...session.players.values()].filter((p) => p.place === session.place);
+    const elsewhere = [...session.players.values()].filter((p) => p.place !== session.place);
+    $('[data-players]').innerHTML =
+      `<li><b>${esc(session.handle)}</b> (you) at ${fmt(session.at)}</li>` +
+      here.map((p) => `<li>${esc(p.handle)} <span class="muted">from ${esc(p.engine)}</span> — ${esc(describePlayer(p))} at ${fmt(p.at)}</li>`).join('') +
+      (elsewhere.length ? `<li class="muted">${elsewhere.map((p) => `${esc(p.handle)} in ${esc(session.placeById(p.place)?.name ?? p.place ?? '?')}`).join(', ')}</li>` : '');
+  };
+  const fmt = (at) => (at ? `(${at.x.toFixed(2)}, ${at.y.toFixed(2)})` : '?');
+
+  const renderShelf = (list = session.souvenirList()) => {
+    $('[data-shelf]').innerHTML = list.length
+      ? list.map(({ record: r, check }) => `<li><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}</li>`).join('')
+      : '<li class="muted">Nothing yet. Catch something and keep it.</li>';
+  };
+
+  let pending = null;
+  $('[data-fish]').addEventListener('click', async () => {
+    const seed = $('[data-seed]').value.trim();
+    $('[data-fish]').disabled = true;
+    $('[data-keep]').hidden = true;
+    $('[data-result]').textContent = 'casting…';
+    await (onFishStart?.() ?? Promise.resolve());
+    const o = session.fish(seed);
+    pending = o;
+    $('[data-result]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">seed "${esc(o.seed)}" · entry ${o.entry} of <code>${esc(o.table)}</code></span>`;
+    $('[data-keep]').hidden = o.nothing;
+    $('[data-fish]').disabled = false;
+    $('[data-seed]').value = session.nextSeed();
+  });
+  $('[data-keep]').addEventListener('click', () => {
+    if (!pending) return;
+    const rec = session.keep(pending);
+    log(`kept <b>${esc(rec.name)}</b>: take-out <code>${esc(rec.id)}</code>, derive from <code>${esc(rec.body.derive.from)}</code>`);
+    $('[data-keep]').hidden = true;
+    pending = null;
+  });
+  $('[data-say]').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const t = $('[data-text]').value.trim();
+    if (t) session.say(t);
+    $('[data-text]').value = '';
+  });
+
+  session.on('status', ({ connected }) => { $('[data-status]').textContent = connected ? 'linked to relay' : 'offline'; });
+  session.on('place', () => { renderPlace(); renderPlayers(); });
+  session.on('players', renderPlayers);
+  session.on('souvenirs', renderShelf);
+  session.on('log', (s) => log(esc(s)));
+  session.on('said', ({ who, text }) => log(`<b>${esc(who)}</b>: ${esc(text)}`));
+  session.on('acted', (a) => {
+    if (a.verb !== 'fish') return log(`${esc(a.who)} ${esc(a.verb)} ${esc(a.target ?? '')}`);
+    if (a.self && a.id !== 'me') return log(`you fished (seed "${esc(a.seed)}"): <b>${esc(a.outcome ? describeOutcome(a.outcome) : '?')}</b> — relay echo matches ✓`);
+    if (a.self) return;
+    log(a.checked
+      ? `${esc(a.who)} fished (seed "${esc(a.seed)}"): <b>${esc(describeOutcome(a.outcome))}</b> <span class="ok">✓ re-rolled here, same result</span>`
+      : `${esc(a.who)} claims a catch that doesn't match the pond's table <span class="bad">✗</span>`);
+  });
+
+  $('[data-status]').textContent = session.connected ? 'linked to relay' : 'connecting…';
+  renderPlace();
+  renderPlayers();
+  renderShelf();
+  setInterval(renderPlayers, 500);
+  return { log, renderPlace };
+}

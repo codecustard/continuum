@@ -1,0 +1,95 @@
+[
+  {
+    "schema": "continuum.content/0",
+    "game": "portals-3d",
+    "kind": "translation",
+    "id": "x-afee761a",
+    "name": "portals-3d's Floating lantern",
+    "origin": {
+      "author": "0xccgg",
+      "parent": "suikoi/world:the-pond",
+      "game": "portals-3d"
+    },
+    "body": {
+      "translation": "continuum.translation/0",
+      "derive": {
+        "from": "suikoi/world:the-pond",
+        "via": "interpret",
+        "thing": "dock-lantern"
+      },
+      "of": {
+        "is": "suikoi/lantern",
+        "like": "light",
+        "description": "A round paper lantern floating on the water beside the dock, glowing warm orange."
+      },
+      "piece": "orb-light",
+      "by": "rules/0",
+      "tint": "#ff9a3c",
+      "note": "matched 11 on tags, like=light, \"orange\", floats",
+      "float": true
+    },
+    "published": "2026-12-01T08:00:00.000Z"
+  },
+  {
+    "schema": "continuum.content/0",
+    "game": "portals-3d",
+    "kind": "translation",
+    "id": "x-a0b2c61e",
+    "name": "portals-3d's Koi",
+    "origin": {
+      "author": "0xccgg",
+      "parent": "suikoi/world:the-pond",
+      "game": "portals-3d"
+    },
+    "body": {
+      "translation": "continuum.translation/0",
+      "derive": {
+        "from": "suikoi/world:the-pond",
+        "via": "interpret",
+        "thing": "pond-koi"
+      },
+      "of": {
+        "is": "suikoi/koi",
+        "like": "creature",
+        "description": "A small school of koi: white with red patches, black and orange, one gold."
+      },
+      "piece": "fish-blob",
+      "by": "rules/0",
+      "scale": 0.6,
+      "tint": "#d94a3a",
+      "note": "matched 5 on tags, like=creature, \"red\""
+    },
+    "published": "2026-12-01T08:00:00.000Z"
+  },
+  {
+    "schema": "continuum.content/0",
+    "game": "portals-3d",
+    "kind": "translation",
+    "id": "x-28074f02",
+    "name": "portals-3d's Floating lantern",
+    "origin": {
+      "author": "0xccgg",
+      "parent": "suikoi/world:the-pond",
+      "game": "portals-3d"
+    },
+    "body": {
+      "translation": "continuum.translation/0",
+      "derive": {
+        "from": "suikoi/world:the-pond",
+        "via": "interpret",
+        "thing": "pond-lantern"
+      },
+      "of": {
+        "is": "suikoi/lantern",
+        "like": "light",
+        "description": "A round paper lantern floating on the water, glowing warm orange."
+      },
+      "piece": "orb-light",
+      "by": "rules/0",
+      "tint": "#ff9a3c",
+      "note": "matched 11 on tags, like=light, \"orange\", floats",
+      "float": true
+    },
+    "published": "2026-12-01T08:00:00.000Z"
+  }
+]

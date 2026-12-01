@@ -1,0 +1,17 @@
+{
+  "name": "@continuum/relay",
+  "version": "0.0.1",
+  "description": "Tiny WebSocket relay for Continuum portals: join, move, act, say, leave, snapshot.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/relay.ts",
+  "exports": { ".": "./src/relay.ts" },
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node bin/relay.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "@types/ws": "^8.5.12" }
+}
