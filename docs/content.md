@@ -57,7 +57,7 @@ Most kinds are game-defined. Three are defined by Continuum, so any game can rea
 | `kind` | Body defined in | What it is |
 | --- | --- | --- |
 | `world` | [world.md](world.md) | A world as data: places, things, doors, outcome tables |
-| `takeout` | [world.md](world.md#taking-things-home) | Something a visitor took home from a world; `body.derive` credits the world |
+| `takeout` | [world.md](takeout.md) | Something a visitor took home from a world; `body.derive` credits the world |
 | `translation` | [world.md](world.md#filling-gaps-ai) | One engine's mapping of a thing it didn't know onto its own piece; credits the world |
 
 ## `origin`

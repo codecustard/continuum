@@ -107,8 +107,29 @@ Objects, creatures and characters in a place.
 | `verbs` | no | Core or extension verbs this thing supports beyond the obvious ones. `water` with `["fish"]`. |
 | `table` | no | For `fish` (or another verb): the outcome table id it uses. |
 | `hints` | no | Presentation hints for this thing. |
+| `components` | no | Data about this thing, by component name ([components](#components)). |
 
 An engine draws a thing from, in order: its own piece for `is`; a saved [translation](#filling-gaps-ai) of it; its own piece for `like`; its AI's reading of `description`; a plain marker with the name. Every step is optional except the last.
+
+### Components
+
+A thing can carry data beyond `is` and `description`: a koi's pattern, a Custard's hp. `components` is a map of component name → plain data.
+
+```json
+"components": {
+  "size": { "value": 31, "unit": "cm" },
+  "holdable": {},
+  "suikoi/koi": { "pattern": "kohaku", "generation": 3 },
+  "eoc/stats": { "hp": 22, "atk": 4 }
+}
+```
+
+- **Shared components** are bare words from the [vocabulary](vocabulary.md#components): `size` (`{value, unit}`), `holdable` (`{}`), `owner` (`{handle}`).
+- **A game's own components** are namespaced like extension words: `suikoi/koi`, `eoc/stats`. A bare name that isn't shared is an error under `continuum.vocab/0`, so two games never collide on `hp`.
+- **Engines read the components they know and ignore the rest; never an error.** Data only, never behavior or code.
+- Caps: 32 components per thing, 4 KB of JSON each.
+- Allowed on things in places, on table entry things, and on a take-out's `thing` (it keeps what it was).
+- A shared component earns a bare name the same way words do: three unrelated games using it.
 
 ### Doors
 
@@ -131,6 +152,10 @@ A door can lead somewhere: `link` names another world and a door there.
 - Links are one-way claims. The other world may not link back, may not exist, or may not have that door; engines show such a link as broken, not as an error.
 - **Engines choose which links they show** (an allowlist, a featured set, the world's rating). A link is an invitation, never an instruction to go.
 
+### Positions
+
+`at` is normalized 0–1 and **seen from above**: `x` across, `y` from far to near, optional `z` for height. Top-down and 3D engines use it directly. Side-scrollers and other views map it loosely (e.g. `x` along the ground, `y` ignored or used for depth); positions are facts about where, not about how a view lays them out.
+
 ### Hints (presentation only)
 
 Optional, ignorable, never facts: `palette` (list of `#rrggbb`), `mood` (a few words), `style` (a few words), `refs` (references to images or models: `walrus:…`, `https://…`). An engine may use them or not. Two engines that ignore every hint still agree on every fact.
@@ -147,95 +172,27 @@ The rule that makes multiplayer across engines work: **engines may disagree on l
 | Who holds what | How holding is shown |
 | Action outcomes ("caught a 31 cm Kohaku") | The minigame that leads to them, the catch animation |
 
-Everything in the record except `hints` and descriptions' wording is a fact. Live facts (positions, actions) travel through a relay ([relay](#live-play-the-relay)).
+Everything in the record except `hints` and descriptions' wording is a fact. Live facts (positions, actions) travel through a relay ([relay](relay.md)).
 
-## Outcomes: who decides
+## Continuum is ECS across games
 
-- **The world's owner decides outcomes in its world.** The visiting engine decides how fishing *feels*; the world decides what you caught.
-- **Simple worlds:** outcomes come from tables in the record, rolled from a seed. Any engine gets the same result from the same seed, so no server is needed and anyone can re-check a result.
-- **Live worlds:** the host world or the link's relay is the authority and signs results (not built in v0).
-- Results that should last (a catch someone keeps) become [take-out records](#taking-things-home).
+Entity–component–system, split across games:
 
-### Outcome tables (`continuum.roll/0`)
+| | What it is | Travels between games? |
+| --- | --- | --- |
+| **Entities** | Things, players, worlds: ids plus lineage (`origin`, `derive`) | Yes |
+| **Components** | Data on an entity: shared ones (`size`) and each game's own (`suikoi/koi`) | Yes, as data |
+| **Systems** | Each game's own rules and rendering: how a koi swims, what hp does | **Never** |
 
-```json
-"pond-catch": {
-  "roll": "continuum.roll/0",
-  "verb": "fish",
-  "entries": [
-    { "weight": 30, "nothing": true, "description": "A nibble, then nothing." },
-    { "weight": 50, "thing": { "is": "suikoi/koi", "like": "creature", "name": "Kohaku", "description": "White koi with red patches." },
-      "size": { "min": 18, "max": 42, "unit": "cm" } }
-  ]
-}
-```
+A koi caught in one game arrives in another with its components. The second game runs its own systems on the components it understands and carries the rest untouched, so the koi is still a `suikoi/koi` with its pattern when it goes back.
 
-Entries: `weight` (positive integer), then either `nothing: true` or a `thing` (same fields as a place thing, minus `id` and `at`), optional `size` (integer `min` ≤ `max`, `unit`), optional `variants` (list of names; one is picked).
+## Outcomes, take-outs, live play
 
-**The roll** (exact, so every engine agrees):
+Split into their own docs so an engine can take only what it needs:
 
-1. `key` = `<world ref>|<table id>|<seed>` as UTF-8, where `<world ref>` is `<game>/world:<id>` and `seed` is any string.
-2. `h(i)` = 32-bit FNV-1a of `key + "#" + i` (decimal `i`), as an unsigned integer.
-3. Entry: let `W` = sum of weights; `r = h(0) mod W`; walk the entries in order subtracting weights; the entry where `r` falls is the result.
-4. Size, if any: `min + (h(1) mod (max − min + 1))`.
-5. Variant, if any: `variants[h(2) mod variants.length]`.
-
-Integers only, no floating point, no platform RNG. Reference implementation and golden files: [`packages/world`](../packages/world) (`roll()`, `test/golden/`).
-
-Who picks the seed:
-
-- **Relay seeds (fair, the default when linked):** the client sends `act` with `seed: "relay"`; the relay picks a random seed (`r-` + 16 hex), signs it, and sends it to everyone in the world. Every engine rolls the table with it. The player can't choose or re-roll it.
-- **Player seeds (practice, offline):** any string, sent with the action so others can re-check it. Reproducible anywhere, so good for testing; it can be re-rolled until lucky, so readers label it "practice".
-
-**Relay witness.** A relay-picked seed comes with `witness: { by, at, sig, target, world }`: `by` is the relay's Ed25519 public key (raw, base64url, also sent in `welcome` as `relayKey`), `sig` is its signature (base64url) over these lines joined by `\n`:
-
-```
-continuum.witness/0
-<world ref the players joined, e.g. suikoi/world:the-pond>
-<player handle>
-<verb>
-<target thing id>
-<seed>
-<at, RFC 3339>
-```
-
-A take-out made from a relay seed copies the witness into `body.derive.witness`. Anyone can verify it (`verifyTakeoutWitness` in `packages/world`, WebCrypto): it proves *that relay* picked *that seed* for *that player*. Whether you trust the relay's key is your call, like an allowlist of portals.
-
-## Taking things home
-
-A world lists what visitors may take out. Nothing else leaves.
-
-```json
-"takeout": [
-  { "from": "table:pond-catch", "description": "Keep any koi you catch." },
-  { "from": "thing:lantern", "description": "Take a lantern as a souvenir." }
-]
-```
-
-Taking something makes a **take-out record**: a content record in the visitor's home game, crediting the world.
-
-```json
-{
-  "schema": "continuum.content/0",
-  "game": "custard-3d",
-  "kind": "takeout",
-  "id": "t-9c1e…",
-  "name": "Kohaku, 31 cm",
-  "origin": { "author": "p-1a2b3c4d5e6f", "parent": "suikoi/world:the-pond", "game": "custard-3d" },
-  "body": {
-    "takeout": "continuum.takeout/0",
-    "derive": { "from": "suikoi/world:the-pond", "via": "roll", "table": "pond-catch", "seed": "p-1a2b3c4d5e6f:3" },
-    "thing": { "is": "suikoi/koi", "like": "creature", "name": "Kohaku", "description": "White koi with red patches." },
-    "size": { "value": 31, "unit": "cm" }
-  },
-  "published": "2026-12-01T08:10:00Z"
-}
-```
-
-- `derive.from` names the world; `origin.parent` repeats it so existing readers see the credit.
-- `via: "roll"` means anyone holding the world record can re-run the roll and check the result. Readers should, and label it "checked" only if it matches.
-- On Sui (later): the take-out becomes a `ContentRef` remix of the world's `ContentRef`, made with `provenance::derive`, so the credit is verified on chain (Rule 2). Then `derive.from` is `sui:<ContentRef id>`.
-- The home game decides what the thing does there, as with any Continuum item (the amiibo model).
+- [roll.md](roll.md): outcome tables and `continuum.roll/0` (same seed, same result, any engine).
+- [takeout.md](takeout.md): what visitors may keep, and the take-out record that credits the world.
+- [relay.md](relay.md): optional live play across engines (messages, relay-picked seeds, witnesses). **Worlds work without it.**
 
 ## Big worlds: chunks
 
@@ -271,25 +228,6 @@ Every place and thing has a description, so an engine that meets a word it doesn
 
 Reference: `demo/portals/interpret.js` and [portals-demo.md](portals-demo.md).
 
-## Live play: the relay
-
-Players in different engines meet through a small WebSocket relay per link. Messages (JSON, one per frame), from client:
-
-| `t` | Fields | Meaning |
-| --- | --- | --- |
-| `join` | `world`, `handle`, `engine`, `look` | Enter the world. `look`: avatar descriptor (`shape`, `colors`, `description`). |
-| `move` | `place`, `at` | Now at this place and normalized position. |
-| `act` | `verb`, `target`, `seed?`, `result?`, `req?` | Did something. `seed: "relay"` asks the relay to pick and sign the seed (echoed with `req`). Otherwise the player's seed and result, so others can re-check. |
-| `say` | `text` | Chat to the place. |
-| `mute` / `unmute` | `id` | Stop / start receiving that player's chat and actions (only for you). |
-| `report` | `id`, `reason` | Tell the relay's operator. Kept by the relay. |
-| `kick` | `id`, `token`, `minutes?` | Moderators only (relay's token): remove a player from the world for a while. |
-| `leave` | — | Gone. |
-
-From relay: `welcome` (your id, `relayKey`, a `snapshot`), `joined`, `moved`, `acted` (with `witness` for relay seeds), `said`, `left` (each with the player `id`), `snapshot` (everyone's current place, position, look), `ok`, `error`, `kicked`. Text is plain and escaped by the receiver. Reference: [`packages/relay`](../packages/relay).
-
-Sui and Walrus are not real-time: only results that should last are written there.
-
 ## Reading a world record safely
 
 Everything in [content.md](content.md#reading-a-record) applies, plus:
@@ -302,6 +240,6 @@ Everything in [content.md](content.md#reading-a-record) applies, plus:
 
 ## Open questions
 
-- **Relay trust:** a witness proves which relay picked a seed, not that the relay is honest. Which relays does a world trust (its own key in the world record? an allowlist)?
+- **Relay trust:** see [relay.md](relay.md#trust).
 - **Positions over chunks:** a player at a chunk border; who decides they crossed?
 - **Rating vocabulary:** three levels enough? Who rates a world, its maker or the engine showing it?

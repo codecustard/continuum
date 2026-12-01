@@ -2,6 +2,9 @@ export type Pos = { x: number; y: number; z?: number };
 
 export type Hints = { palette?: string[]; mood?: string; style?: string; refs?: string[] };
 
+/** Component name ("size", or "namespace/name") -> plain data. Engines read the ones they know, ignore the rest. */
+export type Components = Record<string, Record<string, unknown>>;
+
 export type ThingBase = {
   is: string;
   like?: string;
@@ -9,6 +12,7 @@ export type ThingBase = {
   description: string;
   verbs?: string[];
   hints?: Hints;
+  components?: Components;
 };
 
 export type Thing = ThingBase & { id: string; at?: Pos; count?: number; table?: string };

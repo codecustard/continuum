@@ -98,10 +98,10 @@ export function createServer() {
   });
 
   server.registerTool('describe_vocab', {
-    description: 'The shared core vocabulary (nouns and verbs) world records use. Map your engine\'s pieces onto these.',
+    description: 'The shared core vocabulary (nouns, verbs, shared components) world records use. Map your engine\'s pieces onto these.',
     inputSchema: {},
     annotations: { readOnlyHint: true },
-  }, async () => json({ ...VOCAB, rules: ['core words are bare', 'extension words are namespace/word', 'unknown words are never errors: use the thing\'s `like` (a core noun), then its description'] }));
+  }, async () => json({ ...VOCAB, rules: ['core words are bare', 'extension words are namespace/word', 'unknown words are never errors: use the thing\'s `like` (a core noun), then its description', 'components: shared ones are bare (size, holdable, owner), a game\'s own are namespace/name; read the ones you know, ignore and keep the rest'] }));
 
   server.registerTool('roll', {
     description: 'Roll a world\'s outcome table with a seed (continuum.roll/0). Same seed, same result in every engine. Use it to check your own port against the reference.',

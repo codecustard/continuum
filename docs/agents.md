@@ -29,7 +29,7 @@ Each step has a check. Don't move on until it passes.
 
 ### 3. Join the relay
 
-WebSocket, JSON text frames. Send `join` once (`world`, `handle`, `engine`, `look`), then `move` (`place`, `at`) when the player moves (throttle to ~10/s), `act`, `say`, `leave`. Handle `welcome` (your id + snapshot), `joined`, `moved`, `acted`, `said`, `left`, `snapshot`. Full table: [world.md "Live play"](world.md#live-play-the-relay).
+WebSocket, JSON text frames. Send `join` once (`world`, `handle`, `engine`, `look`), then `move` (`place`, `at`) when the player moves (throttle to ~10/s), `act`, `say`, `leave`. Handle `welcome` (your id + snapshot), `joined`, `moved`, `acted`, `said`, `left`, `snapshot`. Full table: [relay.md](relay.md).
 
 - Draw other players with **your** avatar style, using their `look` (colors, description) as a hint.
 - Smooth their positions for display; never change their facts.
@@ -39,7 +39,7 @@ WebSocket, JSON text frames. Send `join` once (`world`, `handle`, `engine`, `loo
 
 ### 4. Outcomes from the world's table
 
-Implement `continuum.roll/0` exactly (integers only, no platform RNG). The whole algorithm is FNV-1a 32-bit plus three modulo operations ([world.md](world.md#outcome-tables-continuumroll0)).
+Implement `continuum.roll/0` exactly (integers only, no platform RNG). The whole algorithm is FNV-1a 32-bit plus three modulo operations ([roll.md](roll.md#outcome-tables)).
 
 ```csharp
 // C#

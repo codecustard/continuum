@@ -8,8 +8,11 @@ Read in this order:
 | [standard.md](standard.md) | The three rules: why each exists, what to write, what it guarantees |
 | [integrating.md](integrating.md) | How a game joins: levels 0–3, new and existing games, records |
 | [content.md](content.md) | Draft format for player-made content (`continuum.content/0`): envelope, origin, references, how to read one safely |
-| [world.md](world.md) | Draft: worlds as data (`kind: world`): places, things, doors, outcome tables, take-outs, relay messages |
-| [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns and verbs) world records use |
+| [world.md](world.md) | Draft: worlds as data (`kind: world`): places, things, components (ECS across games), doors, links, chunks |
+| [roll.md](roll.md) | Draft: outcome tables and `continuum.roll/0` (same seed, same result, any engine) |
+| [takeout.md](takeout.md) | Draft: taking things home (`kind: takeout`) with credit |
+| [relay.md](relay.md) | Draft, optional: live play across engines, relay-picked seeds, witnesses |
+| [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns, verbs, shared components) world records use |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [agents.md](agents.md) | Guide for coding agents adding portals to a game; MCP server (`packages/mcp`); portal eval (`evals/portals`); roll ports in Python, Go, Rust (`ports/`) |
 | [remix-plug-in.md](remix-plug-in.md) | Design note: a Remix portal world loading a Continuum world |

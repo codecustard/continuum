@@ -3,7 +3,7 @@
 // the graph checks a schema can't express. Unknown words are never errors (at most warnings).
 
 import type { Issue, ValidationResult, WorldRecord } from './types.ts';
-import { nounKind, verbKind } from './vocab.ts';
+import { componentKind, nounKind, verbKind } from './vocab.ts';
 
 export const LIMITS = {
   bytes: 512 * 1024,
@@ -14,6 +14,8 @@ export const LIMITS = {
   entriesPerTable: 64,
   description: 2000,
   name: 120,
+  components: 32,
+  componentBytes: 4096,
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -25,7 +27,7 @@ const SIZES = new Set(['small', 'medium', 'large']);
 const RATINGS = new Set(['everyone', 'teen', 'mature']);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-type Ctx = { errors: Issue[]; warnings: Issue[] };
+type Ctx = { errors: Issue[]; warnings: Issue[]; newerVocab?: boolean };
 
 const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -83,6 +85,35 @@ function word(c: Ctx, v: any, path: string, kind: 'noun' | 'verb') {
   return k;
 }
 
+
+// Components: data only, never behavior. Shared ones are bare words from the vocabulary;
+// a game's own are namespaced. Engines read what they know and ignore the rest.
+function components(c: Ctx, v: any, path: string) {
+  if (v === undefined) return;
+  if (!isObj(v)) return err(c, path, 'must be an object of component name -> data');
+  const names = Object.keys(v);
+  if (names.length > LIMITS.components) err(c, path, `more than ${LIMITS.components} components`);
+  for (const name of names) {
+    const p = `${path}["${name}"]`;
+    const k = componentKind(name);
+    if (k === 'malformed') { err(c, p, 'component name must be "shared" or "namespace/name" (a-z0-9-)'); continue; }
+    if (k === 'unknown-core') {
+      if (c.newerVocab) warn(c, p, `"${name}" is not a shared component in continuum.vocab/0 (treated as unknown, not an error)`);
+      else err(c, p, `"${name}" is not a shared component; a game's own components must be namespaced, e.g. "mygame/${name}"`);
+      continue;
+    }
+    const data = v[name];
+    if (!isObj(data)) { err(c, p, 'must be an object (plain data)'); continue; }
+    let bytes = 0;
+    try { bytes = new TextEncoder().encode(JSON.stringify(data)).length; } catch { err(c, p, 'must be plain JSON data'); continue; }
+    if (bytes > LIMITS.componentBytes) err(c, p, `component data is ${bytes} bytes, cap is ${LIMITS.componentBytes}`);
+    if (k === 'core') {
+      if (name === 'size' && (typeof data.value !== 'number' || !Number.isFinite(data.value) || typeof data.unit !== 'string' || !data.unit)) err(c, p, 'size must be {value: number, unit: string}');
+      if (name === 'owner' && (typeof data.handle !== 'string' || !data.handle || data.handle.length > 128)) err(c, p, 'owner must be {handle: string}');
+    }
+  }
+}
+
 function thingBase(c: Ctx, t: any, path: string) {
   if (!isObj(t)) return err(c, path, 'must be an object');
   const isKind = t.is === undefined ? (err(c, `${path}.is`, 'required'), 'malformed') : word(c, t.is, `${path}.is`, 'noun');
@@ -99,6 +130,14 @@ function thingBase(c: Ctx, t: any, path: string) {
     else t.verbs.forEach((v: any, i: number) => word(c, v, `${path}.verbs[${i}]`, 'verb'));
   }
   hints(c, t.hints, `${path}.hints`);
+  components(c, t.components, `${path}.components`);
+}
+
+/** Validate a thing (e.g. a take-out's thing) on its own: words, description, components. */
+export function validateThing(input: unknown, path = '$'): ValidationResult {
+  const c: Ctx = { errors: [], warnings: [] };
+  thingBase(c, input, path);
+  return { ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings };
 }
 
 export function validateWorld(input: unknown): ValidationResult {
@@ -135,7 +174,7 @@ export function validateWorld(input: unknown): ValidationResult {
   }
   if (b.world !== 'continuum.world/0') err(c, '$.body.world', 'must be "continuum.world/0"');
   if (typeof b.vocab !== 'string' || !/^continuum\.vocab\/[0-9]+$/.test(b.vocab)) err(c, '$.body.vocab', 'must be like "continuum.vocab/0"');
-  else if (b.vocab !== 'continuum.vocab/0') warn(c, '$.body.vocab', `written against ${b.vocab}; reading with continuum.vocab/0 (newer words are unknown words)`);
+  else if (b.vocab !== 'continuum.vocab/0') (c.newerVocab = true), warn(c, '$.body.vocab', `written against ${b.vocab}; reading with continuum.vocab/0 (newer words are unknown words)`);
   description(c, b, '$.body');
   if (!RATINGS.has(b.rating)) err(c, '$.body.rating', 'must be everyone, teen or mature');
   hints(c, b.hints, '$.body.hints');

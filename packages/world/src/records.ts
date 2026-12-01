@@ -3,7 +3,7 @@
 
 import type { ContentRecord, ThingBase, WorldRecord } from './types.ts';
 import { checkOutcome, describeOutcome, fnv1a32, type Outcome, type Witness } from './roll.ts';
-import { worldRef } from './validate.ts';
+import { validateThing, worldRef } from './validate.ts';
 
 export type Derive = {
   from: string;
@@ -47,6 +47,8 @@ export function makeTakeout(
     derive: { from: ref, via: 'roll', table: outcome.table, seed: outcome.seed, entry: outcome.entry },
     thing: outcome.thing,
   };
+  // The rolled size also travels as the shared "size" component, so engines that only read components get it.
+  if (outcome.size) body.thing = { ...outcome.thing, components: { ...(outcome.thing.components ?? {}), size: { value: outcome.size.value, unit: outcome.size.unit } } };
   if (outcome.witness) body.derive.witness = outcome.witness;
   if (outcome.variant) body.variant = outcome.variant;
   if (outcome.size) body.size = outcome.size;
@@ -74,6 +76,8 @@ export function checkTakeout(rec: unknown, world: WorldRecord | null, knownRefs:
     return { ok: false, checked: false, reason: 'not a take-out record' };
   const d = r.body.derive;
   if (!d || typeof d.from !== 'string') return { ok: false, checked: false, reason: 'no derive.from' };
+  const tv = validateThing(r.body.thing, '$.body.thing');
+  if (!tv.ok) return { ok: false, checked: false, reason: `bad thing: ${tv.errors[0].path} ${tv.errors[0].message}` };
   if (r.origin?.parent !== d.from) return { ok: false, checked: false, reason: 'origin.parent and derive.from differ' };
   if (!world) return { ok: true, checked: false, reason: `says it came from ${d.from} (world not loaded, not checked)` };
   if (worldRef(world) !== d.from && !knownRefs.includes(d.from)) return { ok: false, checked: false, reason: `world is ${worldRef(world)}, record says ${d.from}` };

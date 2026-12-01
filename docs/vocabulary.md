@@ -57,11 +57,23 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
 | `wave` | Emote, greet | player, `npc` |
 | `enter` | Step through a door into another world | `door` |
 
+## Components (3)
+
+Shared [components](world.md#components): data any game may read. A game's own components are namespaced (`suikoi/koi`).
+
+| Component | Data | Meaning |
+| --- | --- | --- |
+| `size` | `{ "value": 31, "unit": "cm" }` | How big. Rolled sizes travel as this. |
+| `holdable` | `{}` | Can be carried and kept. |
+| `owner` | `{ "handle": "…" }` | Who it belongs to (a pseudonymous handle, per [content.md](content.md)). |
+
 ## Versioning
 
 - `continuum.vocab/0` is a draft. In `/0` words may only be **added**. A word's meaning never changes and words are never removed; a removal or meaning change needs `/1`.
 - A world record names the version it was written against (`body.vocab`). Readers that know an older version still read it: newer words are simply unknown words (rule 4).
 
 ## Changes
+
+- 2026-12-01: added shared components `size`, `holdable`, `owner` (additive; still `continuum.vocab/0`).
 
 - 0 (Dec 1, 2026): first draft. 16 nouns, 15 verbs.

@@ -4,6 +4,7 @@ Newest first. One line of why each.
 
 ## 2026-12-01
 
+- **Components: ECS across games (Dec 1).** Things carry `components`: name → plain data. Shared ones are vocabulary words (`size`, `holdable`, `owner`); a game's own are namespaced (`suikoi/koi`, `eoc/stats`). Engines read what they know and ignore the rest; data only, systems never travel. Additive, so still `/0`. The spec is now split into layers: [world.md](world.md), [roll.md](roll.md), [takeout.md](takeout.md), [relay.md](relay.md) (optional).
 - **Portals between worlds.** Doors can carry a `link` to a door in another world ([world.md](world.md#links-portals)). Second world: the Custard savanna (`custard-savanna/world:the-savanna`), linked both ways with the pond. On testnet: savanna `0x814b…4037`, pond v2 `0xbc52…050b` as a `derive`-remix of v1. Two content-addressed records can't both link to each other by address (each address depends on the other's content), so links name worlds (`game/world:id`) and an index resolves names; address links (`sui:`/`walrus:`) work one way.
 - **Chunks exercised.** The pond's maple woods are a chunk record loaded on demand; `validateChunk` checks it against the main record (same game, `id#chunk`, no doors/tables, unique ids, exits resolve).
 - **Fair seeds.** The relay picks and signs (Ed25519) seeds for live play; take-outs carry the signature. Player seeds stay for practice and offline.
