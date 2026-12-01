@@ -11,6 +11,10 @@ What it shows:
 5. **Filling gaps:** the 3D engine doesn't know Suikoi's words (`suikoi/lantern`, `suikoi/koi`); it maps them onto its own pieces and saves the mapping as translation records crediting the pond.
 6. **Bring something home:** keep a koi in one engine; it shows on the shelf in the other, marked "✓ checked" because the catch is re-rolled from the pond's table.
 
+## Play it in a browser (static build)
+
+`npm run site -w demo/portals` builds a static copy into `site/portals/` that runs entirely in the browser: an in-browser relay (a SharedWorker) links the tabs and engines on one device, so the 2D view, the 3D view and the Custard savanna open in separate tabs meet at the dock. Nothing is sent anywhere. Once on GitHub Pages it would live at `/continuum/portals/`. Browsers without SharedWorker (some phones) play offline, one view at a time. Try the static build locally with `?relay=local` on any view.
+
 ## Run it
 
 Needs Node 22.18 or newer (runs TypeScript directly) and a browser with WebGL.
@@ -35,7 +39,9 @@ Try:
 - Press **Keep it**. The catch appears on **Your shelf** in the other view, "kept in portals-2d", "✓ checked".
 - Watch the log: the other engine's catch is re-rolled locally ("✓ re-rolled here, same result").
 - 3D panel, **Filled gaps:** `suikoi/lantern → orb-light` (orange, floating), from the saved translation. Add `?fresh` to the 3D URL to interpret again instead of loading the saved one.
-- Set your own name: `?handle=koi-custard`.
+- Set your own name: `?handle=koi-custard`. Without it, every view on a device uses the same handle, so what you take home follows you across engines.
+- **Fair fishing:** leave the seed empty and the relay picks it and signs it; the take-out carries the signature ("fair seed"). A typed seed is practice.
+- **Put it on testnet:** on the shelf, "put on testnet" saves the take-out to Walrus and records it on Sui testnet as a remix of the pond's `ContentRef` (verified parent), signed by your own wallet (Slush or any Sui wallet with testnet SUI).
 
 Other commands:
 

@@ -2,6 +2,7 @@
 
 import { parseWorld } from '@continuum/world';
 import { PortalSession, browserStorage, makeHandle, describeOutcome } from './session.js';
+import { localRelaySupported, makeLocalSocket } from './local-socket.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -30,10 +31,20 @@ export async function boot({ engine, look, worldUrl = './worlds/pond.world.json'
   }
   const knownRefs = (params.get('ref') ?? '').split(',').filter((r) => /^(sui|walrus):[A-Za-z0-9_x-]+$/.test(r));
   if (w && w.startsWith('walrus:')) knownRefs.push(w);
-  const session = new PortalSession({ world: res.record, engine, handle, look, storage, knownRefs });
+  // Relay: ?relay=ws(s)://… or the server that served this page. On a static site (no server),
+  // or with ?relay=local, an in-browser relay links the tabs and engines on this device.
+  const staticSite = location.hostname.endsWith('github.io') || document.querySelector('meta[name=continuum-static]');
+  const relayParam = params.get('relay') ?? (staticSite ? 'local' : null);
+  let WS;
+  if (relayParam === 'local' && localRelaySupported()) {
+    const base = new URL('.', import.meta.url);
+    WS = makeLocalSocket(new URL('local-relay-worker.js', base).href);
+  }
+  const session = new PortalSession({ world: res.record, engine, handle, look, storage, knownRefs, ...(WS ? { WebSocket: WS } : {}) });
   window.addEventListener('storage', (e) => { if (e.key === 'continuum.portals.souvenirs') session.refreshSouvenirs(); });
-  const relayUrl = params.get('relay') || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
-  session.connect(relayUrl).catch((e) => session.emit('log', `${e.message}: playing offline`));
+  const relayUrl = relayParam && relayParam !== 'local' ? relayParam : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+  if (relayParam === 'local' && !WS) session.emit('log', 'this browser has no SharedWorker: playing offline');
+  else session.connect(WS ? 'local' : relayUrl).catch((e) => session.emit('log', `${e.message}: playing offline`));
   return session;
 }
 
