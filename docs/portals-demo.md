@@ -72,8 +72,6 @@ Headless or by hand, 1280×720, no audio, captions on screen. Start the server, 
 | 42–52 s | 3D panel **Filled gaps**, then the glowing orange lanterns on the pond | "The 3D engine didn't know 'lantern'. It mapped it to its own piece and saved that." |
 | 52–60 s | Both views of the pond | "Worlds as data. Engines as browsers. Nothing owned by one company." |
 
-Keep the captions free of token, price and NFT words.
-
 ## What's next (needs Emmanuel)
 
 Publishing the pond and the take-outs to testnet (Walrus + `ContentRef`), making Suikoi or the real 3D scene load the record, and posting a clip are all his decisions. See `claude/overnight-report.md` in the studio project.

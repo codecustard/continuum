@@ -54,6 +54,5 @@ Remix's portal format accepts a Continuum world reference as a portal target ("t
 
 ## Rules this keeps
 
-- No token, price or NFT framing; players keep "things".
 - Nothing posted publicly and no outreach to Remix without Emmanuel.
 - The pond stays data: the Remix world never executes anything from it.
