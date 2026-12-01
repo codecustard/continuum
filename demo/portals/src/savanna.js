@@ -56,7 +56,8 @@ function fromWorld(x, z) {
   return { place, at: { x: +clamp01(a.x).toFixed(3), y: +clamp01(a.y).toFixed(3) } };
 }
 // Start where the session says (a door, after stepping through a portal).
-{ const w0 = toWorld(session.place, session.at); window.__dbg.set(w0.x, w0.z); }
+if (MODE.pitch && session.ref === 'suikoi/world:the-pond' && !session.arrivedAt) { session.place = 'dock'; session.at = { x: 0.36, y: 0.72 }; } // pitch: start on the dock, by the water
+{ const w0 = toWorld(session.place, session.at); if (MODE.pitch) window.__dbg.set(w0.x, w0.z, -1.6, 0.62, 12); else window.__dbg.set(w0.x, w0.z); } // pitch: look over the dock at the pond
 
 // ---- gap filling: same interpreter, this engine's own translations ------------------------
 const TKEY = 'continuum.portals.translations.custard-savanna';

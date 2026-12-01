@@ -169,6 +169,7 @@ function label(text, x, y, color = '#2b2b2b') {
 }
 
 // Everyone on Cozy Island is a bean with a hat, whatever they look like in their own game.
+const tagsUsed = []; // name tags drawn this frame
 const waving = new Map(); // id -> until
 const bubbles = new Map(); // id -> { text, until }
 function custard(at, colors, name, sub, time, self, id) {
@@ -188,8 +189,12 @@ function custard(at, colors, name, sub, time, self, id) {
     if (wave) { ctx.fillStyle = colors?.[0] ?? '#7bd3ea'; ctx.beginPath(); ctx.arc(15 + Math.sin(time / 90) * 3, -10, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     if (self) { ctx.strokeStyle = RED; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 16 + hop, 20, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
   });
-  label(name, x, y + 32, self ? '#d6336c' : '#3d3552');
-  if (sub) label(sub, x, y + 47, '#7a7090');
+  // players standing together: stack their name tags instead of overlapping them
+  let ly = y + 32;
+  while (tagsUsed.some((u) => Math.abs(u.x - x) < 70 && Math.abs(u.y - ly) < 28)) ly += 30;
+  tagsUsed.push({ x, y: ly });
+  label(name, x, ly, self ? '#d6336c' : '#3d3552');
+  if (sub) label(sub, x, ly + 15, '#7a7090');
   const b = bubbles.get(id);
   if (b && b.until > time) bubble(b.text, x, y - 34);
 }
@@ -274,6 +279,7 @@ function draw(time) {
   const order = ['path', 'water', 'structure', 'ground'];
   const things = [...(place.things ?? [])].sort((a, b) => (order.indexOf(b.is) - order.indexOf(a.is)));
   blocked.length = 0;
+  tagsUsed.length = 0;
   waterShape = null;
   for (const t of things) drawThing(t, time);
   drawDecor(time, false);
