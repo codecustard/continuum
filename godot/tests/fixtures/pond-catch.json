@@ -1,0 +1,344 @@
+{
+  "world": "suikoi/world:the-pond",
+  "table": "pond-catch",
+  "roll": "continuum.roll/0",
+  "note": "Golden outcomes. Any engine implementing continuum.roll/0 must reproduce these exactly.",
+  "cases": [
+    {
+      "seed": "seed-0",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-1",
+      "entry": 3,
+      "size": 22,
+      "variant": null,
+      "says": "Showa, 22 cm"
+    },
+    {
+      "seed": "seed-2",
+      "entry": 5,
+      "size": null,
+      "variant": "Right sandal",
+      "says": "Right sandal"
+    },
+    {
+      "seed": "seed-3",
+      "entry": 2,
+      "size": 27,
+      "variant": null,
+      "says": "Sanke, 27 cm"
+    },
+    {
+      "seed": "seed-4",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-5",
+      "entry": 1,
+      "size": 40,
+      "variant": null,
+      "says": "Kohaku, 40 cm"
+    },
+    {
+      "seed": "seed-6",
+      "entry": 4,
+      "size": 51,
+      "variant": null,
+      "says": "Ogon, 51 cm"
+    },
+    {
+      "seed": "seed-7",
+      "entry": 2,
+      "size": 35,
+      "variant": null,
+      "says": "Sanke, 35 cm"
+    },
+    {
+      "seed": "seed-8",
+      "entry": 1,
+      "size": 27,
+      "variant": null,
+      "says": "Kohaku, 27 cm"
+    },
+    {
+      "seed": "seed-9",
+      "entry": 5,
+      "size": null,
+      "variant": "Left sandal",
+      "says": "Left sandal"
+    },
+    {
+      "seed": "seed-10",
+      "entry": 2,
+      "size": 21,
+      "variant": null,
+      "says": "Sanke, 21 cm"
+    },
+    {
+      "seed": "seed-11",
+      "entry": 5,
+      "size": null,
+      "variant": "Right sandal",
+      "says": "Right sandal"
+    },
+    {
+      "seed": "seed-12",
+      "entry": 2,
+      "size": 21,
+      "variant": null,
+      "says": "Sanke, 21 cm"
+    },
+    {
+      "seed": "seed-13",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-14",
+      "entry": 1,
+      "size": 36,
+      "variant": null,
+      "says": "Kohaku, 36 cm"
+    },
+    {
+      "seed": "seed-15",
+      "entry": 3,
+      "size": 47,
+      "variant": null,
+      "says": "Showa, 47 cm"
+    },
+    {
+      "seed": "seed-16",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-17",
+      "entry": 2,
+      "size": 32,
+      "variant": null,
+      "says": "Sanke, 32 cm"
+    },
+    {
+      "seed": "seed-18",
+      "entry": 2,
+      "size": 31,
+      "variant": null,
+      "says": "Sanke, 31 cm"
+    },
+    {
+      "seed": "seed-19",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-20",
+      "entry": 1,
+      "size": 20,
+      "variant": null,
+      "says": "Kohaku, 20 cm"
+    },
+    {
+      "seed": "seed-21",
+      "entry": 3,
+      "size": 35,
+      "variant": null,
+      "says": "Showa, 35 cm"
+    },
+    {
+      "seed": "seed-22",
+      "entry": 1,
+      "size": 18,
+      "variant": null,
+      "says": "Kohaku, 18 cm"
+    },
+    {
+      "seed": "seed-23",
+      "entry": 5,
+      "size": null,
+      "variant": "Left sandal",
+      "says": "Left sandal"
+    },
+    {
+      "seed": "seed-24",
+      "entry": 1,
+      "size": 40,
+      "variant": null,
+      "says": "Kohaku, 40 cm"
+    },
+    {
+      "seed": "seed-25",
+      "entry": 2,
+      "size": 23,
+      "variant": null,
+      "says": "Sanke, 23 cm"
+    },
+    {
+      "seed": "seed-26",
+      "entry": 1,
+      "size": 36,
+      "variant": null,
+      "says": "Kohaku, 36 cm"
+    },
+    {
+      "seed": "seed-27",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-28",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-29",
+      "entry": 3,
+      "size": 37,
+      "variant": null,
+      "says": "Showa, 37 cm"
+    },
+    {
+      "seed": "seed-30",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-31",
+      "entry": 2,
+      "size": 40,
+      "variant": null,
+      "says": "Sanke, 40 cm"
+    },
+    {
+      "seed": "seed-32",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-33",
+      "entry": 2,
+      "size": 24,
+      "variant": null,
+      "says": "Sanke, 24 cm"
+    },
+    {
+      "seed": "seed-34",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-35",
+      "entry": 2,
+      "size": 20,
+      "variant": null,
+      "says": "Sanke, 20 cm"
+    },
+    {
+      "seed": "seed-36",
+      "entry": 5,
+      "size": null,
+      "variant": "Left sandal",
+      "says": "Left sandal"
+    },
+    {
+      "seed": "seed-37",
+      "entry": 1,
+      "size": 28,
+      "variant": null,
+      "says": "Kohaku, 28 cm"
+    },
+    {
+      "seed": "seed-38",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "seed-39",
+      "entry": 2,
+      "size": 28,
+      "variant": null,
+      "says": "Sanke, 28 cm"
+    },
+    {
+      "seed": "p-1a2b3c4d5e6f:1",
+      "entry": 4,
+      "size": 54,
+      "variant": null,
+      "says": "Ogon, 54 cm"
+    },
+    {
+      "seed": "p-1a2b3c4d5e6f:2",
+      "entry": 1,
+      "size": 28,
+      "variant": null,
+      "says": "Kohaku, 28 cm"
+    },
+    {
+      "seed": "p-1a2b3c4d5e6f:3",
+      "entry": 1,
+      "size": 22,
+      "variant": null,
+      "says": "Kohaku, 22 cm"
+    },
+    {
+      "seed": "",
+      "entry": 0,
+      "size": null,
+      "variant": null,
+      "says": "A nibble, then nothing."
+    },
+    {
+      "seed": "koi 🐟",
+      "entry": 3,
+      "size": 30,
+      "variant": null,
+      "says": "Showa, 30 cm"
+    },
+    {
+      "seed": "ñandú",
+      "entry": 1,
+      "size": 27,
+      "variant": null,
+      "says": "Kohaku, 27 cm"
+    },
+    {
+      "seed": "0",
+      "entry": 2,
+      "size": 42,
+      "variant": null,
+      "says": "Sanke, 42 cm"
+    },
+    {
+      "seed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "entry": 1,
+      "size": 21,
+      "variant": null,
+      "says": "Kohaku, 21 cm"
+    }
+  ]
+}

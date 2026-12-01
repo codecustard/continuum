@@ -14,6 +14,7 @@ Read in this order:
 | [relay.md](relay.md) | Draft, optional: live play across engines, relay-picked seeds, witnesses |
 | [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns, verbs, shared components) world records use |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
+| [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [agents.md](agents.md) | Guide for coding agents adding portals to a game; MCP server (`packages/mcp`); portal eval (`evals/portals`); roll ports in Python, Go, Rust (`ports/`) |
 | [remix-plug-in.md](remix-plug-in.md) | Design note: a Remix portal world loading a Continuum world |
 | [demo.md](demo.md) | Testnet demo: one item, two games, verified lineage. IDs, steps, clip script |
