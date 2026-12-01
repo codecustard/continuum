@@ -2,7 +2,7 @@
   "name": "continuum-workspace",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/world", "packages/relay", "demo/portals"],
+  "workspaces": ["packages/world", "packages/relay", "packages/mcp", "demo/portals"],
   "engines": { "node": ">=22.18" },
   "scripts": {
     "test": "npm test --workspaces --if-present",

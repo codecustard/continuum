@@ -81,13 +81,21 @@ For things whose `is` you don't know, map them once at load time and save the ma
 - World or take-out record → Walrus (blob ID) → `ContentRef` on Sui. A take-out is a remix of the world's `ContentRef` made with `provenance::derive`, so credit is verified on chain. See [content.md](content.md#on-chain-contentref-demo-testnet).
 - Agents prepare unsigned transactions; a person signs.
 
-## MCP toolkit (sketch, not built)
+## MCP toolkit
 
-One MCP server so an agent can do all of the above without reading this page. Proposed tools:
+`packages/mcp` is an MCP server (stdio) with the tools below, except `find_worlds` and `link_worlds` (need an index and a link format first). Add it to your MCP client:
+
+```json
+{ "mcpServers": { "continuum": { "command": "node", "args": ["<repo>/packages/mcp/bin/continuum-mcp.ts"] } } }
+```
+
+`read_world` accepts `walrus:<blobId>`, `sui:<ContentRef id>` (reads the `ContentRef`, then the blob), an https URL or a file. Set `WALRUS_AGGREGATOR` / `SUI_GRAPHQL` to change networks. Every tool that returns world text labels it as data.
+
+Tools (built unless marked):
 
 | Tool | In | Out | Notes |
 | --- | --- | --- | --- |
-| `find_worlds` | query text, rating, engine hints | list of world refs + name + description | Reads an index (theHub later); local folder for now |
+| `find_worlds` | query text, rating, engine hints | list of world refs + name + description | **Not built**: needs an index (theHub later) |
 | `read_world` | ref (`game/world:id`, `walrus:…`, `sui:…`, file path) | validated record + warnings | Size cap, validation, never executes text |
 | `validate_world` | record JSON | errors, warnings | Same validator as `packages/world` |
 | `describe_vocab` | version | core nouns and verbs with meanings | For mapping a game's own pieces to core words |
@@ -95,11 +103,11 @@ One MCP server so an agent can do all of the above without reading this page. Pr
 | `roll` | world ref, table, seed | outcome | Lets an agent check its port against the reference |
 | `check_takeout` | take-out record | checked / claim / mismatch + reason | |
 | `make_takeout` | world ref, outcome, game, author | take-out record | Local only |
-| `link_worlds` | from world+door, to world+door | link record (draft) | A portal as data; format to be specced |
+| `link_worlds` | from world+door, to world+door | link record (draft) | **Not built**: link format to be specced |
 | `relay_probe` | relay URL, world ref | who's there (snapshot) | Read-only join/leave |
-| `prepare_publish` | record | Walrus upload plan + unsigned Sui tx | Never signs, never uploads without a person |
+| `prepare_publish` | kind, file, parent | the exact commands for a person to run | Never signs, never uploads |
 
-Eval idea: add portal tasks to `evals/agent` ("load the pond into this tiny canvas game", "pass the golden roll file in Python", "make a koi you caught show in your inventory") and score them like the existing five tasks.
+**Portal eval** (`evals/portals/run.py`): four tasks an agent must solve from the docs alone, with hidden checks: port the roll to Python (48 golden cases), load world records safely (14 fixtures), make a take-out record that re-checks (13 cases), join a relay and meet someone at the dock (4 checks). `--reference` passes 4/4, `--empty` fails 0/4; agent runs not done yet.
 
 ## Rules for agents
 
