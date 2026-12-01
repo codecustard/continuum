@@ -247,7 +247,18 @@ A world can be split across records so engines load it as you walk.
 ]
 ```
 
-The main record holds at least one door and its place. A chunk is a world record with the same envelope `game` and `id` + `#<chunk id>`, and only `places` (and their things) in its body. Exits into a chunk use `chunk-id:place-id`. An engine loads a chunk when a player takes an exit into it. Chunk records are checked the same way as the main one.
+The main record holds at least one door and its place. A **chunk record** is a content record with `kind: "world"`, the same envelope `game`, `id` = `<world id>#<chunk id>`, and a small body:
+
+```json
+{ "world": "continuum.world/0", "vocab": "continuum.vocab/0", "chunk": "forest",
+  "places": [ { "id": "clearing", "name": "…", "description": "…", "size": "medium",
+                "exits": [ { "to": "path", "dir": "e", "description": "Back to the path." } ], "things": [] } ] }
+```
+
+- Exits into a chunk use `chunk-id:place-id`; exits from a chunk back to the main record use the bare place id.
+- Place and thing ids are unique across the whole world (main record and all chunks), so relay messages never need the chunk.
+- A chunk's places should match the `places` list declared for it in the main record.
+- An engine loads a chunk when a player takes an exit into it, validates it (`validateChunk` in `packages/world`, checked against the main record), and merges its places in. Chunks hold no doors, tables or take-outs: those stay in the main record. Things in a chunk may name a table from the main record.
 
 ## Filling gaps (AI)
 

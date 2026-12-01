@@ -85,6 +85,10 @@ The pond's path has a portal to **the Custard savanna**, a second world record (
 
 Worlds are found by reference: `game/world:id` from the local copies (`worlds/index.json`), or `walrus:` / `sui:` from testnet (`?world=sui:0x814b…4037`).
 
+## Big worlds: the woods are a chunk
+
+West of the pond's path are the maple woods (a clearing with a spring and a sleeping fox, and an old hollow maple with a lantern inside). They're a separate **chunk record** (`packages/world/fixtures/pond-forest.chunk.json`), loaded only when someone walks off the path's west edge: the engine fetches it, checks it against the pond (`validateChunk`), and merges its places in. Players in other engines see you in "the clearing" whether or not they've loaded it yet.
+
 ## Mocked vs. real
 
 | Part | Tonight | To make it real |

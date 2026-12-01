@@ -131,3 +131,30 @@ test('fair fishing: the relay picks and signs the seed; the take-out carries the
   a.close();
   b.close();
 });
+
+test('chunks: walking west off the path loads the forest chunk; the other engine sees you there', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fresh = () => JSON.parse(readFileSync(new URL('../../../packages/world/fixtures/pond.world.json', import.meta.url), 'utf8'));
+  const chunkLoader = async (decl) => {
+    assert.equal(decl.ref, 'suikoi/world:the-pond#forest');
+    return readFile(new URL('../../../packages/world/fixtures/pond-forest.chunk.json', import.meta.url), 'utf8');
+  };
+  const a = new PortalSession({ world: fresh(), engine: 'portals-2d', handle: 'walker', storage: memoryStorage(), chunkLoader });
+  const b = new PortalSession({ world: fresh(), engine: 'portals-3d', handle: 'watcher', storage: memoryStorage(), chunkLoader });
+  await a.connect(url);
+  await b.connect(url);
+  await a.go(a.currentPlace.exits.find((e) => e.to === 'path'));
+  assert.equal(a.place, 'path');
+  const seen = until(b, 'players', (ps) => [...ps.values()].some((p) => p.handle === 'walker' && p.place === 'clearing'));
+  const west = a.currentPlace.exits.find((e) => e.to === 'forest:clearing');
+  const [r1, r2] = await Promise.all([a.go(west), a.go(west)]); // double call while loading: only one goes
+  assert.deepEqual([r1, r2].sort(), [false, true]);
+  assert.equal(a.place, 'clearing');
+  assert.deepEqual(a.at, { x: 0.9, y: 0.5 }); // arrives on the east edge, where the way back is
+  await seen;
+  assert.ok(a.thingById('fox'));
+  await a.go(a.currentPlace.exits.find((e) => e.to === 'path'));
+  assert.equal(a.place, 'path');
+  a.close();
+  b.close();
+});

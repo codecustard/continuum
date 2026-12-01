@@ -67,7 +67,8 @@ export async function boot({ engine, look }) {
     const base = new URL('.', import.meta.url);
     WS = makeLocalSocket(new URL('local-relay-worker.js', base).href);
   }
-  const session = new PortalSession({ world: res.record, engine, handle, look, storage, knownRefs, ...(WS ? { WebSocket: WS } : {}) });
+  const chunkLoader = async (decl) => (await fetch(await worldUrlFor(decl.ref, AGG))).text();
+  const session = new PortalSession({ world: res.record, engine, handle, look, storage, knownRefs, chunkLoader, ...(WS ? { WebSocket: WS } : {}) });
   // Arriving through a portal: start at the linked door.
   const arrival = res.record.body.doors.find((d) => d.id === params.get('door'));
   if (arrival) {
@@ -110,7 +111,8 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     const p = session.currentPlace;
     $('[data-place-name]').textContent = p.name;
     $('[data-place-desc]').textContent = p.description;
-    $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(session.placeById(e.to)?.name ?? e.to)}</button>`).join(' ');
+    const exitName = (to) => session.placeById(to.split(':').pop())?.name ?? (to.includes(':') ? `${to.split(':')[1]} (${to.split(':')[0]})` : to);
+    $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(exitName(e.to))}</button>`).join(' ');
     $('[data-fish-box]').hidden = !session.fishable();
     const links = session.world.body.doors.filter((d) => d.place === p.id && d.link);
     $('[data-portals-box]').hidden = !links.length;

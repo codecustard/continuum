@@ -4,7 +4,7 @@
 // Facts live here (who is where, what was caught, which souvenirs exist).
 // Presentation lives in the views.
 
-import { roll, checkOutcome, describeOutcome, makeTakeout, checkTakeout, worldRef, verifyTakeoutWitness } from '@continuum/world';
+import { roll, checkOutcome, describeOutcome, makeTakeout, checkTakeout, worldRef, verifyTakeoutWitness, validateChunk } from '@continuum/world';
 
 export function memoryStorage() {
   const m = new Map();
@@ -56,6 +56,8 @@ export class PortalSession {
     this.listeners = new Map();
     this.connected = false;
     this.knownRefs = o.knownRefs ?? []; // published refs of this world (sui:<ContentRef>, walrus:<blob>)
+    this.chunkLoader = o.chunkLoader ?? null; // async (chunk declaration) => record text
+    this.loadedChunks = new Set();
   }
 
   on(ev, fn) {
@@ -180,12 +182,38 @@ export class PortalSession {
     this.send({ t: 'move', place: this.place, at: this.at });
   }
 
-  /** Take an exit. Arrive on the opposite edge (a layout choice, not a fact rule). */
-  go(exit) {
-    if (!this.placeById(exit.to)) return false;
+  /** Load a chunk of this world (docs/world.md "Big worlds: chunks") and merge its places in. */
+  async loadChunk(id) {
+    if (this.loadedChunks.has(id)) return true;
+    const decl = (this.world.body.chunks ?? []).find((c) => c.id === id);
+    if (!decl || !this.chunkLoader) return false;
+    const rec = JSON.parse(await this.chunkLoader(decl));
+    const res = validateChunk(rec, this.world);
+    if (!res.ok) { this.emit('log', `chunk "${id}" rejected: ${res.errors[0].path} ${res.errors[0].message}`); return false; }
+    this.world.body.places.push(...rec.body.places);
+    this.loadedChunks.add(id);
+    this.emit('log', `loaded the ${id} chunk (${rec.body.places.length} places)`);
+    return true;
+  }
+
+  /** Take an exit. Arrive on the opposite edge (a layout choice, not a fact rule). Loads chunks as needed. */
+  async go(exit) {
+    if (this.going) return false; // views call this every frame while standing on an exit
+    this.going = true;
+    try { return await this.go_(exit); } finally { this.going = false; }
+  }
+
+  async go_(exit) {
+    let to = exit.to;
+    if (to.includes(':')) {
+      const [chunk, place] = to.split(':');
+      if (!(await this.loadChunk(chunk).catch((e) => (this.emit('log', `couldn't load chunk "${chunk}": ${e.message}`), false)))) return false;
+      to = place;
+    }
+    if (!this.placeById(to)) return false;
     const from = this.place;
-    this.place = exit.to;
-    const back = this.currentPlace.exits?.find((e) => e.to === from);
+    this.place = to;
+    const back = this.currentPlace.exits?.find((e) => e.to === from || e.to.endsWith(`:${from}`));
     const edge = { n: { x: 0.5, y: 0.1 }, s: { x: 0.5, y: 0.9 }, e: { x: 0.9, y: 0.5 }, w: { x: 0.1, y: 0.5 } };
     this.at = { ...(back?.dir && edge[back.dir] ? edge[back.dir] : { x: 0.5, y: 0.5 }) };
     this.sendMove();

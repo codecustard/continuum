@@ -199,7 +199,10 @@ let lastSent = 0;
 let lastKey = '';
 window.__onFrame = (dt, time) => {
   // My facts from my position in the savanna.
-  const f = fromWorld(player.position.x, player.position.z);
+  // Places the savanna has no geography for (e.g. a chunk just loaded) keep their place; only
+  // the position moves, over a generic patch of the savanna.
+  const mapped = session.place in layout.regions || layout.native;
+  const f = mapped ? fromWorld(player.position.x, player.position.z) : { place: session.place, at: (() => { const a = generic.fromXZ(player.position.x, player.position.z); return { x: +clamp01(a.x).toFixed(3), y: +clamp01(a.y).toFixed(3) }; })() };
   if (f.place !== session.place) { session.place = f.place; panel.renderPlace(); }
   session.at = f.at;
   const key = `${f.place}:${f.at.x}:${f.at.y}`;

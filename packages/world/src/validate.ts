@@ -302,3 +302,66 @@ export function parseWorld(text: string, maxBytes = LIMITS.bytes): ValidationRes
 export function worldRef(w: { game: string; id: string }): string {
   return `${w.game}/world:${w.id}`;
 }
+
+/**
+ * Validate a chunk record against its main world record (docs/world.md "Big worlds: chunks").
+ * Checks the envelope ties it to the world, the body is a chunk body, ids don't clash with the
+ * main record, and every exit resolves (main places by bare id, chunk places by chunk:place).
+ */
+export function validateChunk(input: unknown, main: WorldRecord): ValidationResult {
+  const c: Ctx = { errors: [], warnings: [] };
+  const done = (): ValidationResult => ({ ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings });
+  if (!isObj(input)) { err(c, '$', 'must be an object'); return done(); }
+  const r = input as any;
+  if (r.schema !== 'continuum.content/0') err(c, '$.schema', 'must be "continuum.content/0"');
+  if (r.kind !== 'world') err(c, '$.kind', 'must be "world"');
+  if (r.game !== main.game) err(c, '$.game', `must be the world's game "${main.game}"`);
+  const b = r.body;
+  if (!isObj(b)) { err(c, '$.body', 'required object'); return done(); }
+  if (b.world !== 'continuum.world/0') err(c, '$.body.world', 'must be "continuum.world/0"');
+  const chunkId = str(c, b, 'chunk', '$.body', { required: true, re: SLUG });
+  const decl = (main.body.chunks ?? []).find((x) => x.id === chunkId);
+  if (chunkId && !decl) err(c, '$.body.chunk', `the world declares no chunk "${chunkId}"`);
+  if (chunkId && r.id !== `${main.id}#${chunkId}`) err(c, '$.id', `must be "${main.id}#${chunkId}"`);
+  for (const k of ['doors', 'tables', 'takeout', 'chunks']) if (b[k] !== undefined) err(c, `$.body.${k}`, 'not allowed in a chunk (keep it in the main record)');
+
+  const mainPlaces = new Set(main.body.places.map((p) => p.id));
+  const mainThings = new Set(main.body.places.flatMap((p) => (p.things ?? []).map((t) => t.id)));
+  const tables = new Set(Object.keys(main.body.tables ?? {}));
+  const chunkIds = new Set((main.body.chunks ?? []).map((x) => x.id));
+  const mine = new Set<string>();
+  if (!Array.isArray(b.places) || b.places.length === 0) { err(c, '$.body.places', 'must be a non-empty list'); return done(); }
+  b.places.forEach((pl: any, i: number) => {
+    const p = `$.body.places[${i}]`;
+    if (!isObj(pl)) return err(c, p, 'must be an object');
+    const id = str(c, pl, 'id', p, { required: true, re: SLUG });
+    if (id) {
+      if (mainPlaces.has(id) || mine.has(id)) err(c, `${p}.id`, `place id "${id}" is already used in this world`);
+      if (decl?.places && !decl.places.includes(id)) warn(c, `${p}.id`, `"${id}" isn't in the main record's list for chunk "${chunkId}"`);
+      mine.add(id);
+    }
+    str(c, pl, 'name', p, { required: true, max: LIMITS.name });
+    description(c, pl, p);
+    if (!SIZES.has(pl.size)) err(c, `${p}.size`, 'must be small, medium or large');
+    (Array.isArray(pl.things) ? pl.things : []).forEach((t: any, j: number) => {
+      const tp = `${p}.things[${j}]`;
+      thingBase(c, t, tp);
+      if (!isObj(t)) return;
+      const tid = str(c, t, 'id', tp, { required: true, re: SLUG });
+      if (tid && mainThings.has(tid)) err(c, `${tp}.id`, `thing id "${tid}" is already used in this world`);
+      pos(c, t.at, `${tp}.at`);
+      if (t.table !== undefined && !tables.has(t.table)) err(c, `${tp}.table`, `no table "${t.table}" in the main record`);
+    });
+  });
+  b.places.forEach((pl: any, i: number) => {
+    (Array.isArray(pl?.exits) ? pl.exits : []).forEach((ex: any, j: number) => {
+      const ep = `$.body.places[${i}].exits[${j}]`;
+      const to = str(c, ex, 'to', ep, { required: true, re: EXIT_TO });
+      if (!to) return;
+      if (to.includes(':')) { const [ch, pid] = to.split(':'); if (ch === chunkId ? !mine.has(pid) : !chunkIds.has(ch)) err(c, `${ep}.to`, `can't resolve "${to}"`); }
+      else if (!mainPlaces.has(to) && !mine.has(to)) err(c, `${ep}.to`, `no place "${to}" in the main record or this chunk`);
+      description(c, ex, ep);
+    });
+  });
+  return done();
+}

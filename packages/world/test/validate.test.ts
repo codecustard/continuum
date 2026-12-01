@@ -77,9 +77,9 @@ test('graph checks: duplicate ids, start, takeout refs', () => {
 
 test('exits into declared chunks are fine; undeclared chunks are not', () => {
   const w = load('fixtures/pond.world.json');
-  w.body.places[2].exits.push({ to: 'forest:clearing', dir: 'n', description: 'Deeper into the woods.' });
+  w.body.places[2].exits.push({ to: 'caves:grotto', dir: 'n', description: 'Down into the caves.' });
   assert.equal(validateWorld(w).ok, false);
-  w.body.chunks = [{ id: 'forest', ref: 'walrus:example', description: 'The woods.', places: ['clearing'] }];
+  w.body.chunks.push({ id: 'caves', ref: 'walrus:example', description: 'The caves.', places: ['grotto'] });
   assert.deepEqual(validateWorld(w).errors, []);
 });
 
@@ -129,4 +129,20 @@ test('links: bad link refs are errors', () => {
   const w3 = load('fixtures/pond.world.json');
   w3.body.doors[1].link.world = 'sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80';
   assert.equal(validateWorld(w3).ok, true);
+});
+
+test('chunks: the forest chunk validates against the pond, and mistakes are caught', async () => {
+  const { validateChunk } = await import('../src/index.ts');
+  const pond = load('fixtures/pond.world.json');
+  const forest = load('fixtures/pond-forest.chunk.json');
+  assert.deepEqual(validateWorld(pond).errors, []);
+  assert.deepEqual(validateChunk(forest, pond).errors, []);
+  const bad = (mut: (c: any) => void) => { const c = clone(forest); mut(c); return validateChunk(c, pond).ok; };
+  assert.equal(bad((c) => (c.game = 'other')), false);
+  assert.equal(bad((c) => (c.id = 'the-pond#woods')), false);
+  assert.equal(bad((c) => (c.body.places[0].id = 'dock')), false); // clashes with a main place
+  assert.equal(bad((c) => (c.body.places[0].exits[0].to = 'nowhere')), false);
+  assert.equal(bad((c) => (c.body.doors = [])), false);
+  assert.equal(bad((c) => (c.body.places[0].things[1].table = 'missing')), false);
+  assert.equal(bad((c) => delete c.body.places[1].things[0].description), false);
 });

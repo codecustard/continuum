@@ -187,6 +187,11 @@
             "to": "dock",
             "dir": "n",
             "description": "Down the bank to the dock."
+          },
+          {
+            "to": "forest:clearing",
+            "dir": "w",
+            "description": "Off the path, under the maples, into the woods."
           }
         ],
         "things": [
@@ -344,6 +349,17 @@
       {
         "from": "table:pond-catch",
         "description": "Keep anything you catch."
+      }
+    ],
+    "chunks": [
+      {
+        "id": "forest",
+        "ref": "suikoi/world:the-pond#forest",
+        "description": "The maple woods west of the path.",
+        "places": [
+          "clearing",
+          "old-maple"
+        ]
       }
     ]
   }

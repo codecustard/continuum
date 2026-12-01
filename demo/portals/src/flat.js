@@ -67,6 +67,8 @@ function ink(fn) { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#2b2b2b'; f
 const DRAW = {
   water(t) {
     const [x, y] = px(t.at ?? { x: 0.5, y: 0.5 });
+    const small = /\b(spring|puddle|small|tiny|well)\b/i.test(`${t.name ?? ''} ${t.description}`);
+    if (small) { ink(() => { ctx.fillStyle = INK_WATER; ctx.beginPath(); ctx.ellipse(x, y, 46, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }); return; }
     const big = session.currentPlace.size !== 'small' || t.id.startsWith('pond');
     ink(() => {
       ctx.fillStyle = INK_WATER;
@@ -113,6 +115,22 @@ const DRAW = {
     g.addColorStop(0, 'rgba(255,170,80,.7)'); g.addColorStop(1, 'rgba(255,170,80,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
     ink(() => { ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+  },
+  ground(t) {
+    // A carpet over the whole place, colored by its description (presentation only).
+    const red = /\b(red|orange|leaves|autumn)\b/i.test(t.description);
+    ctx.save(); ctx.fillStyle = red ? 'rgba(217,84,43,.18)' : 'rgba(45,106,79,.15)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = red ? 'rgba(217,84,43,.45)' : 'rgba(45,106,79,.4)';
+    for (let i = 0; i < 60; i++) { const a = i * 2.399; ctx.beginPath(); ctx.ellipse((i * 97) % W, (i * 61) % H, 6, 3, a, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  },
+  creature(t, i, time) {
+    const [x, y] = px(t.count > 1 ? scatter(t, i) : t.at ?? { x: 0.5, y: 0.5 });
+    const breathe = 1 + Math.sin(time / 500 + i) * 0.04;
+    ink(() => { ctx.translate(x, y); ctx.scale(breathe, breathe); ctx.fillStyle = /\bred\b/i.test(t.description) ? RED : '#9a8a70';
+      ctx.beginPath(); ctx.ellipse(0, 0, 18, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, -6); ctx.lineTo(22, -14); ctx.lineTo(20, -2); ctx.fill(); ctx.stroke(); });
+    label(t.name ?? t.is, x, y + 24);
   },
   light(t) { const [x, y] = px(t.at); ink(() => { ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }); },
 };
@@ -165,14 +183,15 @@ function draw(time) {
   // paper fibers
   ctx.strokeStyle = 'rgba(120,100,70,.06)';
   for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.moveTo((i * 97) % W, (i * 53) % H); ctx.lineTo((i * 97) % W + 40, (i * 53) % H + 7); ctx.stroke(); }
-  const order = ['path', 'water', 'structure'];
+  const order = ['path', 'water', 'structure', 'ground'];
   const things = [...(place.things ?? [])].sort((a, b) => (order.indexOf(b.is) - order.indexOf(a.is)));
   for (const t of things) drawThing(t, time);
   // exits
   for (const e of place.exits ?? []) {
     const p = { n: [W / 2, 18], s: [W / 2, H - 10], e: [W - 40, H / 2], w: [40, H / 2] }[e.dir];
     if (!p) continue;
-    label(`${{ n: '↑', s: '↓', e: '→', w: '←' }[e.dir]} ${session.placeById(e.to)?.name ?? e.to}`, p[0], p[1], RED);
+    const dest = session.placeById(e.to.split(':').pop())?.name ?? (e.to.includes(':') ? 'the woods' : e.to);
+    label(`${{ n: '↑', s: '↓', e: '→', w: '←' }[e.dir]} ${dest}`, p[0], p[1], RED);
   }
   for (const d of session.world.body.doors.filter((d) => d.place === place.id && d.at)) {
     const [x, y] = px(d.at);
