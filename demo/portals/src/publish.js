@@ -9,7 +9,11 @@ import { getWallets } from '@mysten/wallet-standard';
 
 export const TESTNET = {
   contentPackage: '0xceadf57865927408659b8e0acb543bda5f754e10a5a271c63b15af6a82641aa3',
-  worlds: { 'suikoi/world:the-pond': '0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80' },
+  // Latest published version of each world (pond v2 adds the savanna portal; it's a derive-remix of v1).
+  worlds: {
+    'suikoi/world:the-pond': '0xbc52f1c7440d47a5a53e6add2e92fad875ad6defbe47607ada327e4621ae050b',
+    'custard-savanna/world:the-savanna': '0x814bfea48fc6aba78e784d172495df3a669e738c4de5074b60771b712eb04037',
+  },
   publisher: 'https://walrus-testnet-publisher.nodes.guru',
   graphql: 'https://graphql.testnet.sui.io/graphql',
 };

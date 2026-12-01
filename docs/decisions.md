@@ -4,6 +4,10 @@ Newest first. One line of why each.
 
 ## 2026-12-01
 
+- **Portals between worlds.** Doors can carry a `link` to a door in another world ([world.md](world.md#links-portals)). Second world: the Custard savanna (`custard-savanna/world:the-savanna`), linked both ways with the pond. On testnet: savanna `0x814b…4037`, pond v2 `0xbc52…050b` as a `derive`-remix of v1. Two content-addressed records can't both link to each other by address (each address depends on the other's content), so links name worlds (`game/world:id`) and an index resolves names; address links (`sui:`/`walrus:`) work one way.
+- **Fair seeds.** The relay picks and signs (Ed25519) seeds for live play; take-outs carry the signature. Player seeds stay for practice and offline.
+- **Engines on the record:** a real one (the Custard savanna scene) plus the two stand-in views; roll ports in Python, Go and Rust match the golden file; an MCP server and a portal eval for agents.
+
 - **Worlds as data: `kind: world` draft, vocabulary v0, portals demo.** [world.md](world.md), [vocabulary.md](vocabulary.md), `packages/world` (validator, `continuum.roll/0`), `packages/relay`, [portals-demo.md](portals-demo.md). Meaning, not geometry; facts shared, looks per engine.
 - **The pond on testnet.** Record on Walrus (`cX0du7n7…S658`), `ContentRef` `0x3cca…ea80`. One take-out (*Showa, 22 cm*, seed `seed-1`) recorded as a remix of it via `provenance::derive` (`0x6653…ef54`): credit for a catch is verified on chain. Browser take-outs stay local; on-chain take-outs need a signer.
 - **Shared kinds `world`, `takeout`, `translation`** folded into [content.md](content.md); world references written `game/world:id`.

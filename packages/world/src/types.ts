@@ -25,7 +25,9 @@ export type Place = {
   hints?: Hints;
 };
 
-export type Door = { id: string; place: string; at?: Pos; description: string };
+export type Link = { world: string; door: string; description?: string };
+
+export type Door = { id: string; place: string; at?: Pos; description: string; link?: Link };
 
 export type Entry = {
   weight: number;

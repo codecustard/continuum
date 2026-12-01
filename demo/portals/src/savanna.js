@@ -15,34 +15,47 @@ const LOOK = { shape: 'custard', colors: ['#f8de8c', '#a8601f'], description: 'A
 
 const S = await new Promise((ok) => (window.__savanna ? ok(window.__savanna) : (window.__onSavanna = ok)));
 const { T, scene, camera, player, ground, inDock, POND, WATER, DECK } = S;
-const session = await boot({ engine: ENGINE, look: LOOK, worldUrl: '../worlds/pond.world.json' });
+const session = await boot({ engine: ENGINE, look: LOOK });
 
-// ---- the savanna's reading of the pond's places -------------------------------------------
+// ---- the savanna's reading of each world's places ------------------------------------------
 // Each place is a rectangle in savanna meters, with the normalized axes mapped onto it.
-// Dock: y=0 is the water end (east, toward the pond), y=1 the bank (west).
-// Pond: around the savanna's pond; y=1 is the dock side (west).
-// Path: west of the dock; y=0 meets the dock.
-const REGIONS = {
-  dock: { toXZ: (a) => [-3.3 - 6.5 * a.y, -6.2 + 2.4 * a.x], fromXZ: (x, z) => ({ x: (z + 6.2) / 2.4, y: (-3.3 - x) / 6.5 }) },
-  pond: { toXZ: (a) => [16 - 22 * a.y, -18 + 22 * a.x], fromXZ: (x, z) => ({ x: (z + 18) / 22, y: (16 - x) / 22 }) },
-  path: { toXZ: (a) => [-10 - 14 * a.y, -12 + 14 * a.x], fromXZ: (x, z) => ({ x: (z + 12) / 14, y: (-10 - x) / 14 }) },
-};
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-function placeOf(x, z) {
-  if (inDock(x, z)) return 'dock';
-  if (Math.hypot((x - POND.x) * 0.85, z - POND.z) < 12.5) return 'pond';
-  return 'path'; // the rest of the savanna reads as the pond world's path
-}
+const rect = (x0, z0, sx, sz, flip = false) => flip
+  // flip: normalized y runs along -x (used where "near/far" points along the savanna's x axis)
+  ? { toXZ: (a) => [x0 - sx * a.y, z0 + sz * a.x], fromXZ: (x, z) => ({ x: (z - z0) / sz, y: (x0 - x) / sx }) }
+  : { toXZ: (a) => [x0 + sx * a.x, z0 + sz * a.y], fromXZ: (x, z) => ({ x: (x - x0) / sx, y: (z - z0) / sz }) };
+const nearPond = (x, z) => Math.hypot((x - POND.x) * 0.85, z - POND.z) < 12.5;
+const LAYOUTS = {
+  // Visiting the pond: its dock is the savanna's dock (y=0 at the water end), its pond is the
+  // savanna's pond, and the rest of the savanna reads as the pond's path.
+  'suikoi/world:the-pond': {
+    regions: { dock: rect(-3.3, -6.2, 6.5, 2.4, true), pond: rect(16, -18, 22, 22, true), path: rect(-10, -12, 14, 14, true) },
+    placeOf: (x, z) => (inDock(x, z) ? 'dock' : nearPond(x, z) ? 'pond' : 'path'),
+    native: false,
+  },
+  // At home: the savanna's own world. Everything in it is already in the scene.
+  'custard-savanna/world:the-savanna': {
+    regions: { grassland: rect(-60, -60, 120, 120), waterhole: rect(-6, -18, 22, 22), 'tortoise-hill': rect(2, -24, 21, 21) },
+    placeOf: (x, z) => (inDock(x, z) || nearPond(x, z) ? 'waterhole' : Math.hypot(x - 12.5, z + 13.5) < 10 ? 'tortoise-hill' : 'grassland'),
+    native: true,
+  },
+};
+// Any other world: no geography to borrow, so every place uses the middle of the savanna and
+// places change only through exits and portals.
+const layout = LAYOUTS[session.ref] ?? { regions: {}, placeOf: () => session.place, native: false, generic: true };
+const generic = rect(-20, -20, 40, 40);
+const regionOf = (place) => layout.regions[place] ?? generic;
 function toWorld(place, at, lift = 0) {
-  const r = REGIONS[place] ?? REGIONS.path;
-  const [x, z] = r.toXZ(at);
+  const [x, z] = regionOf(place).toXZ(at);
   return new T.Vector3(x, ground(x, z) + lift, z);
 }
 function fromWorld(x, z) {
-  const place = placeOf(x, z);
-  const a = REGIONS[place].fromXZ(x, z);
+  const place = layout.placeOf(x, z);
+  const a = regionOf(place).fromXZ(x, z);
   return { place, at: { x: +clamp01(a.x).toFixed(3), y: +clamp01(a.y).toFixed(3) } };
 }
+// Start where the session says (a door, after stepping through a portal).
+{ const w0 = toWorld(session.place, session.at); window.__dbg.set(w0.x, w0.z); }
 
 // ---- gap filling: same interpreter, this engine's own translations ------------------------
 const TKEY = 'continuum.portals.translations.custard-savanna';
@@ -98,7 +111,7 @@ function pieceFor(t) {
   return null; // water, structure, path, rock, trees: the savanna's own scenery already stands for them
 }
 
-for (const place of session.world.body.places) {
+for (const place of layout.native ? [] : session.world.body.places) {
   for (const t of place.things ?? []) {
     const key = pieceFor(t);
     if (!key) continue;

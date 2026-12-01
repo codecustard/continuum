@@ -63,6 +63,14 @@ The pond is also published on Sui testnet:
 | Pond `ContentRef` | [`0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80`](https://suiscan.xyz/testnet/object/0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80) |
 | A take-out (*Showa, 22 cm*, seed `seed-1`) | blob `UaMCwp4_ETf5siIOkwxbv-0rhDx9M5uapUXyrhrAX3M`, `ContentRef` [`0x665317f9b947b8f1266ca19d459a665676d319125e2b9980dc40071df7fdef54`](https://suiscan.xyz/testnet/object/0x665317f9b947b8f1266ca19d459a665676d319125e2b9980dc40071df7fdef54), a remix of the pond via `provenance::derive` (verified parent) |
 
+Night 2 added a second world and a portal between them:
+
+| What | ID |
+| --- | --- |
+| Pond v2 (adds the portal to the savanna) | blob `A290nod1GDv3FJ_Lz9QCaUd4m2r_ISaS2foZe3GV6S0`, `ContentRef` `0xbc52f1c7440d47a5a53e6add2e92fad875ad6defbe47607ada327e4621ae050b`, a remix of v1 via `derive` (the new version credits the old) |
+| The Custard savanna (world) | blob `eEdIHEMW2OJeaZK7Bq0Ne6NLJ7a04cFRd2HXjaeeXZI`, `ContentRef` `0x814bfea48fc6aba78e784d172495df3a669e738c4de5074b60771b712eb04037` |
+| A take-out made in the browser (relay-picked seed, "put on testnet") | `ContentRef` `0x088b901d3f4fb91b52a31058a95ab4cd6961042a1efbd6c7978a2a78b6d4a48d` |
+
 Load the published pond instead of the local file (the views fetch it from a Walrus aggregator and validate it):
 
 ```
@@ -70,6 +78,12 @@ http://127.0.0.1:8787/?world=walrus:cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658&
 ```
 
 Clips (60 s, 1280×720, no audio, both against the published pond): [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (2D + 3D, `scripts/record-clip.py`) and [`demo/portals/portals-three-engines.mp4`](../demo/portals/portals-three-engines.mp4) (Custard savanna + 2D + 3D, `/trio.html`, relay-picked seed, `scripts/record-trio.py`). IDs also in `deployments/testnet.json`.
+
+## Portals between worlds
+
+The pond's path has a portal to **the Custard savanna**, a second world record (`packages/world/fixtures/savanna.world.json`: grassland, waterhole, tortoise hill; its own fishing table), and the savanna's grassland has one back. In any view, walk into the shimmering door (2D: the ink swirl on the path's east edge; 3D: the ring of light) or press its button under **Portals**: the same engine loads the other world, leaves the pond's relay room, joins the savanna's, and puts you at the linked door. The 2D and 3D views draw the savanna their own way (the 3D engine maps the stone tortoise it has never seen onto its boulder piece). The Custard savanna engine, visiting its own world, needs to add nothing: it's already there.
+
+Worlds are found by reference: `game/world:id` from the local copies (`worlds/index.json`), or `walrus:` / `sui:` from testnet (`?world=sui:0x814b…4037`).
 
 ## Mocked vs. real
 

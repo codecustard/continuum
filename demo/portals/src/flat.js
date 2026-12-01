@@ -177,6 +177,13 @@ function draw(time) {
   for (const d of session.world.body.doors.filter((d) => d.place === place.id && d.at)) {
     const [x, y] = px(d.at);
     ctx.save(); ctx.strokeStyle = '#7b5ea7'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 30, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    if (d.link) {
+      // A portal: ink swirl that shimmers, labeled with where it goes.
+      ctx.save(); ctx.strokeStyle = `rgba(123,94,167,${0.5 + 0.3 * Math.sin(time / 300)})`; ctx.lineWidth = 3;
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x, y - 18, 10 + k * 7, time / 600 + k, time / 600 + k + 4); ctx.stroke(); }
+      ctx.restore();
+      label(`✦ ${d.link.description ?? d.link.world}`, x, y - 44, '#7b5ea7');
+    }
   }
   // others in this place
   for (const p of session.players.values()) {

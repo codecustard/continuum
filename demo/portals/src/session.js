@@ -48,7 +48,9 @@ export class PortalSession {
     this.id = null;
     this.players = new Map(); // id -> {id, handle, engine, look, place, at}
     this.place = this.world.body.start ?? this.world.body.doors[0].place;
-    const door = this.world.body.doors.find((d) => d.place === this.place) ?? this.world.body.doors[0];
+    // Land on a plain door (not a portal) in the start place if there is one.
+    const doors = this.world.body.doors;
+    const door = doors.find((d) => d.place === this.place && !d.link) ?? doors.find((d) => d.place === this.place) ?? doors[0];
     this.at = door.at ? { ...door.at } : { x: 0.5, y: 0.5 };
     this.attempt = 0;
     this.listeners = new Map();

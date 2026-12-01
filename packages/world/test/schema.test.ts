@@ -12,7 +12,7 @@ const check = ajv.compile(load('schema/world.schema.json'));
 
 const GRAPH_ONLY = new Set(['exit-to-nowhere', 'unknown-table', 'door-in-missing-place', 'extension-without-like']);
 
-for (const f of ['fixtures/pond.world.json', ...list('fixtures/valid')]) {
+for (const f of ['fixtures/pond.world.json', 'fixtures/savanna.world.json', ...list('fixtures/valid')]) {
   test(`schema accepts ${f}`, () => assert.equal(check(load(f)), true, JSON.stringify(check.errors)));
 }
 

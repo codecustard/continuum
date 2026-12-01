@@ -109,3 +109,24 @@ test('nounKind', () => {
   assert.equal(nounKind('vehicle'), 'unknown-core');
   assert.equal(nounKind('Bad Word'), 'malformed');
 });
+
+test('links: the pond and the savanna link to each other', () => {
+  const pond = load('fixtures/pond.world.json');
+  const sav = load('fixtures/savanna.world.json');
+  assert.deepEqual(validateWorld(sav).errors, []);
+  const gate = pond.body.doors.find((d: any) => d.link);
+  assert.equal(gate.link.world, 'custard-savanna/world:the-savanna');
+  assert.ok(sav.body.doors.some((d: any) => d.id === gate.link.door && d.link?.world === 'suikoi/world:the-pond'));
+});
+
+test('links: bad link refs are errors', () => {
+  const w = load('fixtures/pond.world.json');
+  w.body.doors[1].link.world = 'http://evil.example/world';
+  assert.equal(validateWorld(w).ok, false);
+  const w2 = load('fixtures/pond.world.json');
+  delete w2.body.doors[1].link.door;
+  assert.equal(validateWorld(w2).ok, false);
+  const w3 = load('fixtures/pond.world.json');
+  w3.body.doors[1].link.world = 'sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80';
+  assert.equal(validateWorld(w3).ok, true);
+});

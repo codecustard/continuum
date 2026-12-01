@@ -1,12 +1,14 @@
 // Bundles both views and copies the pond world record into public/.
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 rmSync(here('public/build'), { recursive: true, force: true });
 mkdirSync(here('public/worlds'), { recursive: true });
 copyFileSync(here('../../packages/world/fixtures/pond.world.json'), here('public/worlds/pond.world.json'));
+copyFileSync(here('../../packages/world/fixtures/savanna.world.json'), here('public/worlds/savanna.world.json'));
+writeFileSync(here('public/worlds/index.json'), JSON.stringify({ 'suikoi/world:the-pond': 'pond.world.json', 'custard-savanna/world:the-savanna': 'savanna.world.json' }, null, 2));
 // The savanna is written against three r158's classic build (window.THREE); vendored at build time.
 copyFileSync(here('../../node_modules/three-r158/build/three.min.js'), here('public/savanna/three.min.js'));
 await build({

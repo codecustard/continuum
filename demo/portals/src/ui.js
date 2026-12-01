@@ -6,7 +6,31 @@ import { localRelaySupported, makeLocalSocket } from './local-socket.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export async function boot({ engine, look, worldUrl = './worlds/pond.world.json' }) {
+const WORLDS = new URL('../worlds/', import.meta.url); // bundles live in /build/
+
+/** Resolve a world reference to a URL: local copies by game/world:id, Walrus blobs, Sui ContentRefs. */
+async function worldUrlFor(ref, AGG) {
+  if (/^walrus:[A-Za-z0-9_-]{20,64}$/.test(ref)) return `${AGG}/v1/blobs/${ref.slice(7)}`;
+  if (/^sui:0x[0-9a-fA-F]{1,64}$/.test(ref)) {
+    const r = await fetch('https://graphql.testnet.sui.io/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: `{ object(address: "${ref.slice(4)}") { asMoveObject { contents { json } } } }` }) });
+    const blob = (await r.json())?.data?.object?.asMoveObject?.contents?.json?.blob_id;
+    if (!blob) throw new Error(`${ref} is not a ContentRef`);
+    return `${AGG}/v1/blobs/${blob}`;
+  }
+  const index = await (await fetch(new URL('index.json', WORLDS))).json();
+  if (!index[ref]) throw new Error(`no copy of ${ref} here (only ${Object.keys(index).join(', ')})`);
+  return new URL(index[ref], WORLDS).href;
+}
+
+/** Step through a portal: same engine, another world. Reloads this view with the linked world. */
+export function travel(link) {
+  const q = new URLSearchParams(location.search);
+  q.set('world', link.world);
+  q.set('door', link.door);
+  location.search = q.toString();
+}
+
+export async function boot({ engine, look }) {
   const params = new URLSearchParams(location.search);
   const storage = browserStorage();
   // One handle per device, shared by every engine on it: the same player in 2D, 3D and the
@@ -19,18 +43,21 @@ export async function boot({ engine, look, worldUrl = './worlds/pond.world.json'
   }
   handle = handle.slice(0, 32);
 
-  // ?world=walrus:<blobId> loads the published record from a Walrus aggregator (read-only);
-  // default is the local copy, so the demo works offline.
-  const w = params.get('world');
+  // ?world=<game>/world:<id> (local copy), walrus:<blobId> or sui:<ContentRef id>; default: the pond.
+  const w = params.get('world') || 'suikoi/world:the-pond';
   const AGG = params.get('aggregator') || 'https://aggregator.walrus-testnet.walrus.space';
-  if (w && /^walrus:[A-Za-z0-9_-]{20,64}$/.test(w)) worldUrl = `${AGG}/v1/blobs/${w.slice(7)}`;
-  const res = parseWorld(await (await fetch(worldUrl)).text());
+  let res;
+  try {
+    res = parseWorld(await (await fetch(await worldUrlFor(w, AGG))).text());
+  } catch (e) {
+    res = { ok: false, errors: [{ path: w, message: e.message }] };
+  }
   if (!res.ok) {
     document.body.innerHTML = `<pre>World record failed validation:\n${esc(res.errors.map((e) => `${e.path}: ${e.message}`).join('\n'))}</pre>`;
     throw new Error('invalid world');
   }
   const knownRefs = (params.get('ref') ?? '').split(',').filter((r) => /^(sui|walrus):[A-Za-z0-9_x-]+$/.test(r));
-  if (w && w.startsWith('walrus:')) knownRefs.push(w);
+  if (/^(walrus|sui):/.test(w)) knownRefs.push(w);
   // Relay: ?relay=ws(s)://… or the server that served this page. On a static site (no server),
   // or with ?relay=local, an in-browser relay links the tabs and engines on this device.
   const staticSite = location.hostname.endsWith('github.io') || document.querySelector('meta[name=continuum-static]');
@@ -41,6 +68,13 @@ export async function boot({ engine, look, worldUrl = './worlds/pond.world.json'
     WS = makeLocalSocket(new URL('local-relay-worker.js', base).href);
   }
   const session = new PortalSession({ world: res.record, engine, handle, look, storage, knownRefs, ...(WS ? { WebSocket: WS } : {}) });
+  // Arriving through a portal: start at the linked door.
+  const arrival = res.record.body.doors.find((d) => d.id === params.get('door'));
+  if (arrival) {
+    session.place = arrival.place;
+    session.at = arrival.at ? { ...arrival.at } : { x: 0.5, y: 0.5 };
+    session.arrivedAt = arrival.id;
+  }
   window.addEventListener('storage', (e) => { if (e.key === 'continuum.portals.souvenirs') session.refreshSouvenirs(); });
   const relayUrl = relayParam && relayParam !== 'local' ? relayParam : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   if (relayParam === 'local' && !WS) session.emit('log', 'this browser has no SharedWorker: playing offline');
@@ -53,6 +87,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     <header><b>${esc(engineLabel)}</b> <span class="muted">in</span> <b>${esc(session.world.name)}</b>
       <div class="muted small">world <code>${esc(session.ref)}</code> · you are <code>${esc(session.handle)}</code> · <span data-status>connecting…</span></div></header>
     <section><h3 data-place-name></h3><p data-place-desc class="small"></p><div data-exits class="small"></div></section>
+    <section data-portals-box><h3>Portals</h3><div data-portals class="small"></div></section>
     <section><h3>Here</h3><ul data-players class="small"></ul></section>
     <section data-fish-box><h3>Fish</h3>
       <div class="row"><label class="small">seed <input data-seed size="18" spellcheck="false" placeholder="relay picks"></label><button data-fish>Fish</button></div>
@@ -77,8 +112,22 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-place-desc]').textContent = p.description;
     $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(session.placeById(e.to)?.name ?? e.to)}</button>`).join(' ');
     $('[data-fish-box]').hidden = !session.fishable();
+    const links = session.world.body.doors.filter((d) => d.place === p.id && d.link);
+    $('[data-portals-box]').hidden = !links.length;
+    $('[data-portals]').innerHTML = links.map((d) => `<button data-portal="${esc(d.id)}" title="${esc(d.description)}">✦ ${esc(d.link.description ?? d.link.world)}</button> <span class="muted">${esc(d.link.world)}</span>`).join('<br>');
     $('[data-seed]').value = '';
   };
+  $('[data-portals]').addEventListener('click', (ev) => {
+    const d = session.world.body.doors.find((x) => x.id === ev.target.closest('[data-portal]')?.dataset.portal);
+    if (d?.link) { log(`stepping through to ${esc(d.link.world)}…`); session.close(); travel(d.link); }
+  });
+  // Walking into a linked door steps through it (after you've stepped off the door you arrived on).
+  let armed = false; // armed once you've stood somewhere that isn't a portal
+  setInterval(() => {
+    const near = session.world.body.doors.find((d) => d.link && d.place === session.place && d.at && Math.hypot(d.at.x - session.at.x, d.at.y - session.at.y) < 0.05);
+    if (!near) { armed = true; return; }
+    if (armed) { armed = false; log(`stepping through to ${esc(near.link.world)}…`); session.close(); travel(near.link); }
+  }, 200);
   $('[data-exits]').addEventListener('click', (ev) => {
     const to = ev.target.closest('[data-exit]')?.dataset.exit;
     const exit = session.currentPlace.exits?.find((e) => e.to === to);

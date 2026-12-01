@@ -116,6 +116,21 @@ Where visitors from other worlds arrive and leave. A portal (a link) attaches to
 
 `{ "id": "dock-door", "place": "dock", "at": { "x": 0.5, "y": 0.9 }, "description": "…" }`. `id`, `place`, `description` required.
 
+### Links (portals)
+
+A door can lead somewhere: `link` names another world and a door there.
+
+```json
+{ "id": "savanna-gate", "place": "path", "at": { "x": 0.9, "y": 0.5 },
+  "description": "A gap in the maples where warm wind blows in from a golden savanna.",
+  "link": { "world": "custard-savanna/world:the-savanna", "door": "pond-gate", "description": "To the Custard savanna" } }
+```
+
+- `world`: a world reference (`game/world:id`, `walrus:<blobId>` or `sui:<ContentRef id>`); `door`: a door id in that world. Both required; `description` optional.
+- Stepping through: the engine loads the linked world record (validating it like any other), leaves the relay room of this world, joins the other world's room, and puts the player at the linked door's place and position. The engine stays the same; only the world changes.
+- Links are one-way claims. The other world may not link back, may not exist, or may not have that door; engines show such a link as broken, not as an error.
+- **Engines choose which links they show** (an allowlist, a featured set, the world's rating). A link is an invitation, never an instruction to go.
+
 ### Hints (presentation only)
 
 Optional, ignorable, never facts: `palette` (list of `#rrggbb`), `mood` (a few words), `style` (a few words), `refs` (references to images or models: `walrus:…`, `https://…`). An engine may use them or not. Two engines that ignore every hint still agree on every fact.

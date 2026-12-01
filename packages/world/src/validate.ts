@@ -19,6 +19,7 @@ export const LIMITS = {
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const EXIT_TO = /^([a-z0-9][a-z0-9-]{0,63}:)?[a-z0-9][a-z0-9-]{0,63}$/;
 const TAKEOUT_FROM = /^(table|thing):([a-z0-9][a-z0-9-]{0,63})$/;
+export const WORLD_REF = /^([a-z0-9][a-z0-9-]{0,63}\/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{20,64}|sui:0x[0-9a-fA-F]{1,64})$/;
 const DIRS = new Set(['n', 'e', 's', 'w', 'up', 'down', 'in', 'out']);
 const SIZES = new Set(['small', 'medium', 'large']);
 const RATINGS = new Set(['everyone', 'teen', 'mature']);
@@ -221,6 +222,14 @@ export function validateWorld(input: unknown): ValidationResult {
       if (pl && !placeIds.has(pl)) err(c, `${p}.place`, `no place "${pl}" (a door must be in the main record)`);
       pos(c, d.at, `${p}.at`);
       description(c, d, p);
+      if (d.link !== undefined) {
+        if (!isObj(d.link)) err(c, `${p}.link`, 'must be an object {world, door}');
+        else {
+          str(c, d.link, 'world', `${p}.link`, { required: true, re: WORLD_REF });
+          str(c, d.link, 'door', `${p}.link`, { required: true, re: SLUG });
+          if (d.link.description !== undefined) str(c, d.link, 'description', `${p}.link`, { max: LIMITS.description });
+        }
+      }
     });
   }
   if (b.start !== undefined && !placeIds.has(b.start)) err(c, '$.body.start', `no place "${b.start}"`);

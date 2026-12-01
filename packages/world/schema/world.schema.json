@@ -108,7 +108,16 @@
         "id": { "$ref": "#/$defs/id" },
         "place": { "$ref": "#/$defs/id" },
         "at": { "$ref": "#/$defs/at" },
-        "description": { "$ref": "#/$defs/description" }
+        "description": { "$ref": "#/$defs/description" },
+        "link": {
+          "type": "object",
+          "required": ["world", "door"],
+          "properties": {
+            "world": { "type": "string", "pattern": "^([a-z0-9][a-z0-9-]{0,63}/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{20,64}|sui:0x[0-9a-fA-F]{1,64})$" },
+            "door": { "$ref": "#/$defs/id" },
+            "description": { "$ref": "#/$defs/description" }
+          }
+        }
       }
     },
     "entry": {

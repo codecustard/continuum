@@ -166,6 +166,17 @@ function buildPlace() {
     tag.position.copy(toWorld(at, 2.0));
     exitsGroup.add(arch, tag);
   }
+  for (const d of session.world.body.doors.filter((x) => x.place === place.id && x.link && x.at)) {
+    // A portal: a standing ring of light with where it leads.
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.12, 10, 40), new THREE.MeshStandardMaterial({ color: '#b48cff', emissive: '#7b5ea7', emissiveIntensity: 1.2 }));
+    ring.position.copy(toWorld(d.at, 1.4));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({ color: '#cdb8ff', transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    disc.position.copy(ring.position);
+    ring.userData.bob = 0; ring.userData.baseY = ring.position.y; animated.push(ring);
+    const tag = textSprite(`✦ ${d.link.description ?? d.link.world}`, '#7b5ea7');
+    tag.position.copy(toWorld(d.at, 3.2));
+    exitsGroup.add(ring, disc, tag);
+  }
   world.add(exitsGroup);
   scene.add(world);
   camera.position.set(0, S * 0.75, S * 0.95);
