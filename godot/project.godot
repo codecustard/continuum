@@ -1,0 +1,20 @@
+; Test and example project for the Continuum Godot addon.
+config_version=5
+
+[application]
+
+config/name="Continuum addon"
+run/main_scene="res://example/example.tscn"
+config/features=PackedStringArray("4.6")
+
+[autoload]
+
+Continuum="*res://addons/continuum/continuum.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/continuum/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
