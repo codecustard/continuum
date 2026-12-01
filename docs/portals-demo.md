@@ -26,6 +26,8 @@ npm run portals   # builds and serves http://127.0.0.1:8787/
 
 Open <http://127.0.0.1:8787/>: both views side by side. Or open `/flat.html` and `/3d.html` in two windows (or two browsers, or two machines on your network with `?relay=ws://<host>:8787`).
 
+**Custard savanna** (`/savanna/`): the studio's real three.js scene, not a stand-in. It has its own pond and dock; the portal layer (`demo/portals/src/savanna.js`) decides where the pond world's dock, pond and path are in the savanna, puts the pond's koi, lanterns, lily pads, bench, sign and keeper there in toon style, and draws visitors from other engines as savanna custards. Walk onto the dock (or press F near the water) to fish; the 2D and 3D views see the savanna custard at the dock. The rest of the savanna reads as the pond world's path.
+
 Try:
 
 - Walk: click (or WASD). Walk off an edge (2D) or through an arch (3D), or use the exit buttons.

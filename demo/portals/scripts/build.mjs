@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 const here = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 mkdirSync(here('public/worlds'), { recursive: true });
 copyFileSync(here('../../packages/world/fixtures/pond.world.json'), here('public/worlds/pond.world.json'));
+// The savanna is written against three r158's classic build (window.THREE); vendored at build time.
+copyFileSync(here('../../node_modules/three-r158/build/three.min.js'), here('public/savanna/three.min.js'));
 await build({
-  entryPoints: { flat: here('src/flat.js'), '3d': here('src/three-view.js') },
+  entryPoints: { flat: here('src/flat.js'), '3d': here('src/three-view.js'), savanna: here('src/savanna.js') },
   outdir: here('public/build'),
   bundle: true,
   format: 'esm',
@@ -16,4 +18,4 @@ await build({
   sourcemap: false,
   logLevel: 'warning',
 });
-console.log('built public/build/{flat,3d}.js');
+console.log('built public/build/{flat,3d,savanna}.js');

@@ -13,7 +13,8 @@
   "dependencies": {
     "@continuum/relay": "*",
     "@continuum/world": "*",
-    "three": "^0.171.0"
+    "three": "^0.171.0",
+    "three-r158": "npm:three@^0.158.0"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"
