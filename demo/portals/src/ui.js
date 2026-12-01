@@ -8,10 +8,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export async function boot({ engine, look, worldUrl = './worlds/pond.world.json' }) {
   const params = new URLSearchParams(location.search);
   const storage = browserStorage();
-  const key = `continuum.portals.handle.${engine}`;
+  // One handle per device, shared by every engine on it: the same player in 2D, 3D and the
+  // savanna, so take-outs follow the player across engines. (?handle= overrides, for demos.)
+  const key = 'continuum.portals.handle';
   let handle = params.get('handle') || storage.get(key);
   if (!handle) {
-    handle = makeHandle(engine === 'portals-3d' ? 'c' : 'k');
+    handle = makeHandle('p');
     storage.set(key, handle);
   }
   handle = handle.slice(0, 32);
@@ -84,9 +86,38 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
 
   const renderShelf = (list = session.souvenirList()) => {
     $('[data-shelf]').innerHTML = list.length
-      ? list.map(({ record: r, check }) => `<li><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}${r.body.derive.witness ? ' <span class="ok" title="the relay picked and signed the seed">· fair seed</span>' : ' <span class="muted">· practice seed</span>'}</li>`).join('')
+      ? list.map(({ record: r, check }) => `<li data-rec="${esc(r.id)}"><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}${r.body.derive.witness ? ' <span class="ok" title="the relay picked and signed the seed">· fair seed</span>' : ' <span class="muted">· practice seed</span>'} ${onchainHtml(r)}</li>`).join('')
       : '<li class="muted">Nothing yet. Catch something and keep it.</li>';
   };
+
+  // ---- put a souvenir on Sui testnet (player's wallet signs) ----
+  const ONCHAIN = 'continuum.portals.onchain';
+  const onchain = () => { try { return JSON.parse(localStorage.getItem(ONCHAIN) ?? '{}'); } catch { return {}; } };
+  function onchainHtml(r) {
+    const o = onchain()[r.id];
+    if (o?.contentRef) return `<a class="small" href="https://suiscan.xyz/testnet/object/${esc(o.contentRef)}" target="_blank" rel="noopener">on Sui ↗</a>`;
+    return `<button class="small" data-publish="${esc(r.id)}" title="Save it on Sui testnet with your wallet, credited to the world">put on testnet</button>`;
+  }
+  $('[data-shelf]').addEventListener('click', async (ev) => {
+    const id = ev.target.closest('[data-publish]')?.dataset.publish;
+    if (!id) return;
+    const rec = session.souvenirs().find((r) => r.id === id);
+    const btn = ev.target;
+    btn.disabled = true;
+    try {
+      const { publishTakeout } = await import('./publish.js');
+      const res = await publishTakeout(rec, { worldContentRef: session.knownRefs.find((r) => r.startsWith('sui:'))?.slice(4), onStatus: (t) => (btn.textContent = t) });
+      const all = onchain();
+      all[id] = { contentRef: res.contentRef, digest: res.digest, blobId: res.blobId };
+      try { localStorage.setItem(ONCHAIN, JSON.stringify(all)); } catch { /* ignore */ }
+      log(`put <b>${esc(rec.name)}</b> on Sui testnet: <a href="https://suiscan.xyz/testnet/tx/${esc(res.digest)}" target="_blank" rel="noopener">transaction</a>, a remix of the world (verified parent)`);
+      renderShelf();
+    } catch (e) {
+      btn.textContent = 'put on testnet';
+      btn.disabled = false;
+      log(`couldn't publish: ${esc(e.message ?? e)}`);
+    }
+  });
 
   let pending = null;
   $('[data-fish]').addEventListener('click', async () => {

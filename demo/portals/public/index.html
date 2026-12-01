@@ -21,7 +21,8 @@
   for (const f of document.querySelectorAll('iframe')) {
     const p = new URLSearchParams();
     for (const k of ['world', 'ref', 'relay', 'aggregator']) if (q.get(k)) p.set(k, q.get(k));
-    const h = q.get(f.dataset.src.startsWith('flat') ? 'h2d' : 'h3d');
+    // Two different players side by side by default (a standalone view uses the device's handle).
+    const h = q.get(f.dataset.src.startsWith('flat') ? 'h2d' : 'h3d') ?? (f.dataset.src.startsWith('flat') ? 'ink-custard' : 'cube-custard');
     if (h) p.set('handle', h);
     f.src = f.dataset.src + (p.toString() ? '?' + p : '');
   }

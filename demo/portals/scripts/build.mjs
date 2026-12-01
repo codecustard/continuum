@@ -1,9 +1,10 @@
 // Bundles both views and copies the pond world record into public/.
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
+rmSync(here('public/build'), { recursive: true, force: true });
 mkdirSync(here('public/worlds'), { recursive: true });
 copyFileSync(here('../../packages/world/fixtures/pond.world.json'), here('public/worlds/pond.world.json'));
 // The savanna is written against three r158's classic build (window.THREE); vendored at build time.
@@ -13,6 +14,7 @@ await build({
   outdir: here('public/build'),
   bundle: true,
   format: 'esm',
+  splitting: true, // the wallet/Sui code loads only when someone publishes
   target: 'es2022',
   minify: true,
   sourcemap: false,
