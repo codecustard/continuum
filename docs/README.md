@@ -11,7 +11,7 @@ Read in this order:
 | [world.md](world.md) | Draft: worlds as data (`kind: world`): places, things, doors, outcome tables, take-outs, relay messages |
 | [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns and verbs) world records use |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
-| [agents.md](agents.md) | Guide for coding agents adding portals to a game; MCP toolkit sketch |
+| [agents.md](agents.md) | Guide for coding agents adding portals to a game; MCP server (`packages/mcp`); portal eval (`evals/portals`); roll ports in Python, Go, Rust (`ports/`) |
 | [remix-plug-in.md](remix-plug-in.md) | Design note: a Remix portal world loading a Continuum world |
 | [demo.md](demo.md) | Testnet demo: one item, two games, verified lineage. IDs, steps, clip script |
 | [faq.md](faq.md) | Questions people actually asked |

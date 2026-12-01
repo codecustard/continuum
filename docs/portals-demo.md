@@ -69,7 +69,7 @@ Load the published pond instead of the local file (the views fetch it from a Wal
 http://127.0.0.1:8787/?world=walrus:cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658&ref=sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80
 ```
 
-Clip: [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (60 s, 1280×720, no audio), recorded with `demo/portals/scripts/record-clip.py` against the published pond. IDs also in `deployments/testnet.json`.
+Clips (60 s, 1280×720, no audio, both against the published pond): [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (2D + 3D, `scripts/record-clip.py`) and [`demo/portals/portals-three-engines.mp4`](../demo/portals/portals-three-engines.mp4) (Custard savanna + 2D + 3D, `/trio.html`, relay-picked seed, `scripts/record-trio.py`). IDs also in `deployments/testnet.json`.
 
 ## Mocked vs. real
 
