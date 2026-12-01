@@ -40,9 +40,10 @@ canvas{display:block}
 function start(){
 if(!window.THREE){document.getElementById('err').style.display='flex';return}
 var T=THREE;
+var LITE=/[?&]lite\b/.test(location.search); /* lighter scene for slow machines and recording */
 var renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){document.getElementById('err').style.display='flex';return}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(LITE?1:Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -155,7 +156,7 @@ var clouds=new T.Group();scene.add(clouds);
 scene.add(new T.HemisphereLight(0xfff0dc,0xd9a53e,2.0));
 var sun=new T.DirectionalLight(0xfff0cf,2.6);
 sun.position.set(-34,52,28);sun.target.position.set(4,0,-8);scene.add(sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true;sun.shadow.mapSize.set(LITE?1024:2048,LITE?1024:2048);
 var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=160;
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.4;scene.add(sun);
 
@@ -182,7 +183,7 @@ var grassU={uTime:{value:0},uPl:{value:new T.Vector3()}};
    'vec2 dd=ip.xz-uPl.xz;float push=smoothstep(1.9,.2,length(dd))*hh;',
    'transformed.xz+=normalize(dd+vec2(.0001))*push*.8;transformed.y-=push*.35;',
    '#endif'].join('\n'))};
- var N=34000,mesh=new T.InstancedMesh(g,mat,N),d=new T.Object3D(),k=0;
+ var N=LITE?9000:34000,mesh=new T.InstancedMesh(g,mat,N),d=new T.Object3D(),k=0;
  var c1=C('#ecc257'),c2=C('#dd9a3e'),c3=C('#f6dc8a'),c4=C('#d9b455');
  for(var i=0;i<N*3&&k<N;i++){
   var r=Math.sqrt(rnd())*78,a2=rnd()*Math.PI*2,x=Math.cos(a2)*r,z=Math.sin(a2)*r-2,h=H(x,z);
@@ -195,7 +196,7 @@ var grassU={uTime:{value:0},uPl:{value:new T.Vector3()}};
 
  /* chunky tufts */
  var tg=new T.ConeGeometry(.42,1.1,5,1);tg.translate(0,.55,0);
- var tm=new T.MeshLambertMaterial({flatShading:true}),M=700,tufts=new T.InstancedMesh(tg,tm,M),j=0;
+ var tm=new T.MeshLambertMaterial({flatShading:true}),M=LITE?300:700,tufts=new T.InstancedMesh(tg,tm,M),j=0;
  for(var q=0;q<M*4&&j<M;q++){
   var r2=Math.sqrt(rnd())*70,a3=rnd()*Math.PI*2,x2=Math.cos(a3)*r2,z2=Math.sin(a3)*r2-2,h2=H(x2,z2);
   if(h2<WATER+.3||inDock(x2,z2))continue;
@@ -414,7 +415,7 @@ function frame(now){
  grassU.uTime.value=time;grassU.uPl.value.copy(player.position);waterU.uT.value=time;
  if(window.__onFrame)window.__onFrame(dt,time,moving);
  renderer.render(scene,camera);
- window.__ready=true;
+ window.__ready=true;window.__frames=(window.__frames||0)+1;
  requestAnimationFrame(frame);
 }
 window.__dbg={player:player,set:function(x,z,y,p,d){player.position.x=x;player.position.z=z;if(y!=null)yaw=y;if(p!=null)pitch=p;if(d!=null)dist=d;camInit=false}};

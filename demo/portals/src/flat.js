@@ -1,23 +1,25 @@
-// View (a): flat 2D, Suikoi-style. Draws the world record its own way on a canvas:
-// washi-paper colors, top-down, things as ink shapes. Knows Suikoi's own words natively.
+// Engine: "Cozy Island", a top-down social game (think a cozy hangout game). Draws the world
+// record its own way: pastel colors, soft round shapes, everyone a little bean with a hat, chat
+// bubbles over heads, wave with E. It ignores the world's palette hints and uses its own look.
+// It happens to know Suikoi's words (koi, lanterns) natively.
 
 import { boot, mountPanel } from './ui.js';
 
-const ENGINE = 'portals-2d';
-const LOOK = { shape: 'custard', colors: ['#f2b544', '#8a4b1f'], description: 'A custard pudding drawn in ink, with little koi fins.' };
+const ENGINE = 'cozy-island';
+const LOOK = { shape: 'bean', colors: ['#7bd3ea', '#ff8fab'], description: 'A round little bean with a pink hat.' };
 
 const session = await boot({ engine: ENGINE, look: LOOK });
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const W = canvas.width;
 const H = canvas.height;
-const pal = session.world.body.hints?.palette ?? ['#1f4e5f', '#e9e4d4', '#d9542b', '#f2b544', '#2d6a4f'];
-const [INK_WATER, PAPER, RED, AMBER, LEAF] = pal;
+// Cozy Island's own palette (world hints are optional; this game keeps its look).
+const [INK_WATER, PAPER, RED, AMBER, LEAF] = ['#8fd3fe', '#cdeebd', '#ff8fab', '#ffd166', '#74c69d'];
 
 let fishingUntil = 0;
 const panel = mountPanel(session, document.querySelector('#panel'), {
-  engineLabel: '2D view (Suikoi-style)',
-  describePlayer: (p) => (p.engine === ENGINE ? 'an ink custard' : `drawn here as an ink custard (in their game: ${p.look?.shape ?? 'unknown'})`),
+  engineLabel: 'Cozy Island (top-down)',
+  describePlayer: (p) => (p.engine === ENGINE ? 'a bean' : `a bean here (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`),
   onFishStart: () => new Promise((r) => { fishingUntil = performance.now() + 700; setTimeout(r, 700); }),
 });
 
@@ -62,7 +64,7 @@ const scatter = (t, i) => {
   return { x: (t.at?.x ?? 0.5) + Math.cos(a) * r * 1.3, y: (t.at?.y ?? 0.5) + Math.sin(a) * r };
 };
 
-function ink(fn) { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#2b2b2b'; fn(); ctx.restore(); }
+function ink(fn) { ctx.save(); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(70,60,90,.28)'; fn(); ctx.restore(); }
 
 const DRAW = {
   water(t) {
@@ -147,42 +149,71 @@ function drawThing(t, time) {
 
 function label(text, x, y, color = '#2b2b2b') {
   ctx.save();
-  ctx.font = '12px ui-serif, Georgia, serif';
+  ctx.font = '600 12px ui-rounded, system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(233,228,212,.85)';
-  const w = ctx.measureText(text).width + 8;
-  ctx.fillRect(x - w / 2, y - 11, w, 15);
+  ctx.fillStyle = 'rgba(255,255,255,.82)';
+  const w = ctx.measureText(text).width + 12;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 12, w, 17, 8); ctx.fill();
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
   ctx.restore();
 }
 
-function custard(at, colors, name, sub, time, self) {
+// Everyone on Cozy Island is a bean with a hat, whatever they look like in their own game.
+const waving = new Map(); // id -> until
+const bubbles = new Map(); // id -> { text, until }
+function custard(at, colors, name, sub, time, self, id) {
   const [x, y] = px(at);
-  const bob = Math.sin(time / 300 + x) * 1.5;
+  const hop = Math.abs(Math.sin(time / 260 + x)) * 2;
+  const wave = (waving.get(id) ?? 0) > time;
   ink(() => {
-    ctx.translate(x, y + bob);
-    ctx.fillStyle = colors?.[0] ?? AMBER;
-    ctx.beginPath(); ctx.moveTo(-14, 10); ctx.lineTo(-10, -10); ctx.quadraticCurveTo(0, -16, 10, -10); ctx.lineTo(14, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = colors?.[1] ?? '#8a4b1f';
-    ctx.beginPath(); ctx.moveTo(-10, -10); ctx.quadraticCurveTo(0, -16, 10, -10); ctx.quadraticCurveTo(0, -4, -10, -10); ctx.fill();
-    ctx.fillStyle = RED; // koi fins: the 2D game's touch on every visitor
-    ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(-22, 0); ctx.lineTo(-14, -2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(14, 4); ctx.lineTo(22, 0); ctx.lineTo(14, -2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#2b2b2b'; ctx.fillRect(-5, -3, 2, 3); ctx.fillRect(3, -3, 2, 3);
-    if (self) { ctx.strokeStyle = RED; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.ellipse(0, 12, 20, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.translate(x, y - hop);
+    ctx.fillStyle = 'rgba(70,60,90,.15)'; ctx.beginPath(); ctx.ellipse(0, 15 + hop, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = colors?.[0] ?? '#7bd3ea';
+    ctx.beginPath(); ctx.ellipse(0, 0, 14, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = colors?.[1] ?? RED; // hat
+    ctx.beginPath(); ctx.ellipse(0, -12, 12, 6, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -19, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3d3552'; ctx.beginPath(); ctx.arc(-5, -2, 2, 0, Math.PI * 2); ctx.arc(5, -2, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,143,171,.55)'; ctx.beginPath(); ctx.arc(-9, 3, 3, 0, Math.PI * 2); ctx.arc(9, 3, 3, 0, Math.PI * 2); ctx.fill();
+    if (wave) { ctx.fillStyle = colors?.[0] ?? '#7bd3ea'; ctx.beginPath(); ctx.arc(15 + Math.sin(time / 90) * 3, -10, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    if (self) { ctx.strokeStyle = RED; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 16 + hop, 20, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
   });
-  label(name, x, y + 30, self ? RED : '#2b2b2b');
-  if (sub) label(sub, x, y + 45, '#666');
+  label(name, x, y + 32, self ? '#d6336c' : '#3d3552');
+  if (sub) label(sub, x, y + 47, '#7a7090');
+  const b = bubbles.get(id);
+  if (b && b.until > time) bubble(b.text, x, y - 34);
 }
+
+function bubble(text, x, y) {
+  ctx.save();
+  ctx.font = '600 13px ui-rounded, system-ui, sans-serif';
+  const w = Math.min(220, ctx.measureText(text).width + 18);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(70,60,90,.3)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 24, 12); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 5, y - 3); ctx.lineTo(x, y + 4); ctx.lineTo(x + 5, y - 3); ctx.fill();
+  ctx.fillStyle = '#3d3552'; ctx.textAlign = 'center'; ctx.fillText(text, x, y - 9, 210);
+  ctx.restore();
+}
+session.on('said', (s) => bubbles.set(s.self ? 'me' : s.id, { text: s.text, until: performance.now() + 5000 }));
+session.on('acted', (a) => {
+  if (a.verb !== 'wave') return;
+  const id = a.self ? 'me' : a.id;
+  waving.set(id, performance.now() + 2000);
+  bubbles.set(id, { text: '👋', until: performance.now() + 2000 });
+});
+addEventListener('keydown', (e) => { if (e.target.tagName !== 'INPUT' && e.key.toLowerCase() === 'e') session.send({ t: 'act', verb: 'wave', target: null }); });
 
 const shown = new Map(); // smoothed positions of others (presentation only)
 function draw(time) {
   const place = session.currentPlace;
   ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-  // paper fibers
-  ctx.strokeStyle = 'rgba(120,100,70,.06)';
-  for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.moveTo((i * 97) % W, (i * 53) % H); ctx.lineTo((i * 97) % W + 40, (i * 53) % H + 7); ctx.stroke(); }
+  // grass tufts and little flowers
+  for (let i = 0; i < 70; i++) {
+    const gx = (i * 97) % W, gy = (i * 53 + (i % 7) * 31) % H;
+    ctx.fillStyle = i % 9 === 0 ? '#fff' : i % 11 === 0 ? '#ffd6e0' : 'rgba(64,145,108,.35)';
+    ctx.beginPath(); ctx.arc(gx, gy, i % 9 === 0 || i % 11 === 0 ? 2.5 : 1.8, 0, Math.PI * 2); ctx.fill();
+  }
   const order = ['path', 'water', 'structure', 'ground'];
   const things = [...(place.things ?? [])].sort((a, b) => (order.indexOf(b.is) - order.indexOf(a.is)));
   for (const t of things) drawThing(t, time);
@@ -210,7 +241,7 @@ function draw(time) {
     const s = shown.get(p.id) ?? { ...p.at };
     s.x += (p.at.x - s.x) * 0.2; s.y += (p.at.y - s.y) * 0.2;
     shown.set(p.id, s);
-    custard(s, p.look?.colors, p.handle, `from ${p.engine}`, time, false);
+    custard(s, p.look?.colors, p.handle, `from ${p.engine}`, time, false, p.id);
   }
   // me + fishing line
   if (performance.now() < fishingUntil) {
@@ -221,7 +252,7 @@ function draw(time) {
       ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(x2, y2 + Math.sin(time / 80) * 2, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
   }
-  custard(session.at, LOOK.colors, session.handle, 'you', time, true);
+  custard(session.at, LOOK.colors, session.handle, 'you', time, true, 'me');
 }
 
 let last = performance.now();
@@ -230,6 +261,7 @@ function frame(time) {
   last = time;
   step(dt);
   draw(time);
+  window.__frames = (window.__frames ?? 0) + 1;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

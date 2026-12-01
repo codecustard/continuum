@@ -1,0 +1,289 @@
+// Engine: "Pixel Hop", a side-scrolling platformer. A completely different kind of game from
+// the cozy top-down plaza and the 3D savanna, reading the same world records.
+//
+// Its reading of a world: every place is a level you run through left to right. Normalized x is
+// where you are along the level; it has no depth, so y stays whatever it was (a fact it keeps but
+// doesn't draw, except to nudge other players up or down a little). West/east exits are the level's
+// edges; north/south exits and portals are doors you enter with Up. Fishing is a timing minigame:
+// the game decides whether you hook something, the world's table decides what it is.
+
+import { boot, mountPanel, travel } from './ui.js';
+import { describeOutcome } from '@continuum/world';
+
+const ENGINE = 'pixel-hop';
+const LOOK = { shape: 'knight', colors: ['#ff5d73', '#2b2d42'], description: 'A tiny pixel knight with a red cape and a big helmet.' };
+
+const session = await boot({ engine: ENGINE, look: LOOK });
+const panel = mountPanel(session, document.querySelector('#panel'), {
+  engineLabel: 'Pixel Hop (side-scroller)',
+  describePlayer: (p) => `a pixel sprite here (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`,
+  fishInGame: 'Fish in the game: stand by the water, press F, then F again in the green.',
+});
+
+// ---- screen ----------------------------------------------------------------------------------
+const LW = 320, LH = 180; // low-res world, scaled up with no smoothing
+const lo = document.createElement('canvas');
+lo.width = LW; lo.height = LH;
+const g = lo.getContext('2d');
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const SCALE = canvas.width / LW;
+const FLOOR = 142;
+const STAGE = { small: 320, medium: 520, large: 800 };
+const sw = () => STAGE[session.currentPlace.size] ?? 520;
+
+const C = { sky1: '#6ec3ff', sky2: '#c4ecff', hill: '#55b36b', hill2: '#3f9a57', dirt: '#a8683a', dirt2: '#8a5129', grass: '#7ed957', water: '#3a86ff', water2: '#8ecbff', wood: '#b9794a', wood2: '#7d4b2a', ink: '#1d1d2b', white: '#fff8e7' };
+
+const px = (x) => Math.round(x);
+function rect(x, y, w, h, c) { g.fillStyle = c; g.fillRect(px(x), px(y), w, h); }
+
+// ---- the level, built from the current place ---------------------------------------------------
+let level = null;
+function buildLevel() {
+  const place = session.currentPlace;
+  const W = sw();
+  const items = [];
+  const doors = [];
+  const pools = [];
+  for (const t of place.things ?? []) {
+    const n = t.count ?? 1;
+    for (let i = 0; i < n; i++) {
+      const jitter = n > 1 ? ((i * 37) % 11 - 5) / 60 + (i - (n - 1) / 2) * 0.07 : 0;
+      const x = Math.min(0.97, Math.max(0.03, (t.at?.x ?? 0.5) + jitter)) * W;
+      const kind = t.is.includes('/') ? t.like ?? 'item' : t.is;
+      if (kind === 'water') pools.push({ x, w: /\b(spring|small|puddle)\b/i.test(t.description) ? 36 : place.size === 'small' ? 120 : 200, t });
+      else items.push({ x, kind, t, i });
+    }
+  }
+  for (const e of place.exits ?? []) {
+    if (e.dir === 'e' || e.dir === 'w') continue; // the level's edges
+    const x = { n: 0.22, up: 0.22, in: 0.22, s: 0.78, down: 0.78, out: 0.78 }[e.dir] ?? 0.5;
+    doors.push({ x: x * W, exit: e, label: session.placeById(e.to.split(':').pop())?.name ?? (e.to.includes(':') ? 'the woods' : e.to) });
+  }
+  for (const d of session.world.body.doors.filter((d) => d.place === place.id && d.link)) {
+    doors.push({ x: (d.at?.x ?? 0.5) * W, portal: d, label: d.link.description ?? d.link.world });
+  }
+  level = { W, items, doors, pools, place };
+}
+
+// ---- player ---------------------------------------------------------------------------------------
+const me = { x: 0, y: FLOOR, vy: 0, face: 1, run: 0, onGround: true };
+function placeMe() { me.x = session.at.x * sw(); me.y = FLOOR; me.vy = 0; }
+buildLevel();
+placeMe();
+session.on('place', () => { buildLevel(); placeMe(); });
+
+const keys = new Set();
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+  if (!keys.has(k)) pressed(k);
+  keys.add(k);
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+
+// ---- fishing minigame ---------------------------------------------------------------------------------
+let minigame = null; // { t0, zone: [a, b] }
+let popup = null; // { text, until }
+function nearWater() {
+  const p = level.pools.find((p) => Math.abs(me.x - p.x) < p.w / 2 + 14);
+  return p && session.fishable() ? p : null;
+}
+async function pressed(k) {
+  if (k === 'f') {
+    if (!minigame && nearWater()) {
+      const a = 0.25 + Math.random() * 0.45;
+      minigame = { t0: performance.now(), zone: [a, a + 0.18] };
+    } else if (minigame) {
+      const v = markerAt(performance.now());
+      const hit = v >= minigame.zone[0] && v <= minigame.zone[1];
+      minigame = null;
+      if (!hit) { popup = { text: 'It got away!', until: performance.now() + 1800 }; return; }
+      popup = { text: 'Hooked!', until: performance.now() + 4000 };
+      try {
+        const o = await session.fish(''); // the relay picks the seed; the pond's table decides
+        popup = { text: o.nothing ? 'Nothing...' : `${describeOutcome(o)}!`, until: performance.now() + 3500, catch: !o.nothing };
+        panel.showCatch(o);
+      } catch (e) { popup = { text: e.message, until: performance.now() + 2500 }; }
+    }
+  } else if (k === 'k') panel.keepPending();
+  else if (k === 'arrowup' || k === 'w') {
+    const d = level.doors.find((d) => Math.abs(d.x - me.x) < 14);
+    if (d?.portal) { session.close(); travel(d.portal.link); }
+    else if (d?.exit) session.go(d.exit);
+  } else if ((k === ' ' || k === 'z') && me.onGround) { me.vy = -230; me.onGround = false; }
+}
+const markerAt = (t) => (Math.sin((t - (minigame?.t0 ?? 0)) / 260) + 1) / 2;
+
+// ---- loop ---------------------------------------------------------------------------------------------
+let lastSent = 0;
+function step(dt) {
+  const left = keys.has('arrowleft') || keys.has('a');
+  const right = keys.has('arrowright') || keys.has('d');
+  const vx = (right ? 1 : 0) - (left ? 1 : 0);
+  if (vx && !minigame) { me.x += vx * 95 * dt; me.face = vx; me.run += dt * 10; } else me.run = 0;
+  me.vy += 700 * dt;
+  me.y += me.vy * dt;
+  if (me.y >= FLOOR) { me.y = FLOOR; me.vy = 0; me.onGround = true; }
+  // Level edges are the west/east exits.
+  if (me.x < 0 || me.x > level.W) {
+    const dir = me.x < 0 ? 'w' : 'e';
+    const exit = level.place.exits?.find((e) => e.dir === dir);
+    me.x = Math.min(level.W, Math.max(0, me.x));
+    if (exit) { session.go(exit); return; }
+  }
+  const x = +(me.x / level.W).toFixed(3);
+  if (x !== session.at.x && performance.now() - lastSent > 100) { session.at = { x, y: session.at.y }; session.sendMove(); lastSent = performance.now(); }
+}
+
+// Remote players are drawn where the facts say, smoothed for display.
+const shown = new Map();
+const bubbles = new Map(); // id -> { text, until }
+session.on('said', (s) => bubbles.set(s.self ? 'me' : s.id, { text: s.text, until: performance.now() + 4500 }));
+
+function drawBackground(camX, t) {
+  const grd = g.createLinearGradient(0, 0, 0, LH);
+  grd.addColorStop(0, C.sky1); grd.addColorStop(1, C.sky2);
+  g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
+  // clouds (parallax 0.2)
+  for (let i = 0; i < 6; i++) {
+    const cx = ((i * 97 - camX * 0.2 + t * 0.004) % (LW + 80) + LW + 80) % (LW + 80) - 40;
+    rect(cx, 18 + (i % 3) * 14, 30, 6, C.white); rect(cx + 6, 13 + (i % 3) * 14, 18, 6, C.white);
+  }
+  // hills (parallax 0.5)
+  for (let i = -1; i < 8; i++) {
+    const hx = i * 70 - (camX * 0.5) % 70;
+    g.fillStyle = i % 2 ? C.hill : C.hill2;
+    g.beginPath(); g.moveTo(hx - 10, FLOOR); g.lineTo(hx + 35, FLOOR - 40 - (i % 3) * 8); g.lineTo(hx + 80, FLOOR); g.fill();
+  }
+}
+
+function drawThing(it, camX, t) {
+  const x = it.x - camX;
+  if (x < -40 || x > LW + 40) return;
+  const y = FLOOR;
+  switch (it.kind) {
+    case 'plant':
+      if (/lily/i.test(it.t.name ?? it.t.description)) { rect(x - 4, y + 4, 9, 2, '#4caf50'); return; }
+      rect(x - 2, y - 22, 4, 22, C.wood2);
+      g.fillStyle = /maple|red|orange/i.test(`${it.t.name} ${it.t.description}`) ? '#e85d2a' : /acacia|golden/i.test(`${it.t.name} ${it.t.description}`) ? '#f0b429' : '#2f9e44';
+      g.beginPath(); g.arc(px(x), y - 28, 11, 0, Math.PI * 2); g.fill();
+      return;
+    case 'rock': rect(x - 7, y - 8, 14, 8, '#8d99ae'); rect(x - 5, y - 10, 9, 2, '#adb5bd'); return;
+    case 'seat': rect(x - 8, y - 6, 16, 2, C.wood); rect(x - 7, y - 4, 2, 4, C.wood2); rect(x + 5, y - 4, 2, 4, C.wood2); return;
+    case 'sign': rect(x - 1, y - 14, 2, 14, C.wood2); rect(x - 7, y - 18, 14, 8, '#f1e3c4'); rect(x - 5, y - 15, 10, 1, C.ink); return;
+    case 'npc': sprite(x, y, ['#adb5bd', '#f0c040'], 0, 1); return;
+    case 'structure': rect(x - 30, y - 6, 60, 4, C.wood); for (let k = -28; k < 30; k += 12) rect(x + k, y - 2, 2, 8, C.wood2); return;
+    case 'creature': {
+      const p = level.pools.find((p) => Math.abs(p.x - it.x) < p.w);
+      if (p) { // a fish leaping out of the water every few seconds
+        const ph = ((t / 1000 + it.i * 0.7) % 3) / 3;
+        if (ph < 0.35) { const k = ph / 0.35; rect(p.x - camX - 20 + it.i * 9 + k * 16, y + 4 - Math.sin(k * Math.PI) * 18, 5, 3, ['#ff8c42', '#fff', '#ffd43b'][it.i % 3]); }
+        return;
+      }
+      rect(x - 6, y - 6, 12, 6, '#c96f3b'); rect(x + 5, y - 9, 4, 4, '#c96f3b'); return;
+    }
+    case 'light': {
+      const bob = Math.sin(t / 400 + it.i) * 2;
+      g.fillStyle = 'rgba(255,190,90,0.35)'; g.beginPath(); g.arc(px(x), px(y - 10 + bob), 8, 0, Math.PI * 2); g.fill();
+      rect(x - 3, y - 13 + bob, 6, 6, '#ffb347'); return;
+    }
+    case 'container': rect(x - 6, y - 8, 12, 8, C.wood); rect(x - 6, y - 5, 12, 1, C.wood2); return;
+    case 'ground': case 'path': return;
+    default: rect(x - 3, y - 6, 6, 6, '#ced4da');
+  }
+}
+
+// A tiny pixel character: helmet, body, cape. colors[0] cape/body, colors[1] helmet.
+function sprite(x, y, colors, run, face) {
+  const leg = Math.floor(run) % 2;
+  const a = colors?.[0] ?? '#ff5d73', b = colors?.[1] ?? '#2b2d42';
+  rect(x - 4, y - 16, 8, 7, b); // helmet
+  rect(x + (face > 0 ? 0 : -3), y - 13, 3, 2, C.white); // visor
+  rect(x - 4, y - 9, 8, 6, a); // body
+  rect(x - (face > 0 ? 6 : -4), y - 9, 2, 6, a); // cape
+  rect(x - 3, y - 3, 2, 3 - leg, C.ink); rect(x + 1, y - 3, 2, 2 + leg, C.ink); // legs
+}
+
+function hiLabel(text, x, y, color = '#1d1d2b', bg = 'rgba(255,248,231,.9)') {
+  ctx.font = 'bold 13px ui-monospace, Menlo, monospace';
+  const w = ctx.measureText(text).width + 8;
+  ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - 13, w, 17);
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.fillText(text, x, y);
+}
+
+function draw(t) {
+  const camX = Math.min(Math.max(0, me.x - LW / 2), Math.max(0, level.W - LW));
+  drawBackground(camX, t);
+  // floor
+  rect(0, FLOOR, LW, LH - FLOOR, C.dirt);
+  for (let x = -(camX % 8); x < LW; x += 8) rect(x, FLOOR + 6 + ((x + camX) % 16 ? 0 : 3), 3, 2, C.dirt2);
+  rect(0, FLOOR, LW, 3, C.grass);
+  for (const p of level.pools) {
+    const x = p.x - camX - p.w / 2;
+    rect(x, FLOOR, p.w, 16, C.water);
+    for (let k = 0; k < p.w; k += 10) rect(x + k + ((t / 120) % 10), FLOOR + 2, 4, 1, C.water2);
+  }
+  for (const it of level.items) if (it.kind !== 'creature') drawThing(it, camX, t);
+  for (const it of level.items) if (it.kind === 'creature') drawThing(it, camX, t);
+  for (const d of level.doors) {
+    const x = d.x - camX;
+    if (d.portal) {
+      for (let k = 0; k < 3; k++) { g.strokeStyle = ['#b388ff', '#7c4dff', '#e1bee7'][k]; g.beginPath(); g.arc(px(x), FLOOR - 14, 10 - k * 3, t / 300 + k, t / 300 + k + 4.5); g.stroke(); }
+    } else { rect(x - 7, FLOOR - 20, 14, 20, '#2f9e44'); rect(x - 9, FLOOR - 22, 18, 4, '#40c057'); }
+  }
+  // others
+  for (const p of session.players.values()) {
+    if (p.place !== session.place || !p.at) continue;
+    const s = shown.get(p.id) ?? { x: p.at.x * level.W, run: 0, face: 1 };
+    const tx = p.at.x * level.W;
+    const dx = tx - s.x;
+    s.x += dx * 0.2; s.run = Math.abs(dx) > 0.5 ? s.run + 0.4 : 0; if (Math.abs(dx) > 0.5) s.face = Math.sign(dx);
+    shown.set(p.id, s);
+    sprite(s.x - camX, FLOOR - Math.round((0.5 - (p.at.y ?? 0.5)) * 8), p.look?.colors, s.run, s.face);
+  }
+  sprite(me.x - camX, me.y, LOOK.colors, me.run, me.face);
+  // minigame bar
+  if (minigame) {
+    const bx = me.x - camX - 30, by = me.y - 34;
+    rect(bx - 1, by - 1, 62, 8, C.ink); rect(bx, by, 60, 6, '#e9ecef');
+    rect(bx + minigame.zone[0] * 60, by, (minigame.zone[1] - minigame.zone[0]) * 60, 6, '#51cf66');
+    rect(bx + markerAt(t) * 60 - 1, by - 2, 2, 10, '#e03131');
+  }
+
+  // scale up, then crisp hi-res text on top
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(lo, 0, 0, canvas.width, canvas.height);
+  const S = SCALE;
+  hiLabel(level.place.name, canvas.width / 2, 24, '#fff', 'rgba(29,29,43,.75)');
+  for (const d of level.doors) hiLabel(d.portal ? `✦ ${d.label}  [↑]` : `${d.label}  [↑]`, (d.x - camX) * S, (FLOOR - 26) * S, d.portal ? '#5f3dc4' : '#1d1d2b');
+  const edge = (dir) => level.place.exits?.find((e) => e.dir === dir);
+  if (edge('w') && camX < 4) hiLabel(`← ${session.placeById(edge('w').to.split(':').pop())?.name ?? 'the woods'}`, 70, (FLOOR - 50) * S);
+  if (edge('e') && camX > level.W - LW - 4) hiLabel(`${session.placeById(edge('e').to.split(':').pop())?.name ?? '…'} →`, canvas.width - 70, (FLOOR - 50) * S);
+  for (const p of session.players.values()) {
+    if (p.place !== session.place || !p.at) continue;
+    const s = shown.get(p.id); if (!s) continue;
+    hiLabel(`${p.handle} · ${p.engine}`, (s.x - camX) * S, (FLOOR - 20) * S, '#495057');
+    const b = bubbles.get(p.id); if (b && b.until > t) hiLabel(b.text, (s.x - camX) * S, (FLOOR - 32) * S, '#1d1d2b', '#fff');
+  }
+  hiLabel(`${session.handle} (you)`, (me.x - camX) * S, (me.y - 20) * S, '#c92a2a');
+  const mb = bubbles.get('me'); if (mb && mb.until > t) hiLabel(mb.text, (me.x - camX) * S, (me.y - 32) * S, '#1d1d2b', '#fff');
+  if (popup && popup.until > t) hiLabel(popup.text, (me.x - camX) * S, (me.y - 46) * S, popup.catch ? '#2b8a3e' : '#1d1d2b', '#fff3bf');
+  if (minigame) hiLabel('F when the red line is in the green!', canvas.width / 2, canvas.height - 16);
+  else if (nearWater()) hiLabel('F to fish · K to keep a catch', canvas.width / 2, canvas.height - 16);
+}
+
+let last = performance.now();
+let frames = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000);
+  last = t;
+  step(dt);
+  draw(t);
+  frames++;
+  window.__frames = frames;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.portal = { session, panel, me, fps: () => frames, game: () => ({ minigame: !!minigame, inZone: !!minigame && markerAt(performance.now()) >= minigame.zone[0] + 0.02 && markerAt(performance.now()) <= minigame.zone[1] - 0.02, popup: popup?.text ?? null }) };

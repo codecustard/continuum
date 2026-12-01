@@ -83,7 +83,7 @@ export async function boot({ engine, look }) {
   return session;
 }
 
-export function mountPanel(session, el, { engineLabel, describePlayer, onFishStart }) {
+export function mountPanel(session, el, { engineLabel, describePlayer, onFishStart, fishInGame = null, miniLog = true }) {
   el.innerHTML = `
     <header><b>${esc(engineLabel)}</b> <span class="muted">in</span> <b>${esc(session.world.name)}</b>
       <div class="muted small">world <code>${esc(session.ref)}</code> · you are <code>${esc(session.handle)}</code> · <span data-status>connecting…</span></div></header>
@@ -96,11 +96,32 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
       <div data-result class="result"></div>
       <button data-keep hidden>Keep it (take home)</button>
     </section>
+    <section data-catch hidden><h3>Catch</h3><div data-catch-text class="result"></div><button data-keep2 hidden>Keep it (take home)</button>${fishInGame ? `<div class="small muted">${esc(fishInGame)}</div>` : ''}</section>
     <section><h3>Your shelf <span class="muted small">(things you took home, from any engine)</span></h3><ul data-shelf class="small"></ul></section>
     <section><h3>Log</h3><ul data-log class="small log"></ul>
       <form data-say class="row"><input data-text placeholder="say something" maxlength="280"><button>Say</button></form></section>`;
   const $ = (s) => el.querySelector(s);
+  // ?clean: game only (for side-by-side clips). The panel is hidden; a small overlay shows the
+  // last few log lines and the shelf.
+  let mini = null;
+  if (new URLSearchParams(location.search).has('clean')) {
+    el.style.display = 'none';
+    mini = document.createElement('div');
+    mini.style.cssText = 'position:fixed;left:8px;top:6px;max-width:70%;font:600 12px system-ui;color:#fff;pointer-events:none;z-index:5';
+    document.body.appendChild(mini);
+    document.querySelector('.hint')?.remove();
+    document.getElementById('hint')?.remove();
+  }
+  const miniLines = [];
+  const miniShow = () => {
+    if (!mini) return;
+    const shelf = session.souvenirList();
+    mini.innerHTML = (miniLog ? miniLines.slice(-3) : []).map((l) => `<div style="background:rgba(20,16,28,.72);padding:3px 8px;border-radius:6px;margin-top:3px">${l}</div>`).join('') +
+      (shelf.length ? `<div style="background:rgba(43,138,62,.9);padding:3px 8px;border-radius:6px;margin-top:3px">Shelf: ${shelf.map(({ record: r, check }) => `${esc(r.name)} ${check.checked ? '✓' : ''} (from ${esc(r.game)})`).join(', ')}</div>` : '');
+  };
   const log = (html) => {
+    miniLines.push(html);
+    miniShow();
     const li = document.createElement('li');
     li.innerHTML = html;
     $('[data-log]').prepend(li);
@@ -113,7 +134,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-place-desc]').textContent = p.description;
     const exitName = (to) => session.placeById(to.split(':').pop())?.name ?? (to.includes(':') ? `${to.split(':')[1]} (${to.split(':')[0]})` : to);
     $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(exitName(e.to))}</button>`).join(' ');
-    $('[data-fish-box]').hidden = !session.fishable();
+    $('[data-fish-box]').hidden = !session.fishable() || !!fishInGame;
     const links = session.world.body.doors.filter((d) => d.place === p.id && d.link);
     $('[data-portals-box]').hidden = !links.length;
     $('[data-portals]').innerHTML = links.map((d) => `<button data-portal="${esc(d.id)}" title="${esc(d.description)}">✦ ${esc(d.link.description ?? d.link.world)}</button> <span class="muted">${esc(d.link.world)}</span>`).join('<br>');
@@ -213,7 +234,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
   session.on('status', ({ connected }) => { $('[data-status]').textContent = connected ? 'linked to relay' : 'offline'; });
   session.on('place', () => { renderPlace(); renderPlayers(); });
   session.on('players', renderPlayers);
-  session.on('souvenirs', renderShelf);
+  session.on('souvenirs', (l) => { renderShelf(l); miniShow(); });
   session.on('log', (s) => log(esc(s)));
   session.on('said', ({ who, text }) => log(`<b>${esc(who)}</b>: ${esc(text)}`));
   session.on('acted', (a) => {
@@ -230,5 +251,20 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
   renderPlayers();
   renderShelf();
   setInterval(renderPlayers, 500);
-  return { log, renderPlace };
+  // For engines that fish their own way (a minigame): show the catch and offer to keep it.
+  function showCatch(o) {
+    pending = o;
+    const box = $('[data-catch]');
+    box.hidden = false;
+    box.querySelector('[data-catch-text]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}"</span>`;
+    box.querySelector('[data-keep2]').hidden = o.nothing;
+  }
+  $('[data-keep2]')?.addEventListener('click', () => {
+    if (!pending) return;
+    const rec = session.keep(pending);
+    log(`kept <b>${esc(rec.name)}</b>: take-out <code>${esc(rec.id)}</code>, derive from <code>${esc(rec.body.derive.from)}</code>`);
+    $('[data-keep2]').hidden = true;
+    pending = null;
+  });
+  return { log, renderPlace, showCatch, keepPending: () => $('[data-keep2]') && !$('[data-keep2]').hidden && $('[data-keep2]').click() };
 }

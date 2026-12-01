@@ -156,7 +156,7 @@ export class PortalSession {
       }
       case 'said': {
         const who = m.id === this.id ? this.handle : this.players.get(m.id)?.handle ?? m.id;
-        this.emit('said', { who, text: m.text, self: m.id === this.id });
+        this.emit('said', { id: m.id, who, text: m.text, self: m.id === this.id });
         break;
       }
       case 'recorded':

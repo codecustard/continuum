@@ -176,6 +176,7 @@ scene.add(bobber);
 let fishT = -1;
 const panel = mountPanel(session, document.getElementById('cx'), {
   engineLabel: 'Custard savanna',
+  miniLog: false,
   describePlayer: (p) => `a savanna custard here (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`,
   onFishStart: () => new Promise((r) => { fishT = 0; setTimeout(r, 900); }),
 });

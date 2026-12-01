@@ -30,6 +30,16 @@ npm run portals   # builds and serves http://127.0.0.1:8787/
 
 Open <http://127.0.0.1:8787/>: both views side by side. Or open `/flat.html` and `/3d.html` in two windows (or two browsers, or two machines on your network with `?relay=ws://<host>:8787`).
 
+**Three different games, one world.** Each reads the same world records and plays them its own way:
+
+| Game | Page | Kind of game | How it reads a world |
+| --- | --- | --- | --- |
+| **Custard savanna** | `/savanna/` | 3D toon scene, hop around | Puts each place onto its own geography (its pond and dock) |
+| **Cozy Island** | `/flat.html` | Top-down cozy hangout: click to walk, chat bubbles, wave (E) | Each place is a pastel map seen from above; everyone is a bean with a hat |
+| **Pixel Hop** | `/side.html` | Side-scrolling platformer: run, jump, doors | Each place is a level you run through; fishing is a timing minigame (the game decides if you hook something, the world's table decides what) |
+
+The simple three.js view from night 1 is still at `/3d.html`.
+
 **Custard savanna** (`/savanna/`): the studio's real three.js scene, not a stand-in. It has its own pond and dock; the portal layer (`demo/portals/src/savanna.js`) decides where the pond world's dock, pond and path are in the savanna, puts the pond's koi, lanterns, lily pads, bench, sign and keeper there in toon style, and draws visitors from other engines as savanna custards. Walk onto the dock (or press F near the water) to fish; the 2D and 3D views see the savanna custard at the dock. The rest of the savanna reads as the pond world's path.
 
 Try:
@@ -77,7 +87,7 @@ Load the published pond instead of the local file (the views fetch it from a Wal
 http://127.0.0.1:8787/?world=walrus:cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658&ref=sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80
 ```
 
-Clips (60 s, 1280×720, no audio, both against the published pond): [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (2D + 3D, `scripts/record-clip.py`) and [`demo/portals/portals-three-engines.mp4`](../demo/portals/portals-three-engines.mp4) (Custard savanna + 2D + 3D, `/trio.html`, relay-picked seed, `scripts/record-trio.py`). IDs also in `deployments/testnet.json`.
+Clips (60 s, 1280×720, no audio): **[`demo/portals/portals-three-games.mp4`](../demo/portals/portals-three-games.mp4)** (Custard savanna + Cozy Island + Pixel Hop on the published pond v2; rendered frame by frame on a virtual clock with `scripts/render-trio.py`, so it plays smoothly). Earlier, recorded in real time (choppy on a machine without a GPU): [`demo/portals/portals-demo.mp4`](../demo/portals/portals-demo.mp4) (2D + 3D, `scripts/record-clip.py`) and [`demo/portals/portals-three-engines.mp4`](../demo/portals/portals-three-engines.mp4) (Custard savanna + 2D + 3D, `/trio.html`, relay-picked seed, `scripts/record-trio.py`). IDs also in `deployments/testnet.json`.
 
 ## Portals between worlds
 

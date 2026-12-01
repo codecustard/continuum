@@ -17,7 +17,7 @@ writeFileSync(here('public/worlds/index.json'), JSON.stringify({
 // The savanna is written against three r158's classic build (window.THREE); vendored at build time.
 copyFileSync(here('../../node_modules/three-r158/build/three.min.js'), here('public/savanna/three.min.js'));
 await build({
-  entryPoints: { flat: here('src/flat.js'), '3d': here('src/three-view.js'), savanna: here('src/savanna.js'), 'local-relay-worker': here('src/local-relay-worker.js') },
+  entryPoints: { flat: here('src/flat.js'), '3d': here('src/three-view.js'), savanna: here('src/savanna.js'), side: here('src/sidescroll.js'), 'local-relay-worker': here('src/local-relay-worker.js') },
   outdir: here('public/build'),
   bundle: true,
   format: 'esm',

@@ -9,10 +9,10 @@
 </style></head>
 <body>
 <header><b>Portals prototype</b> · one world record (<code>suikoi/world:the-pond</code>), engines that each draw it their own way, one link ·
-  open separately: <a href="flat.html" target="_blank">2D view</a> · <a href="3d.html" target="_blank">3D view</a> · <a href="savanna/" target="_blank">Custard savanna</a> · world from <span id="src">a local file</span><br><small>Everything runs in your browser. Each view draws the same world its own way; open any view in another tab and you'll meet there. Fish with an empty seed and the link picks it.</small></header>
+  open separately: <a href="flat.html" target="_blank">Cozy Island</a> · <a href="side.html" target="_blank">Pixel Hop</a> · <a href="3d.html" target="_blank">3D view</a> · <a href="savanna/" target="_blank">Custard savanna</a> · world from <span id="src">a local file</span><br><small>Everything runs in your browser. Each view draws the same world its own way; open any view in another tab and you'll meet there. Fish with an empty seed and the link picks it.</small></header>
 <div class="split">
   <iframe data-src="flat.html" title="2D view"></iframe>
-  <iframe data-src="3d.html" title="3D view"></iframe>
+  <iframe data-src="side.html" title="Pixel Hop"></iframe>
 </div>
 <script>
   // Pass ?world=…&ref=… through to both views; ?h2d= / ?h3d= set handles.
@@ -22,7 +22,7 @@
     const p = new URLSearchParams();
     for (const k of ['world', 'ref', 'relay', 'aggregator']) if (q.get(k)) p.set(k, q.get(k));
     // Two different players side by side by default (a standalone view uses the device's handle).
-    const h = q.get(f.dataset.src.startsWith('flat') ? 'h2d' : 'h3d') ?? (f.dataset.src.startsWith('flat') ? 'ink-custard' : 'cube-custard');
+    const h = q.get(f.dataset.src.startsWith('flat') ? 'h2d' : 'hside') ?? (f.dataset.src.startsWith('flat') ? 'bean-bud' : 'pixel-pal');
     if (h) p.set('handle', h);
     f.src = f.dataset.src + (p.toString() ? '?' + p : '');
   }
