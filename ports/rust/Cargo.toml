@@ -1,0 +1,9 @@
+[package]
+name = "continuum-roll"
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+description = "continuum.roll/0: the deterministic outcome roll for Continuum world records"
+
+[dependencies]
+serde_json = "1"

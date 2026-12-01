@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, "overnight/**"]
+    paths: ["packages/**", "demo/portals/**", "ports/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+  ports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ports/python/test_roll.py
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.22" }
+      - run: cd ports/go && go test ./...
+      - run: cd ports/rust && cargo test
