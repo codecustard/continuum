@@ -8,3 +8,4 @@ evals/agent/runs/
 sui-move.log*
 demo/node_modules/
 move/*/build/
+__pycache__/
