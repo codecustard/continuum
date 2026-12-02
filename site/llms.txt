@@ -1,0 +1,35 @@
+# Continuum
+
+> An open standard (MIT) for games that build on each other. A level, character or whole world made in one game can be loaded, drawn its own way and remixed in another, with credit that follows it. Content is plain JSON records on Walrus; worlds are described by meaning (places, things, doors, outcome tables), not geometry; shared outcomes come from a deterministic roll every engine agrees on; the credit trail lives on Sui. Testnet. No token.
+
+Agents: start with AGENTS.md. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
+
+## Start
+- [AGENTS.md](https://raw.githubusercontent.com/codecustard/continuum/main/AGENTS.md): guide for agents connecting a game or improving the repo
+- [Concepts](https://raw.githubusercontent.com/codecustard/continuum/main/docs/concepts.md): the idea with one running example
+- [Adding portals to a game](https://raw.githubusercontent.com/codecustard/continuum/main/docs/agents.md): step by step, with checks
+- [Conformance kit](https://raw.githubusercontent.com/codecustard/continuum/main/conformance/README.md): language-neutral cases and how to run them
+
+## Spec
+- [Content records](https://raw.githubusercontent.com/codecustard/continuum/main/docs/content.md): the continuum.content/0 envelope, references, credit
+- [Worlds](https://raw.githubusercontent.com/codecustard/continuum/main/docs/world.md): places, things, components, doors, links, chunks
+- [Vocabulary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/vocabulary.md): the shared nouns, verbs and components
+- [Rolls](https://raw.githubusercontent.com/codecustard/continuum/main/docs/roll.md): continuum.roll/0, deterministic outcomes
+- [Take-outs](https://raw.githubusercontent.com/codecustard/continuum/main/docs/takeout.md): taking things home from another world
+- [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): live play and signed fair seeds (optional)
+- [The standard on Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/standard.md): open slots, provenance, manifest
+
+## Implementations
+- [Reference (TypeScript)](https://github.com/codecustard/continuum/tree/main/packages/world)
+- [Godot addon](https://raw.githubusercontent.com/codecustard/continuum/main/docs/godot.md)
+- [MCP server](https://github.com/codecustard/continuum/tree/main/packages/mcp)
+- [Ports: Python, Go, Rust](https://github.com/codecustard/continuum/tree/main/ports)
+
+## Contributing
+- [How the spec changes](https://raw.githubusercontent.com/codecustard/continuum/main/docs/proposals/README.md)
+- [Repo skills](https://github.com/codecustard/continuum/tree/main/.claude/skills): integrate a game, port to a language, propose a spec change, add a vocabulary word, write a conformance test
+
+## Optional
+- [Glossary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/glossary.md)
+- [FAQ](https://raw.githubusercontent.com/codecustard/continuum/main/docs/faq.md)
+- [Decisions](https://raw.githubusercontent.com/codecustard/continuum/main/docs/decisions.md)

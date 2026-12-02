@@ -2,8 +2,8 @@ name: Tests
 
 on:
   push:
-    branches: [main, "overnight/**", "hq/**", "godot/**"]
-    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
+    branches: [main, "overnight/**", "hq/**", "godot/**", "agents/**"]
+    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
   pull_request:
 
 permissions:
@@ -20,11 +20,14 @@ jobs:
       - run: npm test
       - name: Godot fixtures match packages/world
         run: node godot/tools/make-takeout-fixtures.ts > /dev/null && git diff --exit-code godot/tests/fixtures
+      - name: Conformance kit matches the reference
+        run: node conformance/generate.ts > /dev/null && git diff --exit-code conformance && node conformance/runners/reference.ts
   ports:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: python3 ports/python/test_roll.py
+      - run: python3 conformance/runners/python.py
       - uses: actions/setup-go@v5
         with: { go-version: "1.22" }
       - run: cd ports/go && go test ./...
@@ -39,3 +42,4 @@ jobs:
           unzip -q godot.zip && mv Godot_v4.6-stable_linux.x86_64 godot-bin && chmod +x godot-bin
       - run: ./godot-bin --headless --path godot --import || true
       - run: ./godot-bin --headless --path godot --script res://tests/run_tests.gd
+      - run: ./godot-bin --headless --path godot --script res://tests/conformance.gd

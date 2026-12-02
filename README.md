@@ -18,6 +18,8 @@ Left out on purpose: trust and anti-cheat, balance, economy, and shared field na
 
 New here? Start with [`docs/concepts.md`](docs/concepts.md). Everything else is in [`docs/`](docs/).
 
+Using an AI agent? Point it at [`AGENTS.md`](AGENTS.md). It covers connecting a game and improving this repo, with skills in [`.claude/skills/`](.claude/skills/) and the [conformance kit](conformance/README.md) as the test of compatibility.
+
 ## Package
 
 `move/continuum`

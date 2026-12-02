@@ -1,0 +1,37 @@
+// Runs the conformance kit against packages/world (the reference). It must pass every case;
+// if it doesn't, the kit is stale: run `node conformance/generate.ts`.
+//   node conformance/runners/reference.ts
+import { readFileSync } from 'node:fs';
+import { fnv1a32, roll, validateWorld, checkTakeout, verifyTakeoutWitness, witnessMessage } from '../../packages/world/src/index.ts';
+import { verify, createPublicKey } from 'node:crypto';
+
+const root = new URL('../', import.meta.url);
+const load = (p: string) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
+let fail = 0;
+const report = (section: string, results: boolean[]) => {
+  const bad = results.filter((r) => !r).length;
+  fail += bad;
+  console.log(`${bad ? 'FAIL' : 'pass'}  ${section}: ${results.length - bad}/${results.length}`);
+};
+const ed = (pub: string, msg: string, sig: string) => {
+  const key = createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(pub, 'hex')]), format: 'der', type: 'spki' });
+  return verify(null, Buffer.from(msg, 'hex'), key, Buffer.from(sig, 'hex'));
+};
+
+report('hash', load('cases/hash.json').cases.map((c: any) => fnv1a32(c.input) === c.expect));
+report('roll', load('cases/roll.json').cases.map((c: any) => {
+  const o = roll(load(c.input.world), c.input.table, c.input.seed);
+  return o.entry === c.expect.entry && !!o.nothing === c.expect.nothing && (o.size?.value ?? null) === c.expect.size && (o.variant ?? null) === c.expect.variant;
+}));
+report('world-validate', load('cases/world-validate.json').cases.map((c: any) => validateWorld(load(c.input.world)).ok === c.expect.ok));
+report('ed25519', load('cases/ed25519.json').cases.map((c: any) => ed(c.input.pub, c.input.msg, c.input.sig) === c.expect));
+report('witness-message', load('cases/witness-message.json').cases.map((c: any) => witnessMessage(c.input) === c.expect));
+const tk = load('cases/takeout.json');
+const tres: boolean[] = [];
+for (const c of tk.cases) {
+  const r = checkTakeout(c.input.record, c.input.world ? load(c.input.world) : null, c.input.known_refs);
+  const w = await verifyTakeoutWitness(c.input.record, c.input.trusted ?? undefined);
+  tres.push(r.ok === c.expect.ok && r.checked === c.expect.checked && w.ok === c.expect.witness);
+}
+report('takeout', tres);
+process.exit(fail ? 1 : 0);
