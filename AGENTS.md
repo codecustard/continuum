@@ -24,6 +24,7 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 4. **First visible win: show the pond in their game.** Load `conformance/worlds/pond.world.json` (a world made by another game) and build it with their own pieces: its places as rooms or areas, its things as the closest existing objects, and a plain marker for anything else. A debug command or test scene is fine. Don't rework their systems for this.
 5. **Prove you're compatible.** Copy `conformance/cases/` and `conformance/worlds/` into their tests and write a tiny runner. Pass `hash`, `roll` and `world-validate`. See [conformance/README.md](conformance/README.md).
 6. **Stop and report** to your user: what you added and where, how to see the pond in their game, which sections pass, and the next steps you'd suggest. Ask before going further.
+7. **Write a friction report**: where this was hard, as `file#section | what happened | what would have helped`. Give it to your user to file ([docs/friction.md](docs/friction.md), or the [issue form](https://github.com/codecustard/continuum/issues/new?template=friction-report.yml)). This is how the docs get better for the next agent.
 
 **Done when:** the pond shows up in their game, drawn their way, and `hash`, `roll` and `world-validate` pass in their test setup.
 
@@ -79,6 +80,7 @@ Skill for the whole job: [integrate-a-game](.claude/skills/integrate-a-game/SKIL
 | `packages/world` | **The reference implementation.** Validator, `continuum.roll/0`, take-outs, translations, witnesses. TypeScript. |
 | `packages/relay` | Live-play relay: presence, signed fair seeds, moderation. |
 | `packages/mcp` | MCP server exposing the reference to agents. |
+| `spec/` | **The spec graph:** concepts linked to their doc sections, code, tests, conformance sections and implementations. `node spec/impact.ts <concept, file or name>` shows what a change touches. |
 | `conformance/` | Language-neutral cases generated from the reference, and runners. |
 | `ports/` | Python, Go and Rust ports. |
 | `godot/` | The Godot addon, its tests and an example scene. |
@@ -95,6 +97,7 @@ Skill for the whole job: [integrate-a-game](.claude/skills/integrate-a-game/SKIL
 npm ci && npm test                                   # packages + portals demo (Node >= 22.18)
 node conformance/generate.ts && git diff --exit-code conformance   # kit matches the reference
 node conformance/runners/reference.ts                # reference passes the kit
+node spec/check.ts                                   # docs, code and checks still line up
 python3 conformance/runners/python.py
 (cd ports/go && go test ./...) ; (cd ports/rust && cargo test)
 godot --headless --path godot --script res://tests/run_tests.gd    # Godot 4.6+
@@ -113,6 +116,10 @@ CI (`.github/workflows/test.yml`) runs these on every push and pull request. Gre
 | New shared word (noun, verb, component) | Evidence of use; see the promotion rule | [add-a-vocabulary-word](.claude/skills/add-a-vocabulary-word/SKILL.md) |
 | Behavior change in the spec (rolls, records, checks) | A proposal, the reference change, regenerated conformance cases, and a second implementation passing them | [propose-a-spec-change](.claude/skills/propose-a-spec-change/SKILL.md) |
 | A missing test case | A conformance case generated from the reference | [write-a-conformance-test](.claude/skills/write-a-conformance-test/SKILL.md) |
+
+**Before you change anything,** run `node spec/impact.ts <the file, function or concept>` and paste its output into the pull request. It lists the docs, tests, conformance sections and other implementations your change touches. If you rename a heading, function or test, update `spec/graph.json` too ([spec/README.md](spec/README.md)); CI checks it.
+
+When you finish, add a friction report to the pull request ([docs/friction.md](docs/friction.md)).
 
 Record decisions in [docs/decisions.md](docs/decisions.md): one line of why, newest first.
 

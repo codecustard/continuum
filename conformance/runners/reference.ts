@@ -3,6 +3,7 @@
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
 import { fnv1a32, roll, validateWorld, checkTakeout, verifyTakeoutWitness, witnessMessage } from '../../packages/world/src/index.ts';
+import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
 const root = new URL('../', import.meta.url);
@@ -26,6 +27,8 @@ report('roll', load('cases/roll.json').cases.map((c: any) => {
 report('world-validate', load('cases/world-validate.json').cases.map((c: any) => validateWorld(load(c.input.world)).ok === c.expect.ok));
 report('ed25519', load('cases/ed25519.json').cases.map((c: any) => ed(c.input.pub, c.input.msg, c.input.sig) === c.expect));
 report('witness-message', load('cases/witness-message.json').cases.map((c: any) => witnessMessage(c.input) === c.expect));
+// packages/relay signs with its own copy; it must build the same bytes.
+report('witness-message (relay)', load('cases/witness-message.json').cases.map((c: any) => relayWitnessMessage(c.input) === c.expect));
 const tk = load('cases/takeout.json');
 const tres: boolean[] = [];
 for (const c of tk.cases) {

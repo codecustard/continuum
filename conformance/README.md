@@ -41,12 +41,13 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 | Implementation | Runner | hash | roll | world-validate | ed25519 | witness-message | takeout |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | ✓ | – |
 | Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | – | ✓ | ✓ | ✓ |
 | Python (`ports/python`) | `python3 conformance/runners/python.py` | ✓ | ✓ | – | – | – | – |
 | Go (`ports/go`) | `cd ports/go && go test ./...` | ✓ | ✓ | – | – | – | – |
 | Rust (`ports/rust`) | `cd ports/rust && cargo test` | ✓ | ✓ | – | – | – | – |
 
-CI runs every row on each push. A `–` is an open slot: filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
+CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 
 ## Adding your implementation
 

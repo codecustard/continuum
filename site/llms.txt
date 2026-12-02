@@ -34,6 +34,8 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 
 ## Contributing
 - [How the spec changes](https://raw.githubusercontent.com/codecustard/continuum/main/docs/proposals/README.md)
+- [Spec graph](https://raw.githubusercontent.com/codecustard/continuum/main/spec/graph.json): every concept linked to its doc sections, code, tests, conformance sections and implementations ([how to use it](https://raw.githubusercontent.com/codecustard/continuum/main/spec/README.md))
+- [Friction reports](https://raw.githubusercontent.com/codecustard/continuum/main/docs/friction.md): tell us where this was hard; write one at the end of every task
 
 ## Optional
 - [Glossary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/glossary.md)

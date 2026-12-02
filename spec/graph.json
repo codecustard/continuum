@@ -1,0 +1,556 @@
+{
+  "about": "Machine-readable map of Continuum: each concept linked to the doc sections that define it, the code that implements it, the tests and conformance sections that check it, and what it depends on. Checked in CI by spec/check.ts; query with `node spec/impact.ts <concept | file | symbol>`.",
+  "concepts": [
+    {
+      "id": "content-record",
+      "name": "Content record (continuum.content/0)",
+      "summary": "The JSON envelope every published thing uses: schema, game, kind, id, name, origin (author, parent), body, assets.",
+      "docs": [
+        "docs/content.md#envelope",
+        "docs/content.md#origin",
+        "docs/content.md#references-parent",
+        "docs/content.md#reading-a-record"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/types.ts",
+          "symbol": "ContentRecord"
+        },
+        {
+          "file": "godot/addons/continuum/continuum.gd",
+          "symbol": "validate_record"
+        }
+      ],
+      "tests": [
+        "godot/tests/run_tests.gd",
+        "evals/agent/tasks/03-record"
+      ],
+      "conformance": [],
+      "depends_on": []
+    },
+    {
+      "id": "content-ref",
+      "name": "ContentRef on Sui",
+      "summary": "A frozen Sui object pointing at a record on Walrus; remixes link to their parent through provenance::derive, so credit can't be faked.",
+      "docs": [
+        "docs/content.md#on-chain-contentref-demo-testnet",
+        "docs/demo.md"
+      ],
+      "code": [
+        {
+          "file": "move/content/sources/content_ref.move",
+          "symbol": "publish"
+        },
+        {
+          "file": "move/content/sources/content_ref.move",
+          "symbol": "remix"
+        },
+        {
+          "file": "godot/addons/continuum/continuum.gd",
+          "symbol": "lineage"
+        },
+        {
+          "file": "godot/addons/continuum/continuum.gd",
+          "symbol": "remixes"
+        }
+      ],
+      "tests": [
+        "move/content/tests",
+        "godot/tests/run_tests.gd"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "content-record",
+        "provenance"
+      ]
+    },
+    {
+      "id": "content-alive",
+      "name": "Keeping content alive",
+      "summary": "Walrus storage expires; the ContentRef and credit survive; extend shared blobs, re-upload (same blob ID), cache.",
+      "docs": [
+        "docs/content.md#keeping-content-alive"
+      ],
+      "code": [],
+      "tests": [],
+      "conformance": [],
+      "depends_on": [
+        "content-ref"
+      ]
+    },
+    {
+      "id": "provenance",
+      "name": "Rule 2: verified provenance",
+      "summary": "derive(witness, &source) records what a new object was made from, verified because the source is in the same transaction; claim() for unverified sources.",
+      "docs": [
+        "docs/standard.md#rule-2-verified-provenance"
+      ],
+      "code": [
+        {
+          "file": "move/continuum/sources/provenance.move",
+          "symbol": "derive"
+        },
+        {
+          "file": "move/continuum/sources/provenance.move",
+          "symbol": "claim"
+        }
+      ],
+      "tests": [
+        "move/continuum/tests",
+        "evals/agent/tasks/02-derive"
+      ],
+      "conformance": [],
+      "depends_on": []
+    },
+    {
+      "id": "open-slots",
+      "name": "Rule 1: open slots",
+      "summary": "Object types expose uid_mut so other games can attach their own data, keyed by a struct only they can construct.",
+      "docs": [
+        "docs/standard.md#rule-1-open-slots"
+      ],
+      "code": [],
+      "tests": [
+        "evals/agent/tasks/01-slot"
+      ],
+      "conformance": [],
+      "depends_on": []
+    },
+    {
+      "id": "manifest",
+      "name": "Rule 3: manifest",
+      "summary": "Each game links a manifest (field meanings, types, license) from its Move Registry record.",
+      "docs": [
+        "docs/standard.md#rule-3-manifest"
+      ],
+      "code": [],
+      "tests": [
+        "evals/agent/tasks/05-manifest"
+      ],
+      "conformance": [],
+      "depends_on": []
+    },
+    {
+      "id": "retire",
+      "name": "Rule 4 (draft): retire",
+      "summary": "How a game marks objects it no longer supports, so other games know they're frozen rather than broken.",
+      "docs": [
+        "docs/standard.md#rule-4-draft-retire"
+      ],
+      "code": [],
+      "tests": [
+        "evals/agent/tasks/04-retire"
+      ],
+      "conformance": [],
+      "depends_on": []
+    },
+    {
+      "id": "world",
+      "name": "World record (kind: world)",
+      "summary": "A world as meaning, not geometry: places joined by exits, things, doors, positions seen from above, optional hints.",
+      "docs": [
+        "docs/world.md#body",
+        "docs/world.md#places",
+        "docs/world.md#things",
+        "docs/world.md#doors",
+        "docs/world.md#positions",
+        "docs/world.md#facts-vs-presentation",
+        "docs/world.md#reading-a-world-record-safely"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateWorld"
+        },
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "parseWorld"
+        },
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateThing"
+        },
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "worldRef"
+        },
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "LIMITS"
+        },
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "WORLD_REF"
+        }
+      ],
+      "tests": [
+        "packages/world/test/validate.test.ts",
+        "packages/world/test/schema.test.ts",
+        "evals/portals/tasks/p2-validate"
+      ],
+      "conformance": [
+        "world-validate"
+      ],
+      "depends_on": [
+        "content-record",
+        "vocabulary"
+      ]
+    },
+    {
+      "id": "components",
+      "name": "Components (ECS across games)",
+      "summary": "Data on things: shared components are vocabulary words, a game's own are namespaced; engines read what they know and ignore the rest.",
+      "docs": [
+        "docs/world.md#components",
+        "docs/world.md#continuum-is-ecs-across-games",
+        "docs/vocabulary.md#components-3"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "componentKind"
+        }
+      ],
+      "tests": [
+        "packages/world/test/components.test.ts"
+      ],
+      "conformance": [
+        "world-validate"
+      ],
+      "depends_on": [
+        "world",
+        "vocabulary"
+      ]
+    },
+    {
+      "id": "vocabulary",
+      "name": "Vocabulary (continuum.vocab/0)",
+      "summary": "The small shared set of nouns, verbs and components; extensions are namespaced; a word is promoted after three unrelated games use it.",
+      "docs": [
+        "docs/vocabulary.md#rules",
+        "docs/vocabulary.md#nouns-15",
+        "docs/vocabulary.md#verbs-15",
+        "docs/vocabulary.md#versioning"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "VOCAB"
+        },
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "VOCAB_VERSION"
+        },
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "WORD_RE"
+        },
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "nounKind"
+        },
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "verbKind"
+        },
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "isCoreNoun"
+        },
+        {
+          "file": "packages/world/src/vocab.ts",
+          "symbol": "isCoreVerb"
+        }
+      ],
+      "tests": [
+        "packages/world/test/validate.test.ts"
+      ],
+      "conformance": [
+        "world-validate"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "links",
+      "name": "Links (portals between worlds)",
+      "summary": "Doors can carry a link to a door in another world; links name worlds (game/world:id) and an index resolves names.",
+      "docs": [
+        "docs/world.md#links-portals"
+      ],
+      "code": [],
+      "tests": [
+        "packages/world/test/validate.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "world"
+      ]
+    },
+    {
+      "id": "chunks",
+      "name": "Chunks (big worlds)",
+      "summary": "Big worlds split into chunk records loaded on demand, checked against the main record.",
+      "docs": [
+        "docs/world.md#big-worlds-chunks"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateChunk"
+        }
+      ],
+      "tests": [
+        "packages/world/test/validate.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "world"
+      ]
+    },
+    {
+      "id": "roll",
+      "name": "Outcomes (continuum.roll/0)",
+      "summary": "Deterministic weighted pick from a world's table: FNV-1a over '<world>|<table>|<seed>#i', integers only, same result in every engine.",
+      "docs": [
+        "docs/roll.md#who-decides",
+        "docs/roll.md#outcome-tables"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/roll.ts",
+          "symbol": "fnv1a32"
+        },
+        {
+          "file": "packages/world/src/roll.ts",
+          "symbol": "rollTable"
+        },
+        {
+          "file": "packages/world/src/roll.ts",
+          "symbol": "roll"
+        },
+        {
+          "file": "packages/world/src/roll.ts",
+          "symbol": "checkOutcome"
+        },
+        {
+          "file": "packages/world/src/roll.ts",
+          "symbol": "describeOutcome"
+        }
+      ],
+      "tests": [
+        "packages/world/test/roll.test.ts",
+        "packages/world/test/golden/pond-catch.json",
+        "evals/portals/tasks/p1-roll"
+      ],
+      "conformance": [
+        "hash",
+        "roll"
+      ],
+      "depends_on": [
+        "world"
+      ]
+    },
+    {
+      "id": "takeout",
+      "name": "Take-outs (kind: takeout)",
+      "summary": "A thing carried home from another world, crediting it in derive.from; checked by re-rolling it against that world.",
+      "docs": [
+        "docs/takeout.md#what-a-world-allows"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "canTakeOut"
+        },
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "makeTakeout"
+        },
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "checkTakeout"
+        },
+        {
+          "file": "godot/addons/continuum/takeout.gd",
+          "symbol": "check"
+        }
+      ],
+      "tests": [
+        "packages/world/test/records.test.ts",
+        "evals/portals/tasks/p3-takeout"
+      ],
+      "conformance": [
+        "takeout"
+      ],
+      "depends_on": [
+        "roll",
+        "witness",
+        "content-record"
+      ]
+    },
+    {
+      "id": "translation",
+      "name": "Translations (kind: translation)",
+      "summary": "How one engine mapped another world's thing onto its own pieces, saved as a credited record so later players reuse it.",
+      "docs": [
+        "docs/world.md#filling-gaps-ai"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "makeTranslation"
+        }
+      ],
+      "tests": [
+        "packages/world/test/records.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "world",
+        "content-record"
+      ]
+    },
+    {
+      "id": "relay",
+      "name": "Live play: the relay",
+      "summary": "Optional live presence and actions; the relay picks and signs seeds for anything that counts; moderation.",
+      "docs": [
+        "docs/relay.md#messages",
+        "docs/relay.md#trust"
+      ],
+      "code": [
+        {
+          "file": "packages/relay/src/relay.ts",
+          "symbol": "startRelay"
+        },
+        {
+          "file": "packages/relay/src/relay.ts",
+          "symbol": "LIMITS"
+        }
+      ],
+      "tests": [
+        "packages/relay/test/relay.test.ts",
+        "evals/portals/tasks/p4-relay"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "world",
+        "roll",
+        "witness"
+      ]
+    },
+    {
+      "id": "witness",
+      "name": "Relay witness",
+      "summary": "The relay's Ed25519 signature over 'continuum.witness/0\\nworld\\nhandle\\nverb\\ntarget\\nseed\\nat': proof the seed was dealt live, not chosen by the player.",
+      "docs": [
+        "docs/relay.md#relay-witness"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "witnessMessage"
+        },
+        {
+          "file": "packages/relay/src/relay.ts",
+          "symbol": "witnessMessage"
+        },
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "verifyWitness"
+        },
+        {
+          "file": "packages/world/src/records.ts",
+          "symbol": "verifyTakeoutWitness"
+        },
+        {
+          "file": "godot/addons/continuum/ed25519.gd",
+          "symbol": "verify"
+        }
+      ],
+      "tests": [
+        "packages/relay/test/relay.test.ts",
+        "packages/world/test/records.test.ts"
+      ],
+      "conformance": [
+        "witness-message",
+        "ed25519"
+      ],
+      "depends_on": []
+    }
+  ],
+  "implementations": [
+    {
+      "id": "reference",
+      "name": "`packages/world` (TypeScript, reference)",
+      "path": "packages/world",
+      "runner": "node conformance/runners/reference.ts",
+      "runner_file": "conformance/runners/reference.ts",
+      "sections": [
+        "hash",
+        "roll",
+        "world-validate",
+        "ed25519",
+        "witness-message",
+        "takeout"
+      ]
+    },
+    {
+      "id": "relay",
+      "name": "`packages/relay` (witness signer)",
+      "path": "packages/relay",
+      "runner": "node conformance/runners/reference.ts",
+      "runner_file": "conformance/runners/reference.ts",
+      "sections": [
+        "witness-message"
+      ]
+    },
+    {
+      "id": "godot",
+      "name": "Godot addon (`godot/`)",
+      "path": "godot/addons/continuum",
+      "runner": "godot --headless --path godot --script res://tests/conformance.gd",
+      "runner_file": "godot/tests/conformance.gd",
+      "sections": [
+        "hash",
+        "roll",
+        "ed25519",
+        "witness-message",
+        "takeout"
+      ]
+    },
+    {
+      "id": "python",
+      "name": "Python (`ports/python`)",
+      "path": "ports/python",
+      "runner": "python3 conformance/runners/python.py",
+      "runner_file": "conformance/runners/python.py",
+      "sections": [
+        "hash",
+        "roll"
+      ]
+    },
+    {
+      "id": "go",
+      "name": "Go (`ports/go`)",
+      "path": "ports/go",
+      "runner": "cd ports/go && go test ./...",
+      "runner_file": "ports/go/conformance_test.go",
+      "sections": [
+        "hash",
+        "roll"
+      ]
+    },
+    {
+      "id": "rust",
+      "name": "Rust (`ports/rust`)",
+      "path": "ports/rust",
+      "runner": "cd ports/rust && cargo test",
+      "runner_file": "ports/rust/tests/conformance.rs",
+      "sections": [
+        "hash",
+        "roll"
+      ]
+    }
+  ]
+}

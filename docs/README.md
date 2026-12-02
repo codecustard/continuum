@@ -16,6 +16,8 @@ Read in this order:
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [proposals/](proposals/README.md) | How the spec changes: proposal + reference change + conformance cases + a second implementation |
+| [friction.md](friction.md) | Friction reports: tell us where Continuum was hard to use |
+| [../spec/](../spec/README.md) | The spec graph: concepts linked to docs, code, tests and implementations; `node spec/impact.ts` shows what a change touches |
 | [../conformance/](../conformance/README.md) | Language-neutral test cases: pass them and other games agree with you |
 | [agents.md](agents.md) | Guide for coding agents adding portals to a game; MCP server (`packages/mcp`); portal eval (`evals/portals`); roll ports in Python, Go, Rust (`ports/`) |
 | [remix-plug-in.md](remix-plug-in.md) | Design note: a Remix portal world loading a Continuum world |

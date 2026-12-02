@@ -1,0 +1,62 @@
+name: Friction report
+description: Where Continuum was hard to use. Agents, fill this in when you finish or give up on a task here.
+title: "friction: "
+labels: ["friction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One report per task. Short and specific beats complete. Format and examples: docs/friction.md.
+        Don't paste keys, secrets or private code.
+  - type: dropdown
+    id: reporter
+    attributes:
+      label: Who's reporting
+      options: ["An agent (pasted by its user)", "A person", "Both"]
+    validations: { required: true }
+  - type: input
+    id: task
+    attributes:
+      label: Task
+      description: What you were asked to do, in one line.
+      placeholder: "Add Continuum to a Rust voxel game"
+    validations: { required: true }
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Language, engine, agent and model, Continuum commit.
+      placeholder: "Rust 1.83, Bevy 0.15; Claude Code (Opus); continuum@2bfae78"
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options: ["Done", "Done with workarounds", "Partly done", "Gave up"]
+    validations: { required: true }
+  - type: textarea
+    id: frictions
+    attributes:
+      label: Friction points
+      description: |
+        One per line: `file#section | what happened | what would have helped`.
+        Include wrong guesses, re-reads, missing steps, unclear words, failing checks.
+        (The placeholder lines are made-up examples.)
+      placeholder: |
+        docs/roll.md#outcome-tables | didn't say whether `weight: 0` entries count toward the total | one line saying they're skipped
+        conformance/README.md | had to read reference.ts to learn the roll case shape | a worked example of one roll case
+    validations: { required: true }
+  - type: input
+    id: sections
+    attributes:
+      label: Conformance sections passing
+      placeholder: "hash, roll, world-validate"
+  - type: input
+    id: cost
+    attributes:
+      label: Rough cost
+      description: Optional. Time or turns.
+      placeholder: "40 min, ~60 turns"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
