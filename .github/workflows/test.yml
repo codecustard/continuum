@@ -3,7 +3,7 @@ name: Tests
 on:
   push:
     branches: [main, "overnight/**", "hq/**", "godot/**", "agents/**"]
-    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "spec/**", "docs/**", "move/**", "evals/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
+    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "spec/**", "docs/**", "catalog/**", "examples/**", "site/catalog.json", "move/**", "evals/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
   pull_request:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
         run: node conformance/generate.ts > /dev/null && git diff --exit-code conformance && node conformance/runners/reference.ts
       - name: Spec graph matches docs, code and checks
         run: node spec/check.ts
+      - name: Catalog matches the published records
+        run: node catalog/build.ts --check
   ports:
     runs-on: ubuntu-latest
     steps:

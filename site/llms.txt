@@ -19,6 +19,10 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): live play and signed fair seeds (optional)
 - [The standard on Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/standard.md): open slots, provenance, manifest
 
+## Library
+- [catalog.json](https://codecustard.github.io/continuum/catalog.json): every published record (worlds, take-outs, game records) with refs, words, components, license and reuse ([how to use it](https://raw.githubusercontent.com/codecustard/continuum/main/docs/catalog.md))
+- [Example world: The Lantern Mine](https://raw.githubusercontent.com/codecustard/continuum/main/examples/worlds/lantern-mine.world.json) (CC-BY-4.0)
+
 ## Implementations
 - [Reference (TypeScript)](https://github.com/codecustard/continuum/tree/main/packages/world)
 - [Godot addon](https://raw.githubusercontent.com/codecustard/continuum/main/docs/godot.md)
@@ -31,6 +35,7 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [propose-a-spec-change](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md)
 - [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
 - [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
+- [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md): a world from a description, no game needed
 
 ## Contributing
 - [How the spec changes](https://raw.githubusercontent.com/codecustard/continuum/main/docs/proposals/README.md)

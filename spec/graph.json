@@ -69,6 +69,26 @@
       ]
     },
     {
+      "id": "catalog",
+      "name": "Catalog (continuum.catalog/0)",
+      "summary": "site/catalog.json: published records with refs, words, components, tables, links, license and reuse; built offline from snapshots, checked in CI; searched by agents through the MCP server.",
+      "docs": [
+        "docs/catalog.md",
+        "docs/agents.md#mcp-toolkit"
+      ],
+      "code": [],
+      "tests": [
+        "catalog/build.ts",
+        "packages/mcp/test/server.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "content-record",
+        "license",
+        "world"
+      ]
+    },
+    {
       "id": "content-ref",
       "name": "ContentRef on Sui",
       "summary": "A frozen Sui object pointing at a record on Walrus; remixes link to their parent through provenance::derive, so credit can't be faked.",
@@ -195,7 +215,8 @@
         "docs/world.md#doors",
         "docs/world.md#positions",
         "docs/world.md#facts-vs-presentation",
-        "docs/world.md#reading-a-world-record-safely"
+        "docs/world.md#reading-a-world-record-safely",
+        ".claude/skills/make-a-world/SKILL.md"
       ],
       "code": [
         {
@@ -226,7 +247,8 @@
       "tests": [
         "packages/world/test/validate.test.ts",
         "packages/world/test/schema.test.ts",
-        "evals/portals/tasks/p2-validate"
+        "evals/portals/tasks/p2-validate",
+        "examples/worlds/lantern-mine.world.json"
       ],
       "conformance": [
         "world-validate"

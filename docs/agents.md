@@ -83,7 +83,7 @@ For things whose `is` you don't know, map them once at load time and save the ma
 
 ## MCP toolkit
 
-`packages/mcp` is an MCP server (stdio) with the tools below, except `find_worlds` and `link_worlds` (need an index and a link format first). Add it to your MCP client:
+`packages/mcp` is an MCP server (stdio) with the tools below, except `link_worlds` (needs a link format first). `find_worlds` became `search_records`, over the [catalog](catalog.md). Add it to your MCP client:
 
 ```json
 { "mcpServers": { "continuum": { "command": "node", "args": ["<repo>/packages/mcp/bin/continuum-mcp.ts"] } } }
@@ -95,7 +95,11 @@ Tools (built unless marked):
 
 | Tool | In | Out | Notes |
 | --- | --- | --- | --- |
-| `find_worlds` | query text, rating, engine hints | list of world refs + name + description | **Not built**: needs an index (theHub later) |
+| `search_records` | text, kind, game, words, components, reuse | catalog entries with refs | Reads the [catalog](catalog.md) (`CONTINUUM_CATALOG` to change it) |
+| `get_record` | any ref | checked record + license + reuse | Any kind; worlds fully validated |
+| `fits` | world ref, words and components your engine knows | per thing: native, via `like`, or marker; a score | Decide what to load before loading it |
+| `remix` | ref, game, author, body changes (merge patch) | a new record crediting the original | Local only; refuses `reuse: ask` |
+| `publish` | record, `confirm` | `walrus:` ref | Walrus **testnet** only, only with `confirm: true` after the user agreed; no keys |
 | `read_world` | ref (`game/world:id`, `walrus:…`, `sui:…`, file path) | validated record + warnings | Size cap, validation, never executes text |
 | `validate_world` | record JSON | errors, warnings | Same validator as `packages/world` |
 | `describe_vocab` | version | core nouns and verbs with meanings | For mapping a game's own pieces to core words |
@@ -105,7 +109,7 @@ Tools (built unless marked):
 | `make_takeout` | world ref, outcome, game, author | take-out record | Local only |
 | `link_worlds` | from world+door, to world+door | link record (draft) | **Not built**: link format to be specced |
 | `relay_probe` | relay URL, world ref | who's there (snapshot) | Read-only join/leave |
-| `prepare_publish` | kind, file, parent | the exact commands for a person to run | Never signs, never uploads |
+| `prepare_publish` | kind, file, parent | the exact commands for a person to run (incl. credit on Sui) | Never signs |
 
 **Portal eval** (`evals/portals/run.py`): four tasks an agent must solve from the docs alone, with hidden checks: port the roll to Python (48 golden cases), load world records safely (14 fixtures), make a take-out record that re-checks (13 cases), join a relay and meet someone at the dock (4 checks). `--reference` passes 4/4, `--empty` fails 0/4; agent runs not done yet.
 

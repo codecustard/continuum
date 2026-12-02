@@ -22,7 +22,8 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 
 | If they want to… | Use | Pass these conformance sections |
 | --- | --- | --- |
-| Show worlds or things from other games | Load a record, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | `world-validate` (+ `hash`, `roll` if worlds have tables) |
+| Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | `world-validate` (+ `hash`, `roll` if worlds have tables) |
+| Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | `world-validate` (the skill runs the validator for you) |
 | Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | `world-validate` for worlds; check other records with `packages/world` or the MCP server |
 | Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | `hash`, `roll` |
 | Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | `takeout`, `ed25519`, `witness-message` |
@@ -61,6 +62,9 @@ Only the last row needs Sui. Loading, publishing and rolls work from any engine,
 - [propose-a-spec-change](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md)
 - [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
 - [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
+- [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md): a world from a description, validated, previewed, optionally published
+
+**The library:** published records are listed in [catalog.json](https://codecustard.github.io/continuum/catalog.json) ([how](docs/catalog.md)). Look there before making something new; `reuse` says what you may copy or remix.
 
 ## Connect a game
 
@@ -96,6 +100,8 @@ Skill for the whole job: [integrate-a-game](.claude/skills/integrate-a-game/SKIL
 | `packages/mcp` | MCP server exposing the reference to agents. |
 | `spec/` | **The spec graph:** concepts linked to their doc sections, code, tests, conformance sections and implementations. `node spec/impact.ts <concept, file or name>` shows what a change touches. |
 | `conformance/` | Language-neutral cases generated from the reference, and runners. |
+| `catalog/` | The list of published records: sources, snapshots, and the build for `site/catalog.json` ([docs/catalog.md](docs/catalog.md)). |
+| `examples/` | Example records, e.g. `examples/worlds/lantern-mine.world.json`. |
 | `ports/` | Python, Go and Rust ports. |
 | `godot/` | The Godot addon, its tests and an example scene. |
 | `move/continuum` | The Move package on Sui (provenance, the three rules). |
@@ -112,6 +118,7 @@ npm ci && npm test                                   # packages + portals demo (
 node conformance/generate.ts && git diff --exit-code conformance   # kit matches the reference
 node conformance/runners/reference.ts                # reference passes the kit
 node spec/check.ts                                   # docs, code and checks still line up
+node catalog/build.ts --check                        # site/catalog.json matches the published records
 python3 conformance/runners/python.py
 (cd ports/go && go test ./...) ; (cd ports/rust && cargo test)
 godot --headless --path godot --script res://tests/run_tests.gd    # Godot 4.6+

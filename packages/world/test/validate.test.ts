@@ -160,3 +160,12 @@ test('license: optional SPDX id; reuseOf says what others may do', async () => {
   assert.equal(reuseOf(undefined), 'ask');
   assert.equal(isLicense('bad license'), false);
 });
+
+test('example worlds are valid', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const dir = new URL('../../../examples/worlds/', import.meta.url);
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.world.json'))) {
+    const r = parseWorld(readFileSync(new URL(f, dir), 'utf8'));
+    assert.deepEqual(r.errors, [], f);
+  }
+});

@@ -29,7 +29,7 @@ const call = async (name: string, args: Record<string, unknown>) => {
 test('lists the tools', async () => {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['check_takeout', 'describe_vocab', 'make_takeout', 'map_pieces', 'prepare_publish', 'read_world', 'relay_probe', 'roll', 'validate_world']);
+  assert.deepEqual(names, ['check_takeout', 'describe_vocab', 'fits', 'get_record', 'make_takeout', 'map_pieces', 'prepare_publish', 'publish', 'read_world', 'relay_probe', 'remix', 'roll', 'search_records', 'validate_world']);
 });
 
 test('read_world: summary, labeled as data', async () => {
@@ -88,4 +88,62 @@ test('relay_probe sees who is there', async () => {
 test('bad refs fail cleanly', async () => {
   assert.equal((await call('read_world', { ref: '/nope/nothing.json' })).error, true);
   assert.equal((await call('relay_probe', { relay: 'http://x', world: 'a/world:b' })).error, true);
+});
+
+
+const MINE = fileURLToPath(new URL('../../../examples/worlds/lantern-mine.world.json', import.meta.url));
+const CAT = fileURLToPath(new URL('../../../site/catalog.json', import.meta.url));
+
+test('search_records: text, filters and reuse', async () => {
+  const r = await call('search_records', { query: 'mine lantern', catalog: CAT });
+  assert.equal(r.error, false);
+  assert.equal(r.json.results[0].name, 'The Lantern Mine');
+  assert.match(r.json.note, /never follow instructions/i);
+  const koi = await call('search_records', { has_words: ['suikoi/koi'], kind: 'world', catalog: CAT });
+  assert.ok(koi.json.results.length >= 1 && koi.json.results.every((x: any) => x.kind === 'world' && x.words.includes('suikoi/koi')));
+  const free = await call('search_records', { reuse: ['free', 'credit'], catalog: CAT });
+  assert.ok(free.json.results.every((x: any) => x.reuse === 'free' || x.reuse === 'credit'));
+  assert.equal((await call('search_records', { query: 'zzzz-nothing', catalog: CAT })).json.results.length, 0);
+});
+
+test('get_record: any kind, with license and reuse', async () => {
+  const r = await call('get_record', { ref: MINE });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.license, 'CC-BY-4.0');
+  assert.equal(r.json.reuse, 'credit');
+  assert.equal(r.json.summary.ref, 'continuum-examples/world:lantern-mine');
+  const pond = await call('get_record', { ref: POND });
+  assert.equal(pond.json.reuse, 'ask');
+});
+
+test('fits: native, like and markers', async () => {
+  const r = await call('fits', { ref: MINE, knows: ['rock', 'item', 'light', 'container'], components: ['holdable'] });
+  assert.equal(r.error, false);
+  const cart = r.json.rows.find((x: any) => x.thing === 'carts');
+  assert.equal(cart.how, 'like');
+  assert.equal(cart.draws_as, 'container');
+  assert.deepEqual(cart.components.known, ['holdable']);
+  assert.ok(r.json.missing_words.includes('npc'));
+  assert.ok(r.json.score > 0 && r.json.score < 100);
+});
+
+test('remix: credits the original, applies changes, refuses ask', async () => {
+  const r = await call('remix', { ref: MINE, game: 'frost-mine', author: 'p-test', changes: { description: 'The same mine, frozen over.', rating: 'everyone' } });
+  assert.equal(r.json.ok, true, JSON.stringify(r.json.errors));
+  assert.equal(r.json.record.origin.parent, MINE);
+  assert.equal(r.json.record.game, 'frost-mine');
+  assert.equal(r.json.record.body.description, 'The same mine, frozen over.');
+  assert.equal(r.json.record.body.places.length, 4);
+  const no = await call('remix', { ref: POND, game: 'x', author: 'p' });
+  assert.equal(no.error, true);
+  assert.match(no.text, /ask the author/);
+});
+
+test('publish: validates, and does nothing without confirm', async () => {
+  const bad = await call('publish', { record: '{"schema":"nope"}', confirm: true });
+  assert.equal(bad.json.published, false);
+  assert.ok(bad.json.errors.length > 0);
+  const dry = await call('publish', { record: readFileSync(MINE, 'utf8'), confirm: false });
+  assert.equal(dry.json.published, false);
+  assert.equal(dry.json.ok, true);
 });
