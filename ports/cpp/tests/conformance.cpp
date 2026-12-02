@@ -1,0 +1,91 @@
+// Runs the conformance kit against continuum.hpp: sections hash, roll, license, layout.
+//   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance
+#include "continuum.hpp"
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
+using namespace continuum;
+static std::string dir = "../../conformance";
+static json::Value load(const std::string& f) {
+  std::ifstream in(dir + "/" + f, std::ios::binary);
+  if (!in) throw std::runtime_error("can't read " + dir + "/" + f);
+  std::stringstream ss; ss << in.rdbuf();
+  return json::parse(ss.str());
+}
+static int failed = 0;
+static void report(const std::string& name, const std::vector<std::pair<std::string, bool>>& res) {
+  int pass = 0;
+  for (auto& r : res) if (r.second) pass++; else if (failed < 20) std::cout << "  FAIL " << name << ": " << r.first << "\n";
+  if (pass != (int)res.size()) failed++;
+  std::cout << (pass == (int)res.size() ? "pass  " : "FAIL  ") << name << ": " << pass << "/" << res.size() << "\n";
+}
+static bool cell_eq(const Cell& c, const json::Value& j) { return c.x == (long long)j["x"].num() && c.y == (long long)j["y"].num(); }
+static bool rect_eq(const Rect& r, const json::Value& j, bool named) {
+  return (!named || r.place == j["place"].str()) && r.x == (long long)j["x"].num() && r.y == (long long)j["y"].num() &&
+         r.w == (long long)j["w"].num() && r.h == (long long)j["h"].num();
+}
+static bool layout_eq(const Layout& L, const json::Value& e) {
+  if (e["layout"].str() != "continuum.layout/0") return false;
+  auto& ep = e["places"].items(); if (ep.size() != L.places.size()) return false;
+  for (size_t i = 0; i < ep.size(); i++) if (!rect_eq(L.places[i], ep[i], true)) return false;
+  auto& pa = e["paths"].items(); if (pa.size() != L.paths.size()) return false;
+  for (size_t i = 0; i < pa.size(); i++) {
+    if (L.paths[i].from != pa[i]["from"].str() || L.paths[i].to != pa[i]["to"].str()) return false;
+    auto& pts = pa[i]["points"].items(); if (pts.size() != L.paths[i].points.size()) return false;
+    for (size_t k = 0; k < pts.size(); k++) if (!cell_eq(L.paths[i].points[k], pts[k])) return false;
+  }
+  auto& th = e["things"].items(); if (th.size() != L.things.size()) return false;
+  for (size_t i = 0; i < th.size(); i++) {
+    auto& t = L.things[i]; auto& j = th[i];
+    if (t.place != j["place"].str() || t.id != j["id"].str() || t.kind != j["kind"].str() || t.as != j["as"].str() || t.is != j["is"].str("")) return false;
+    if (t.radius != (long long)j["radius"].num(-1)) return false;
+    auto& cs = j["cells"].items(); if (cs.size() != t.cells.size()) return false;
+    for (size_t k = 0; k < cs.size(); k++) if (!cell_eq(t.cells[k], cs[k])) return false;
+  }
+  return rect_eq(L.bounds, e["bounds"], false);
+}
+
+int main(int argc, char** argv) {
+  if (argc > 1) dir = argv[1];
+  std::vector<std::pair<std::string, bool>> res;
+  auto doc_hash = load("cases/hash.json");
+  for (auto& c : doc_hash["cases"].items())
+    res.push_back({c["name"].str(), fnv1a32(c["input"].str()) == (uint32_t)c["expect"].num()});
+  report("hash", res);
+
+  res.clear();
+  std::map<std::string, json::Value> worlds;
+  auto doc_roll = load("cases/roll.json");
+  for (auto& c : doc_roll["cases"].items()) {
+    std::string wf = c["input"]["world"].str();
+    if (!worlds.count(wf)) worlds[wf] = load(wf);
+    bool ok = false;
+    try {
+      Outcome o = roll(worlds[wf], c["input"]["table"].str(), c["input"]["seed"].str());
+      auto& e = c["expect"];
+      ok = o.entry == (int)e["entry"].num() && o.nothing == (e["nothing"].type == json::Value::Bool && e["nothing"].b);
+      if (e["size"].is_number()) ok = ok && o.has_size && o.size == (long long)e["size"].num();
+      else ok = ok && !o.has_size;
+      ok = ok && o.variant == e["variant"].str("");
+    } catch (std::exception& ex) { ok = false; }
+    res.push_back({c["name"].str(), ok});
+  }
+  report("roll", res);
+
+  res.clear();
+  auto doc_license = load("cases/license.json");
+  for (auto& c : doc_license["cases"].items())
+    res.push_back({c["name"].str(), is_license(c["input"]) == c["expect"]["valid"].b && reuse_of(c["input"]) == c["expect"]["reuse"].str()});
+  report("license", res);
+
+  res.clear();
+  auto doc_layout = load("cases/layout.json");
+  for (auto& c : doc_layout["cases"].items()) {
+    bool ok = false;
+    try { ok = layout_eq(layout(c["input"]), c["expect"]); } catch (std::exception& ex) { std::cout << "  " << ex.what() << "\n"; }
+    res.push_back({c["name"].str(), ok});
+  }
+  report("layout", res);
+  return failed ? 1 : 0;
+}

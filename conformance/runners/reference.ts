@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, validateWorld, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, validateWorld, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -37,5 +37,8 @@ for (const c of tk.cases) {
   tres.push(r.ok === c.expect.ok && r.checked === c.expect.checked && w.ok === c.expect.witness);
 }
 report('takeout', tres);
+report('layout', load('cases/layout.json').cases.map((c: any) => JSON.stringify(sortKeys(layoutWorld(c.input))) === JSON.stringify(sortKeys(c.expect))));
 report('license', load('cases/license.json').cases.map((c: any) => isLicense(c.input) === c.expect.valid && reuseOf(c.input) === c.expect.reuse));
 process.exit(fail ? 1 : 0);
+
+function sortKeys(v: any): any { return Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, sortKeys(v[k])])) : v; }

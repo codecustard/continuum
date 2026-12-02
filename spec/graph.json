@@ -370,6 +370,36 @@
       ]
     },
     {
+      "id": "layout",
+      "name": "Grid layout (continuum.layout/0)",
+      "summary": "A deterministic layout of a world on cells (places as squares along exits, things and doors as cells, area nouns with a radius, paths) for block, voxel and tile games.",
+      "docs": [
+        "docs/layout.md",
+        "docs/proposals/0003-layout.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/layout.ts",
+          "symbol": "layoutWorld"
+        },
+        {
+          "file": "packages/world/src/layout.ts",
+          "symbol": "LAYOUT"
+        }
+      ],
+      "tests": [
+        "packages/world/test/layout.test.ts",
+        "ports/cpp/tests/conformance.cpp"
+      ],
+      "conformance": [
+        "layout"
+      ],
+      "depends_on": [
+        "world",
+        "vocabulary"
+      ]
+    },
+    {
       "id": "roll",
       "name": "Outcomes (continuum.roll/0)",
       "summary": "Deterministic weighted pick from a world's table: FNV-1a over '<world>|<table>|<seed>#i', integers only, same result in every engine.",
@@ -555,7 +585,8 @@
         "ed25519",
         "witness-message",
         "takeout",
-        "license"
+        "license",
+        "layout"
       ]
     },
     {
@@ -615,6 +646,19 @@
       "sections": [
         "hash",
         "roll"
+      ]
+    },
+    {
+      "id": "cpp",
+      "name": "C++ (`ports/cpp`)",
+      "path": "ports/cpp",
+      "runner": "cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance",
+      "runner_file": "ports/cpp/tests/conformance.cpp",
+      "sections": [
+        "hash",
+        "roll",
+        "license",
+        "layout"
       ]
     }
   ]

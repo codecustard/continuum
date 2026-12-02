@@ -2,6 +2,10 @@
 
 Newest first. One line of why each.
 
+## 2026-12-02
+
+- **Grid layout and a C++ header, from the first outside run.** A C++ voxel MMO's agent loaded the pond but built nothing recognizable: a world says what, not where in blocks. `continuum.layout/0` (proposal 0003, accepted) lays any world out on cells the same way in every engine; `ports/cpp/include/continuum.hpp` (no dependencies) does hash, roll, license and layout. AGENTS.md now says to check the result by looking, not by a log line.
+
 ## 2026-12-01
 
 - **A library agents can use.** Records can carry a `license` (SPDX; proposal 0002, accepted) and `reuseOf()` turns it into free / credit / share-alike / ask; no license means ask. `site/catalog.json` lists published records (built offline from snapshots in `catalog/`, checked in CI) with what's in each: words, components, tables, links, license. The MCP server gains `search_records`, `get_record`, `fits` (what your engine can draw), `remix` (credits the original; refuses "ask") and `publish` (Walrus testnet only, with an explicit confirm). The `make-a-world` skill makes a world from a description; first one: The Lantern Mine (`examples/worlds/`). Hand-kept catalog for now; discovery from Sui events when there are more records.

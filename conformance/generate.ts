@@ -7,7 +7,7 @@ import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
   fnv1a32, roll, describeOutcome, validateWorld, parseWorld, worldRef,
-  makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf,
+  makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
 } from '../packages/world/src/index.ts';
 
 const here = new URL('./', import.meta.url);
@@ -163,4 +163,39 @@ out('cases/license.json', {
   cases: licenseInputs.map((input) => ({ name: JSON.stringify(input)?.slice(0, 24) ?? String(input), input, expect: { valid: isLicense(input), reuse: reuseOf(input) } })),
 });
 
-console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, ${licenseInputs.length} license`);
+// ---- layout: continuum.layout/0, worlds on a grid for block/voxel/tile games ----
+const layoutWorlds: [string, any][] = [
+  ['pond', pond],
+  ['savanna', worlds.savanna],
+  ['lantern-mine', JSON.parse(readFileSync(new URL('../examples/worlds/lantern-mine.world.json', import.meta.url), 'utf8'))],
+  ['minimal', JSON.parse(readFileSync(new URL('../packages/world/fixtures/valid/minimal.world.json', import.meta.url), 'utf8'))],
+];
+{
+  // Edge cases: a crowded hub (slides past taken spots), unreachable places, things without `at`, counts, corners.
+  // Every case is a valid world; layoutWorld is only defined for valid worlds.
+  const thing = (id: string, is: string, extra: any = {}) => ({ id, is, name: id, description: id, ...extra });
+  const place = (id: string, size: string, exits: any[], things: any[] = []) => ({ id, name: id, description: id, size, exits, things });
+  layoutWorlds.push(['edges', {
+    schema: 'continuum.content/0', game: 'conformance', kind: 'world', id: 'edges', name: 'Edges',
+    origin: { author: 'conformance', parent: null, game: 'conformance' }, published: '2026-12-02T00:00:00Z',
+    body: { world: 'continuum.world/0', vocab: 'continuum.vocab/0', description: 'Layout edge cases.', rating: 'everyone', start: 'hub',
+      places: [
+        place('hub', 'large', [{ to: 'a', dir: 'n', description: 'a' }, { to: 'b', dir: 'up', description: 'b' }, { to: 'c', description: 'c' }, { to: 'd', dir: 'w', description: 'd' }],
+          [thing('t1', 'rock'), thing('t2', 'plant', { count: 9 }), thing('t3', 'edges/gizmo', { like: 'item' }), thing('t5', 'water', { at: { x: 1, y: 0 } })]),
+        place('a', 'small', [{ to: 'hub', dir: 's', description: 'hub' }]),
+        place('b', 'medium', [{ to: 'hub', dir: 'down', description: 'hub' }], [thing('b1', 'ground', { at: { x: 0.5, y: 0.5 } })]),
+        place('c', 'small', [{ to: 'a', dir: 'e', description: 'a' }]),
+        place('d', 'small', []),
+        place('lost1', 'small', []),
+        place('lost2', 'large', [{ to: 'lost1', dir: 'n', description: 'x' }]),
+      ],
+      doors: [{ id: 'gate', place: 'hub', description: 'gate' }, { id: 'side', place: 'd', at: { x: 0, y: 1 }, description: 'side' }] },
+  }]);
+}
+out('cases/layout.json', {
+  section: 'layout', spec: SPEC + 'layout.md',
+  description: 'Lay a world out on a grid: input is a world record, expect is the whole layout (places, paths, things, bounds). Compare as JSON values (key order does not matter; array order does).',
+  cases: layoutWorlds.map(([name, w]) => ({ name, input: w, expect: layoutWorld(w) })),
+});
+
+console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, ${licenseInputs.length} license, ${layoutWorlds.length} layout`);

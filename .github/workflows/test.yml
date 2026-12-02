@@ -36,6 +36,8 @@ jobs:
         with: { go-version: "1.22" }
       - run: cd ports/go && go test ./...
       - run: cd ports/rust && cargo test
+      - name: C++ header passes the kit
+        run: cd ports/cpp && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance
   godot:
     runs-on: ubuntu-latest
     steps:
