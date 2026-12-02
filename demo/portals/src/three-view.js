@@ -309,4 +309,4 @@ function frame(time) {
 buildPlace();
 syncOthers();
 requestAnimationFrame(frame);
-window.portal = { session, panel, translations, made };
+window.portal = { session, panel, translations, made, camera };
