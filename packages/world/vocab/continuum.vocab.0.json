@@ -10,6 +10,6 @@
     "go", "look", "talk", "say", "give", "take", "drop", "use", "open", "sit", "fish", "fight", "trade", "wave", "enter"
   ],
   "components": [
-    "size", "holdable", "owner"
+    "size", "holdable", "owner", "model"
   ]
 }

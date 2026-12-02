@@ -169,3 +169,33 @@ test('example worlds are valid', async () => {
     assert.deepEqual(r.errors, [], f);
   }
 });
+
+test('model component: asset names must exist; vox needs cell_m', () => {
+  const v = load('fixtures/valid/model.world.json');
+  assert.equal(validateWorld(v).ok, true, JSON.stringify(validateWorld(v).errors));
+  const bad = validateWorld(load('fixtures/invalid/bad-model.world.json'));
+  const paths = bad.errors.map((e) => e.path);
+  assert.ok(paths.some((p) => p.endsWith('.glb')), 'missing asset');
+  assert.ok(paths.some((p) => p.endsWith('.cell_m')), 'vox without cell_m');
+  const viaRef = structuredClone(v);
+  const t = viaRef.body.places.find((p: any) => p.things?.length).things[0];
+  t.components.model = { glb: 'walrus:oQER7vRaQmaURpLbDepgLgsFFNJf3V5BZixhO8X8ess' };
+  assert.equal(validateWorld(viaRef).ok, true, 'a walrus: reference works without assets');
+  t.components.model = {};
+  assert.equal(validateWorld(viaRef).ok, false, 'needs glb or vox');
+});
+
+test('thing record: one object on its own', async () => {
+  const { validateThingRecord } = await import('../src/index.ts');
+  const rec = {
+    schema: 'continuum.content/0', game: 'hiili', kind: 'thing', id: 'little-lighthouse', name: 'Little lighthouse',
+    origin: { author: 'p-dfe0d1ca9dd9', parent: null, game: 'hiili' }, published: '2026-12-02T08:13:39Z', license: 'CC0-1.0',
+    assets: { 'sculpture.glb': 'oQER7vRaQmaURpLbDepgLgsFFNJf3V5BZixhO8X8ess' },
+    body: { vocab: 'continuum.vocab/0', rating: 'everyone',
+      thing: { id: 'sculpture', is: 'hiili/sculpture', like: 'structure', name: 'Little lighthouse', description: 'A small voxel lighthouse.', components: { model: { glb: 'sculpture.glb' }, size: { value: 97, unit: 'cm' } } } },
+  };
+  assert.deepEqual(validateThingRecord(rec).errors, []);
+  assert.equal(validateThingRecord({ ...rec, kind: 'world' }).ok, false);
+  assert.equal(validateThingRecord({ ...rec, body: { ...rec.body, thing: { ...rec.body.thing, at: { x: 0, y: 0 } } } }).ok, false);
+  assert.equal(validateThingRecord({ ...rec, body: { ...rec.body, thing: { ...rec.body.thing, components: { model: { glb: 'nope.glb' } } } } }).ok, false);
+});

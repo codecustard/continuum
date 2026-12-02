@@ -13,7 +13,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
   LIMITS, VOCAB, parseWorld, validateWorld, worldRef, roll, describeOutcome, makeTakeout, checkTakeout, verifyTakeoutWitness,
-  isLicense, reuseOf, nounKind,
+  isLicense, reuseOf, nounKind, validateThingRecord,
   type WorldRecord,
 } from '@continuum/world';
 // The rule-based interpreter lives with the demo engines; same code, reused here.
@@ -94,8 +94,8 @@ async function loadCatalog(src = CATALOG): Promise<any[]> {
 
 /** Envelope problems for any kind of record (worlds get the full validator). */
 function checkRecord(r: any): { ok: boolean; errors: string[]; warnings: string[] } {
-  if (r?.kind === 'world') {
-    const v = validateWorld(r);
+  if (r?.kind === 'world' || r?.kind === 'thing') {
+    const v = r.kind === 'world' ? validateWorld(r) : validateThingRecord(r);
     return { ok: v.ok, errors: v.errors.map((e) => `${e.path}: ${e.message}`), warnings: v.warnings.map((e) => `${e.path}: ${e.message}`) };
   }
   const errors: string[] = [];

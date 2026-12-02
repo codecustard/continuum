@@ -4,7 +4,7 @@
 // Sources: catalog/sources.json. Snapshots: catalog/records/<blobId>.json (node catalog/fetch.ts).
 // Every listed record must pass the checks below, or the build fails.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { validateWorld, reuseOf, isLicense, worldRef } from '../packages/world/src/index.ts';
+import { validateWorld, validateThingRecord, reuseOf, isLicense, worldRef } from '../packages/world/src/index.ts';
 
 const here = (p: string) => new URL(p, import.meta.url);
 const OUT = new URL('../site/catalog.json', import.meta.url);
@@ -44,6 +44,10 @@ function facets(r: any) {
       takeout: (b.takeout ?? []).length > 0,
     };
   }
+  if (r.kind === 'thing') {
+    const t = b.thing ?? {};
+    return { summary: cap(t.description ?? r.name, 280), rating: b.rating ?? null, words: uniq([t.is, t.like].filter(Boolean)), components: uniq(Object.keys(t.components ?? {})), model: !!t.components?.model };
+  }
   if (r.kind === 'takeout') {
     const t = b.thing ?? {};
     return { summary: cap(t.description ?? r.name, 280), words: uniq([t.is].filter(Boolean)), components: uniq(Object.keys(t.components ?? {})), from: b.derive?.from ?? null };
@@ -60,9 +64,9 @@ const records = sources.records.map((s) => {
   try { r = JSON.parse(text); } catch { errors.push(`${s.walrus}: not JSON`); return null; }
   const env = envelopeErrors(r);
   if (env.length) errors.push(`${s.walrus}: bad envelope (${env.join(', ')})`);
-  if (r.kind === 'world') {
-    const v = validateWorld(r);
-    if (!v.ok) errors.push(`${s.walrus}: invalid world (${v.errors.map((e) => `${e.path}: ${e.message}`).join('; ')})`);
+  if (r.kind === 'world' || r.kind === 'thing') {
+    const v = r.kind === 'world' ? validateWorld(r) : validateThingRecord(r);
+    if (!v.ok) errors.push(`${s.walrus}: invalid ${r.kind} (${v.errors.map((e) => `${e.path}: ${e.message}`).join('; ')})`);
   }
   return {
     ref: s.sui ? `sui:${s.sui}` : `walrus:${s.walrus}`,

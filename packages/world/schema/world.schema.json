@@ -68,14 +68,15 @@
     },
     "components": {
       "type": "object",
-      "description": "Component name -> plain data. Shared components are bare vocabulary words (size, holdable, owner); a game's own are namespaced (suikoi/koi). Engines ignore components they don't know.",
+      "description": "Component name -> plain data. Shared components are bare vocabulary words (size, holdable, owner, model); a game's own are namespaced (suikoi/koi). Engines ignore components they don't know.",
       "maxProperties": 32,
-      "propertyNames": { "anyOf": [ { "enum": ["size", "holdable", "owner"] }, { "pattern": "^[a-z0-9][a-z0-9-]{0,63}/[a-z0-9][a-z0-9-]{0,63}$" } ] },
+      "propertyNames": { "anyOf": [ { "enum": ["size", "holdable", "owner", "model"] }, { "pattern": "^[a-z0-9][a-z0-9-]{0,63}/[a-z0-9][a-z0-9-]{0,63}$" } ] },
       "additionalProperties": { "type": "object" },
       "properties": {
         "size": { "type": "object", "required": ["value", "unit"], "properties": { "value": { "type": "number" }, "unit": { "type": "string", "minLength": 1 } } },
         "holdable": { "type": "object" },
-        "owner": { "type": "object", "required": ["handle"], "properties": { "handle": { "type": "string", "minLength": 1, "maxLength": 128 } } }
+        "owner": { "type": "object", "required": ["handle"], "properties": { "handle": { "type": "string", "minLength": 1, "maxLength": 128 } } },
+        "model": { "type": "object", "dependentRequired": { "vox": ["cell_m"] }, "anyOf": [ { "required": ["glb"] }, { "required": ["vox"] } ], "properties": { "glb": { "type": "string", "minLength": 1, "maxLength": 1024 }, "vox": { "type": "string", "minLength": 1, "maxLength": 1024 }, "cell_m": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 }, "up": { "enum": ["y", "z"] } } }
       }
     },
     "thing": {

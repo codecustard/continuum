@@ -4,6 +4,7 @@ Newest first. One line of why each.
 
 ## 2026-12-02
 
+- **`kind: thing` and the `model` component** (proposal 0004, accepted; second implementation owed). From the first outside publisher's friction report: Hiili had to wrap each shared sculpture in a one-place world and invent a component to point at its glTF/voxel files. Now a single object is its own record kind, and any thing can point at its shape with `model`, which engines draw or skip.
 - **Grid layout and a C++ header, from the first outside run.** A C++ voxel MMO's agent loaded the pond but built nothing recognizable: a world says what, not where in blocks. `continuum.layout/0` (proposal 0003, accepted) lays any world out on cells the same way in every engine; `ports/cpp/include/continuum.hpp` (no dependencies) does hash, roll, license and layout. AGENTS.md now says to check the result by looking, not by a log line.
 
 ## 2026-12-01

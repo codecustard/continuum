@@ -1,0 +1,137 @@
+{
+  "schema": "continuum.content/0",
+  "game": "hiili",
+  "kind": "world",
+  "id": "sculpture-9370aaac",
+  "name": "Little lighthouse",
+  "origin": {
+    "author": "p-dfe0d1ca9dd9",
+    "parent": null,
+    "game": "hiili"
+  },
+  "published": "2026-12-02T08:13:39Z",
+  "license": "CC0-1.0",
+  "assets": {
+    "sculpture.glb": "oQER7vRaQmaURpLbDepgLgsFFNJf3V5BZixhO8X8ess",
+    "sculpture.vox": "PguBicZYsNq3_Wu8oowv7aOcZBeDfpc5XYkJf-C9ou0"
+  },
+  "body": {
+    "world": "continuum.world/0",
+    "vocab": "continuum.vocab/0",
+    "description": "One sculpture carved by a player in Hiili, shared for other games to show: Little lighthouse.",
+    "rating": "everyone",
+    "start": "plinth",
+    "places": [
+      {
+        "id": "plinth",
+        "name": "Little lighthouse",
+        "description": "A small open space with one sculpture standing in the middle.",
+        "size": "small",
+        "things": [
+          {
+            "id": "sculpture",
+            "is": "hiili/sculpture",
+            "like": "light",
+            "name": "Little lighthouse",
+            "description": "Little lighthouse, a sculpture carved by a player in Hiili out of red wool, stone, clay, gold ore and 1 more material, 97 cm tall, 69 cm wide and 69 cm deep. It lights up when used and can be used by anyone. Its exact shape is in sculpture.glb (a glTF model) and sculpture.vox (MagicaVoxel voxels).",
+            "at": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "verbs": [
+              "use"
+            ],
+            "hints": {
+              "palette": [
+                "#ea6969",
+                "#c8c8cb",
+                "#e5b695",
+                "#f7e281",
+                "#6f6f76"
+              ],
+              "style": "voxel sculpture, 32 cells to the metre",
+              "refs": [
+                "walrus:oQER7vRaQmaURpLbDepgLgsFFNJf3V5BZixhO8X8ess",
+                "walrus:PguBicZYsNq3_Wu8oowv7aOcZBeDfpc5XYkJf-C9ou0"
+              ]
+            },
+            "components": {
+              "size": {
+                "value": 97,
+                "unit": "cm"
+              },
+              "holdable": {},
+              "hiili/sculpture": {
+                "v": 1,
+                "model": "sculpture.glb",
+                "voxels": "sculpture.vox",
+                "grid": 32,
+                "cell_m": 0.03125,
+                "up": "y",
+                "origin": "the bottom of the block, in the middle across",
+                "box": {
+                  "x": [
+                    5,
+                    26
+                  ],
+                  "y": [
+                    0,
+                    30
+                  ],
+                  "z": [
+                    5,
+                    26
+                  ]
+                },
+                "materials": [
+                  {
+                    "name": "red wool",
+                    "cells": 1200,
+                    "color": "#ea6969"
+                  },
+                  {
+                    "name": "stone",
+                    "cells": 1152,
+                    "color": "#c8c8cb"
+                  },
+                  {
+                    "name": "clay",
+                    "cells": 1020,
+                    "color": "#e5b695"
+                  },
+                  {
+                    "name": "gold ore",
+                    "cells": 240,
+                    "color": "#f7e281"
+                  },
+                  {
+                    "name": "coal",
+                    "cells": 200,
+                    "color": "#6f6f76"
+                  }
+                ],
+                "behaviors": [
+                  "light on E",
+                  "E for anyone"
+                ],
+                "lit": false,
+                "blueprint": false
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "id": "plinth-door",
+        "place": "plinth",
+        "at": {
+          "x": 0.5,
+          "y": 0.9
+        },
+        "description": "The way up to the sculpture."
+      }
+    ]
+  }
+}

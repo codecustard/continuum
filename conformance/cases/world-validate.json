@@ -34,6 +34,16 @@
       }
     },
     {
+      "name": "valid/model.world.json",
+      "input": {
+        "world": "worlds/validate/valid-model.world.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
       "name": "valid/unknown-words.world.json",
       "input": {
         "world": "worlds/validate/valid-unknown-words.world.json"
@@ -51,6 +61,16 @@
       "expect": {
         "ok": false,
         "first_error_path": "$.license"
+      }
+    },
+    {
+      "name": "invalid/bad-model.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-bad-model.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.places[0].things[0].components[\"model\"].glb"
       }
     },
     {

@@ -57,7 +57,7 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
 | `wave` | Emote, greet | player, `npc` |
 | `enter` | Step through a door into another world | `door` |
 
-## Components (3)
+## Components (4)
 
 Shared [components](world.md#components): data any game may read. A game's own components are namespaced (`suikoi/koi`).
 
@@ -66,6 +66,7 @@ Shared [components](world.md#components): data any game may read. A game's own c
 | `size` | `{ "value": 31, "unit": "cm" }` | How big. Rolled sizes travel as this. |
 | `holdable` | `{}` | Can be carried and kept. |
 | `owner` | `{ "handle": "…" }` | Who it belongs to (a pseudonymous handle, per [content.md](content.md)). |
+| `model` | `{ "glb": "statue.glb", "vox": "statue.vox", "cell_m": 0.03125, "up": "y" }` | The thing's own shape. `glb` is a glTF binary (metres, Y up); `vox` is MagicaVoxel voxels, `cell_m` metres per voxel (required with `vox`); `up` is the up axis (`y` default). Each is a file name in the record's `assets` or a `walrus:`/`https:` reference. Engines that can load one draw it; others draw `like`. Load only what you can afford, and cap sizes. |
 
 ## Versioning
 
@@ -73,6 +74,8 @@ Shared [components](world.md#components): data any game may read. A game's own c
 - A world record names the version it was written against (`body.vocab`). Readers that know an older version still read it: newer words are simply unknown words (rule 4).
 
 ## Changes
+
+- 2026-12-02: component `model` added (a thing's own glTF/voxel shape). Asked for by the first outside game to publish (a voxel MMO sharing player sculptures), and needed by every engine that wants to draw another game's objects as they are rather than as their `like`.
 
 - 2026-12-01: added shared components `size`, `holdable`, `owner` (additive; still `continuum.vocab/0`).
 

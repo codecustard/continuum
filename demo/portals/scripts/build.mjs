@@ -10,11 +10,13 @@ copyFileSync(here('../../packages/world/fixtures/pond.world.json'), here('public
 copyFileSync(here('../../packages/world/fixtures/savanna.world.json'), here('public/worlds/savanna.world.json'));
 copyFileSync(here('../../packages/world/fixtures/pond-forest.chunk.json'), here('public/worlds/pond-forest.chunk.json'));
 copyFileSync(here('../../examples/worlds/lantern-mine.world.json'), here('public/worlds/lantern-mine.world.json'));
+copyFileSync(here('../../examples/worlds/sculpture-garden.world.json'), here('public/worlds/sculpture-garden.world.json'));
 writeFileSync(here('public/worlds/index.json'), JSON.stringify({
   'suikoi/world:the-pond': 'pond.world.json',
   'suikoi/world:the-pond#forest': 'pond-forest.chunk.json',
   'custard-savanna/world:the-savanna': 'savanna.world.json',
   'continuum-examples/world:lantern-mine': 'lantern-mine.world.json',
+  'continuum-examples/world:sculpture-garden': 'sculpture-garden.world.json',
 }, null, 2));
 // The savanna is written against three r158's classic build (window.THREE); vendored at build time.
 copyFileSync(here('../../node_modules/three-r158/build/three.min.js'), here('public/savanna/three.min.js'));

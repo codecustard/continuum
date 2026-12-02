@@ -29,6 +29,35 @@
       "depends_on": []
     },
     {
+      "id": "thing-record",
+      "name": "Thing record (kind: thing) and the model component",
+      "summary": "One object shared on its own (body.thing, no place); its own glTF/voxel shape in the shared `model` component.",
+      "docs": [
+        "docs/content.md#thing",
+        "docs/vocabulary.md#components-4",
+        "docs/proposals/0004-thing-and-model.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateThingRecord"
+        }
+      ],
+      "tests": [
+        "packages/world/test/validate.test.ts",
+        "packages/world/fixtures/valid/model.world.json",
+        "packages/world/fixtures/invalid/bad-model.world.json"
+      ],
+      "conformance": [
+        "world-validate"
+      ],
+      "depends_on": [
+        "content-record",
+        "components",
+        "vocabulary"
+      ]
+    },
+    {
       "id": "license",
       "name": "License (envelope `license`)",
       "summary": "Optional SPDX id or LicenseRef-… on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
@@ -265,7 +294,7 @@
       "docs": [
         "docs/world.md#components",
         "docs/world.md#continuum-is-ecs-across-games",
-        "docs/vocabulary.md#components-3"
+        "docs/vocabulary.md#components-4"
       ],
       "code": [
         {

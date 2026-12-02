@@ -3,6 +3,7 @@
 // core words. Extension words go: saved translation → interpreter (rules, offline) → `like`.
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { boot, mountPanel } from './ui.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
 import { isCoreNoun } from '@continuum/world';
@@ -97,6 +98,41 @@ function spread(t, i) {
   return { x: (t.at?.x ?? 0.5) + (r() - 0.5) * 0.25, y: (t.at?.y ?? 0.5) + (r() - 0.5) * 0.25 };
 }
 
+// A thing's own shape (the shared `model` component): load its glTF, true size (metres), in place
+// of the generic piece. Files come from the record's `assets` (Walrus blob ids) or walrus:/https: refs.
+const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
+const MODEL_MAX = 8 * 1024 * 1024;
+const gltf = new GLTFLoader();
+function modelUrl(name) {
+  if (typeof name !== 'string') return null;
+  if (name.startsWith('walrus:')) return AGG + encodeURIComponent(name.slice(7));
+  if (name.startsWith('https://')) return name;
+  const blob = session.world.assets?.[name];
+  return typeof blob === 'string' ? (blob.startsWith('https://') ? blob : AGG + encodeURIComponent(blob)) : null;
+}
+function loadModel(t, holder, fallback) {
+  const url = modelUrl(t.components?.model?.glb);
+  if (!url) return;
+  fetch(url).then((r) => {
+    if (!r.ok || Number(r.headers.get('content-length') ?? 0) > MODEL_MAX) throw new Error(`model ${r.status}`);
+    return r.arrayBuffer();
+  }).then((buf) => {
+    if (buf.byteLength > MODEL_MAX) throw new Error('model too big');
+    gltf.parse(buf, '', (g) => {
+      const m = g.scene;
+      if (t.components.model.up === 'z') m.rotation.x = -Math.PI / 2;
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      // This engine's choice: show shared models on a plinth at 3x, so a 1 m sculpture reads in a 24 m place.
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.6, 24), mat('#d9d4c7'));
+      plinth.position.y = 0.3; plinth.castShadow = plinth.receiveShadow = true;
+      m.scale.multiplyScalar(3);
+      m.position.y = 0.6;
+      holder.remove(fallback);
+      holder.add(plinth, m);
+    }, () => {});
+  }).catch(() => {}); // keep the fallback piece
+}
+
 function buildThing(t) {
   const x = translations.get(t.id); // saved or fresh translation for unknown words
   const key = isCoreNoun(t.is) ? t.is : x ? x.body.piece : t.like ?? 'marker';
@@ -111,6 +147,15 @@ function buildThing(t) {
     if (x?.body.scale) obj.scale.multiplyScalar(x.body.scale);
     if (obj.userData.swim) { obj.userData.swim.center = base.clone(); animated.push(obj); }
     if (obj.userData.bob !== undefined) { obj.userData.baseY = obj.position.y; animated.push(obj); }
+    if (t.components?.model?.glb) {
+      const holder = new THREE.Group();
+      holder.position.copy(obj.position);
+      obj.position.set(0, obj.position.y, 0);
+      holder.add(obj);
+      loadModel(t, holder, obj);
+      group.add(holder);
+      continue;
+    }
     group.add(obj);
   }
   return group;

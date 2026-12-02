@@ -53,13 +53,32 @@ Unknown top-level fields are allowed and ignored by readers that don't know them
 
 ### Shared kinds
 
-Most kinds are game-defined. Three are defined by Continuum, so any game can read them:
+Most kinds are game-defined. Four are defined by Continuum, so any game can read them:
 
 | `kind` | Body defined in | What it is |
 | --- | --- | --- |
 | `world` | [world.md](world.md) | A world as data: places, things, doors, outcome tables |
+| `thing` | [below](#thing) | One object on its own (a sculpture, an item, a creature) for any game to show |
 | `takeout` | [world.md](takeout.md) | Something a visitor took home from a world; `body.derive` credits the world |
 | `translation` | [world.md](world.md#filling-gaps-ai) | One engine's mapping of a thing it didn't know onto its own piece; credits the world |
+
+### `thing`
+
+One object, shared on its own: a player's sculpture, a weapon, a pet. The body is a [thing](world.md#things), as it would appear in a world, without a place:
+
+```json
+{ "schema": "continuum.content/0", "game": "hiili", "kind": "thing", "id": "little-lighthouse", "name": "Little lighthouse",
+  "origin": { "author": "p-dfe0d1ca9dd9", "parent": null, "game": "hiili" }, "published": "2026-12-02T08:13:39Z", "license": "CC0-1.0",
+  "assets": { "sculpture.glb": "<blobId>", "sculpture.vox": "<blobId>" },
+  "body": { "vocab": "continuum.vocab/0", "rating": "everyone",
+    "thing": { "id": "sculpture", "is": "hiili/sculpture", "like": "structure", "name": "Little lighthouse",
+      "description": "A small voxel lighthouse in red wool and stone.",
+      "components": { "model": { "glb": "sculpture.glb", "vox": "sculpture.vox", "cell_m": 0.03125, "up": "y" }, "size": { "value": 97, "unit": "cm" } } } } }
+```
+
+- `body.thing` takes everything a thing in a world takes (`is`, `like`, `name`, `description`, `verbs`, `hints`, `components`) except `at`, `table` and `count`, which only make sense in a place.
+- A game shows it however it likes: in an inventory, on a plinth, in a gallery. To put it in a world, a world lists it as a thing (copying it, with `origin.parent` crediting the record when it's a remix).
+- Its own 3D model goes in the shared [`model`](vocabulary.md#components-4) component. `validateThingRecord` in `packages/world` checks it.
 
 ## `origin`
 

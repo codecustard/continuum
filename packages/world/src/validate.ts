@@ -28,7 +28,7 @@ const SIZES = new Set(['small', 'medium', 'large']);
 const RATINGS = new Set(['everyone', 'teen', 'mature']);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-type Ctx = { errors: Issue[]; warnings: Issue[]; newerVocab?: boolean };
+type Ctx = { errors: Issue[]; warnings: Issue[]; newerVocab?: boolean; assets?: Set<string> };
 
 const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -111,8 +111,22 @@ function components(c: Ctx, v: any, path: string) {
     if (k === 'core') {
       if (name === 'size' && (typeof data.value !== 'number' || !Number.isFinite(data.value) || typeof data.unit !== 'string' || !data.unit)) err(c, p, 'size must be {value: number, unit: string}');
       if (name === 'owner' && (typeof data.handle !== 'string' || !data.handle || data.handle.length > 128)) err(c, p, 'owner must be {handle: string}');
+      if (name === 'model') modelComponent(c, data, p);
     }
   }
+}
+
+// model: the thing's own 3D model and/or voxels, as files in the record's `assets` (or walrus:/https: refs).
+const MODEL_REF = /^(walrus:[A-Za-z0-9_-]{1,128}|https:\/\/\S{1,1024})$/;
+function modelComponent(c: Ctx, d: any, p: string) {
+  if (d.glb === undefined && d.vox === undefined) return err(c, p, 'model needs glb or vox (or both)');
+  for (const f of ['glb', 'vox']) {
+    if (d[f] === undefined) continue;
+    if (typeof d[f] !== 'string' || !d[f] || d[f].length > 1024) { err(c, `${p}.${f}`, 'must be an asset name or a walrus:/https: reference'); continue; }
+    if (!MODEL_REF.test(d[f]) && c.assets && !c.assets.has(d[f])) err(c, `${p}.${f}`, `"${d[f]}" is not in the record's assets`);
+  }
+  if (d.vox !== undefined && !(typeof d.cell_m === 'number' && d.cell_m > 0 && d.cell_m <= 10)) err(c, `${p}.cell_m`, 'required with vox: the size of one voxel in metres (0 < cell_m <= 10)');
+  if (d.up !== undefined && d.up !== 'y' && d.up !== 'z') err(c, `${p}.up`, 'must be "y" or "z"');
 }
 
 function thingBase(c: Ctx, t: any, path: string) {
@@ -141,20 +155,10 @@ export function validateThing(input: unknown, path = '$'): ValidationResult {
   return { ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings };
 }
 
-export function validateWorld(input: unknown): ValidationResult {
-  const c: Ctx = { errors: [], warnings: [] };
-  const done = (): ValidationResult => ({ ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings });
-
-  if (!isObj(input)) {
-    err(c, '$', 'must be an object');
-    return done();
-  }
-  const r = input as any;
-
-  // Envelope (continuum.content/0)
+function envelope(c: Ctx, r: any, kind: string) {
   if (r.schema !== 'continuum.content/0') err(c, '$.schema', 'must be "continuum.content/0"');
   str(c, r, 'game', '$', { required: true, re: SLUG });
-  if (r.kind !== 'world') err(c, '$.kind', 'must be "world"');
+  if (r.kind !== kind) err(c, '$.kind', `must be "${kind}"`);
   str(c, r, 'id', '$', { required: true, max: 128 });
   str(c, r, 'name', '$', { required: true, max: LIMITS.name });
   str(c, r, 'published', '$', { required: true });
@@ -167,6 +171,44 @@ export function validateWorld(input: unknown): ValidationResult {
     else if (r.origin.parent !== null && typeof r.origin.parent !== 'string') err(c, '$.origin.parent', 'must be a string or null');
     str(c, r.origin, 'game', '$.origin', { required: true, re: SLUG });
   }
+
+  if (r.assets !== undefined) {
+    if (!isObj(r.assets) || Object.values(r.assets).some((v) => typeof v !== 'string')) err(c, '$.assets', 'must be an object of file name -> blob id or URL');
+    else c.assets = new Set(Object.keys(r.assets));
+  }
+}
+
+/** A record of kind "thing": one object on its own (a sculpture, an item, a creature), for any game to show. docs/content.md#thing */
+export function validateThingRecord(input: unknown): ValidationResult {
+  const c: Ctx = { errors: [], warnings: [] };
+  const done = (): ValidationResult => ({ ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings });
+  if (!isObj(input)) { err(c, '$', 'must be an object'); return done(); }
+  const r = input as any;
+  envelope(c, r, 'thing');
+  const b = r.body;
+  if (!isObj(b)) { err(c, '$.body', 'required object'); return done(); }
+  if (typeof b.vocab !== 'string' || !/^continuum\.vocab\/[0-9]+$/.test(b.vocab)) err(c, '$.body.vocab', 'must be like "continuum.vocab/0"');
+  else if (b.vocab !== 'continuum.vocab/0') (c.newerVocab = true), warn(c, '$.body.vocab', `written against ${b.vocab}; reading with continuum.vocab/0 (newer words are unknown words)`);
+  if (!RATINGS.has(b.rating)) err(c, '$.body.rating', 'must be everyone, teen or mature');
+  if (!isObj(b.thing)) err(c, '$.body.thing', 'required object (a thing, as in a world)');
+  else {
+    thingBase(c, b.thing, '$.body.thing');
+    for (const k of ['at', 'table', 'count']) if (b.thing[k] !== undefined) err(c, `$.body.thing.${k}`, `not allowed on a thing record (it has no place)`);
+  }
+  return done();
+}
+
+export function validateWorld(input: unknown): ValidationResult {
+  const c: Ctx = { errors: [], warnings: [] };
+  const done = (): ValidationResult => ({ ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings });
+
+  if (!isObj(input)) {
+    err(c, '$', 'must be an object');
+    return done();
+  }
+  const r = input as any;
+
+  envelope(c, r, 'world');
 
   // Body
   const b = r.body;
