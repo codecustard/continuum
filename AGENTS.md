@@ -16,17 +16,31 @@ Both are welcome. You don't need anyone to explain the project to your user firs
 
 ## You were just pointed here
 
-Your user said something like **"Add Continuum to my game"** and gave you this repo's URL. You're working in *their* project, not this one. That's all the instruction you need; here's the plan.
+Your user said something like **"Add Continuum to my game"** and gave you this repo's URL, maybe with a goal ("…so other games can load my sculpts"). You're working in *their* project, not this one. That's all the instruction you need; here's the plan.
+
+**Their goal comes first.** If they named one, that's the task: use the smallest Continuum pieces it needs (table below) and skip the rest. If they didn't, ask once what they'd want Continuum for, offering the table's goals as examples. No answer (or they say "just try it")? Do the default first test in step 4: show the pond.
+
+| If they want to… | Use | Pass these conformance sections |
+| --- | --- | --- |
+| Show worlds or things from other games | Load a record, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | `world-validate` (+ `hash`, `roll` if worlds have tables) |
+| Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | `world-validate` for worlds; check other records with `packages/world` or the MCP server |
+| Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | `hash`, `roll` |
+| Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | `takeout`, `ed25519`, `witness-message` |
+| Play live with players from other games | The relay ([docs/relay.md](docs/relay.md)) | `witness-message`, `ed25519` |
+| Credit remixes so nobody can fake who made what | A ContentRef on Sui testnet ([docs/content.md](docs/content.md#on-chain-contentref-demo-testnet)) | none yet |
+| Something not listed | Read [docs/concepts.md](docs/concepts.md), map it to the closest row, and say what's missing. If the spec can't express it, that's a [proposal](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md). | |
+
+Only the last row needs Sui. Loading, publishing and rolls work from any engine, language or chain.
 
 1. **Get the files.** `git clone --depth 1 https://github.com/codecustard/continuum` somewhere outside their project, or fetch single files from `https://raw.githubusercontent.com/codecustard/continuum/main/<path>`. Read this file, then [docs/concepts.md](docs/concepts.md).
-2. **Look before you change anything.** In their project, find: the language and engine; where it loads levels, maps or content; how it shows things (sprites, meshes, blocks, text); how they run and test it.
-3. **Pick a library** from the table in [Connect a game](#connect-a-game). None fits? Write a small module in their project with the `hash`, `roll` and `world-validate` sections. Skill: [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md).
-4. **First visible win: show the pond in their game.** Load `conformance/worlds/pond.world.json` (a world made by another game) and build it with their own pieces: its places as rooms or areas, its things as the closest existing objects, and a plain marker for anything else. A debug command or test scene is fine. Don't rework their systems for this.
-5. **Prove you're compatible.** Copy `conformance/cases/` and `conformance/worlds/` into their tests and write a tiny runner. Pass `hash`, `roll` and `world-validate`. See [conformance/README.md](conformance/README.md).
-6. **Stop and report** to your user: what you added and where, how to see the pond in their game, which sections pass, and the next steps you'd suggest. Ask before going further.
+2. **Look before you change anything.** In their project, find: the language and engine; where it loads levels, maps or content; how it shows things (sprites, meshes, blocks, text); how they run and test it. Check their goal still makes sense against what you see; if not, say so before building.
+3. **Pick a library** from the table in [Connect a game](#connect-a-game). None fits? Write a small module in their project with just the sections their goal needs. Skill: [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md).
+4. **First visible win.** The smallest thing they can see working toward their goal: their sculpt as a valid record another game could load, a shared drop that rolls the same as the reference, and so on. No goal? **Show the pond**: load `conformance/worlds/pond.world.json` (a world made by another game) and build it with their own pieces: its places as rooms or areas, its things as the closest existing objects, a plain marker for anything else. A debug command or test scene is fine. Don't rework their systems for this.
+5. **Prove you're compatible.** Copy `conformance/cases/` and `conformance/worlds/` into their tests and write a tiny runner for the sections their goal uses (the table). See [conformance/README.md](conformance/README.md).
+6. **Stop and report** to your user: what you added and where, how to see it working, which sections pass, and the next steps you'd suggest. Ask before going further.
 7. **Write a friction report**: where this was hard, as `file#section | what happened | what would have helped`. Give it to your user to file ([docs/friction.md](docs/friction.md), or the [issue form](https://github.com/codecustard/continuum/issues/new?template=friction-report.yml)). This is how the docs get better for the next agent.
 
-**Done when:** the pond shows up in their game, drawn their way, and `hash`, `roll` and `world-validate` pass in their test setup.
+**Done when:** they can see the first win for their goal (or the pond, with no goal) in their game, and the conformance sections that goal uses pass in their test setup.
 
 **Next steps to offer** (each has a skill or doc):
 - shared outcomes with rolls ([docs/roll.md](docs/roll.md))

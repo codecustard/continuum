@@ -10,8 +10,8 @@ Goal: the user's game loads a Continuum world or record made by another game, sh
 ## 0. Orient (5 minutes)
 - Read `AGENTS.md`, then `docs/concepts.md` and `docs/agents.md` in this repo. `docs/agents.md` is the step-by-step; this skill is the checklist around it.
 - Identify the game's engine/language and find the closest implementation (table in `AGENTS.md`). If none fits, run the `port-to-a-language` skill first for the sections you need (at least `hash` and `roll`; add `world-validate` before loading strangers' worlds).
-- Decide the scope with the user only if it's genuinely unclear. Default: read side first (load + draw), then rolls, then take-outs.
-- First-run finish line (from `AGENTS.md` "You were just pointed here"): the pond shows up in the user's game, drawn their way, and `hash`, `roll` and `world-validate` pass. Stop and report there before steps 4-5.
+- **The user's goal sets the scope.** If they named one ("so other games can load my sculpts"), do only the steps below it needs (goal table in `AGENTS.md` "You were just pointed here"). If they didn't, ask once; no answer means the default: read side first (load + draw), then rolls, then take-outs.
+- First-run finish line: the first visible win for their goal (or, with no goal, the pond drawn their way), and the conformance sections that goal uses pass. Stop and report there before going further.
 
 ## 1. Load
 - Fetch a record: local file first (`packages/world/fixtures/pond.world.json`, `conformance/worlds/`), then Walrus (`https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blobId>`) or a Sui ContentRef (GraphQL `https://graphql.testnet.sui.io/graphql`; the query is in `godot/addons/continuum/continuum.gd` `get_content_ref`).

@@ -18,7 +18,7 @@ Left out on purpose: trust and anti-cheat, balance, economy, and shared field na
 
 New here? Start with [`docs/concepts.md`](docs/concepts.md). Everything else is in [`docs/`](docs/).
 
-Using an AI agent? Tell it: **"Add Continuum to this game: github.com/codecustard/continuum"**. It will find [`AGENTS.md`](AGENTS.md) and take it from there. It covers connecting a game and improving this repo, with skills in [`.claude/skills/`](.claude/skills/) and the [conformance kit](conformance/README.md) as the test of compatibility.
+Using an AI agent? Tell it: **"Add Continuum to this game: github.com/codecustard/continuum"**, plus what you want it for if you know (*"…so other games can load my levels"*). It will find [`AGENTS.md`](AGENTS.md) and take it from there. It covers connecting a game and improving this repo, with skills in [`.claude/skills/`](.claude/skills/) and the [conformance kit](conformance/README.md) as the test of compatibility.
 
 ## Package
 

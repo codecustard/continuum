@@ -2,7 +2,7 @@
 
 > An open standard (MIT) for games that build on each other. A level, character or whole world made in one game can be loaded, drawn its own way and remixed in another, with credit that follows it. Content is plain JSON records on Walrus; worlds are described by meaning (places, things, doors, outcome tables), not geometry; shared outcomes come from a deterministic roll every engine agrees on; the credit trail lives on Sui. Testnet. No token.
 
-Agents: start with AGENTS.md. If your user just asked you to "add Continuum to my game", follow its section "You were just pointed here": inspect their project, show the pond world in their game their way, pass the conformance kit's hash, roll and world-validate sections, then report. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
+Agents: start with AGENTS.md. If your user just asked you to "add Continuum to my game", follow its section "You were just pointed here": do what your user wants Continuum for (ask once if they didn't say), using only the pieces it needs; with no goal, show the pond world in their game their way. Pass the conformance sections that goal uses, then report. Loading, publishing and rolls need no particular chain; only verified credit uses Sui. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
 
 ## Start
 - [AGENTS.md](https://raw.githubusercontent.com/codecustard/continuum/main/AGENTS.md): guide for agents connecting a game or improving the repo
