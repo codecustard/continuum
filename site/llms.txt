@@ -2,7 +2,7 @@
 
 > An open standard (MIT) for games that build on each other. A level, character or whole world made in one game can be loaded, drawn its own way and remixed in another, with credit that follows it. Content is plain JSON records on Walrus; worlds are described by meaning (places, things, doors, outcome tables), not geometry; shared outcomes come from a deterministic roll every engine agrees on; the credit trail lives on Sui. Testnet. No token.
 
-Agents: start with AGENTS.md. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
+Agents: start with AGENTS.md. If your user just asked you to "add Continuum to my game", follow its section "You were just pointed here": inspect their project, show the pond world in their game their way, pass the conformance kit's hash, roll and world-validate sections, then report. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
 
 ## Start
 - [AGENTS.md](https://raw.githubusercontent.com/codecustard/continuum/main/AGENTS.md): guide for agents connecting a game or improving the repo
@@ -25,9 +25,15 @@ Agents: start with AGENTS.md. Compatibility is defined by the conformance kit: p
 - [MCP server](https://github.com/codecustard/continuum/tree/main/packages/mcp)
 - [Ports: Python, Go, Rust](https://github.com/codecustard/continuum/tree/main/ports)
 
+## Skills (plain instructions; read them by URL)
+- [integrate-a-game](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/integrate-a-game/SKILL.md)
+- [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md)
+- [propose-a-spec-change](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md)
+- [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
+- [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
+
 ## Contributing
 - [How the spec changes](https://raw.githubusercontent.com/codecustard/continuum/main/docs/proposals/README.md)
-- [Repo skills](https://github.com/codecustard/continuum/tree/main/.claude/skills): integrate a game, port to a language, propose a spec change, add a vocabulary word, write a conformance test
 
 ## Optional
 - [Glossary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/glossary.md)
