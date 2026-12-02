@@ -6,7 +6,7 @@ The cases are plain JSON: an input, and the answer the reference implementation 
 
 ## Sections
 
-Implement the sections your game needs. Each one builds on the one above it.
+Implement the sections your game needs. The first six build on each other; `license` stands alone.
 
 | Section | File | You implement | Spec | Needed for |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Implement the sections your game needs. Each one builds on the one above it.
 | `ed25519` | [cases/ed25519.json](cases/ed25519.json) | Ed25519 verify (RFC 8032) | [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) | checking relay witnesses |
 | `witness-message` | [cases/witness-message.json](cases/witness-message.json) | the exact text a relay signs | [relay.md](../docs/relay.md) | checking relay witnesses |
 | `takeout` | [cases/takeout.json](cases/takeout.json) | check a take-out: re-roll it, verify its witness | [takeout.md](../docs/takeout.md) | accepting things from other worlds |
+| `license` | [cases/license.json](cases/license.json) | is a `license` value well-formed, and what may others do with the record | [content.md](../docs/content.md#license) | reusing or remixing other people's records |
 
 Most languages have Ed25519 built in or in a standard library. Use it; the section is here so you can confirm the wiring.
 
@@ -38,14 +39,14 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 
 ## Who passes what
 
-| Implementation | Runner | hash | roll | world-validate | ed25519 | witness-message | takeout |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | ✓ | – |
-| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | – | ✓ | ✓ | ✓ |
-| Python (`ports/python`) | `python3 conformance/runners/python.py` | ✓ | ✓ | – | – | – | – |
-| Go (`ports/go`) | `cd ports/go && go test ./...` | ✓ | ✓ | – | – | – | – |
-| Rust (`ports/rust`) | `cd ports/rust && cargo test` | ✓ | ✓ | – | – | – | – |
+| Implementation | Runner | hash | roll | world-validate | ed25519 | witness-message | takeout | license |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | ✓ | – | – |
+| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |
+| Python (`ports/python`) | `python3 conformance/runners/python.py` | ✓ | ✓ | – | – | – | – | ✓ |
+| Go (`ports/go`) | `cd ports/go && go test ./...` | ✓ | ✓ | – | – | – | – | – |
+| Rust (`ports/rust`) | `cd ports/rust && cargo test` | ✓ | ✓ | – | – | – | – | – |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 

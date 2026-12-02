@@ -74,6 +74,8 @@ export type ContentRecord<B = unknown> = {
   body: B;
   assets?: Record<string, string>;
   published: string;
+  /** SPDX id or LicenseRef-…; absent means ask the author (docs/content.md "license"). */
+  license?: string;
 };
 
 export type WorldRecord = ContentRecord<WorldBody> & { kind: 'world' };

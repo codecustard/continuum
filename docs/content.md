@@ -47,6 +47,7 @@ First user: Every One Counts publishes player-made runs and packs this way.
 | `body` | yes | The content, in the game's own format (below). |
 | `assets` | no | Files the body refers to: path used in `body` → blob ID. |
 | `published` | yes | When it was published, RFC 3339 in UTC. Set by the publisher, so not proof of anything. |
+| `license` | no | What others may do with it: an [SPDX id](https://spdx.org/licenses/) or `LicenseRef-<name>` (below). |
 
 Unknown top-level fields are allowed and ignored by readers that don't know them.
 
@@ -85,6 +86,21 @@ One string, in one of these forms:
 The first form is what Every One Counts writes today. For anything that crosses games, prefer `walrus:` (another record) or `sui:` (an on-chain object): those can be fetched without knowing the other game's internals. `game/kind:id` only names the item; the reader has to know how to find it.
 
 A reference is a claim by the author or publisher. The parent may not exist, may be unreachable, or may say something different. Readers show it as "says it's a remix of …", and only treat it as fact when they can check it.
+
+## `license`
+
+Optional. An [SPDX license id](https://spdx.org/licenses/) (`CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, `MIT`) or `LicenseRef-<name>` for anything else. Ids are case-sensitive. A malformed value is an error.
+
+What a reader (a game or an agent) may do without asking:
+
+| Reuse | Licenses | Means |
+| --- | --- | --- |
+| `free` | `CC0-1.0`, `Unlicense`, `0BSD` | Reuse and remix; credit welcome |
+| `credit` | `CC-BY-4.0`, `CC-BY-3.0`, `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `Zlib` | Reuse and remix; keep the credit (`origin.parent` does this) |
+| `share-alike` | `CC-BY-SA-4.0`, `CC-BY-SA-3.0` | As `credit`, and remixes carry the same license |
+| `ask` | No `license`, anything else (including non-commercial and no-derivatives licenses) | Don't reuse without the author's OK |
+
+**No license means ask.** Loading and showing a record in a game is always fine (that's what publishing is for); `license` is about copying it into your own content or remixing it. `reuseOf(license)` in `packages/world` gives the answer; the conformance kit's `license` section pins it down. The license is the publisher's claim, like everything else in the envelope.
 
 ## `body`
 

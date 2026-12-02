@@ -21,6 +21,7 @@
       }
     },
     "published": { "type": "string", "format": "date-time" },
+    "license": { "type": "string", "pattern": "^(LicenseRef-[A-Za-z0-9.-]{1,64}|(?!LicenseRef-)[A-Za-z0-9][A-Za-z0-9.+-]{0,63})$" },
     "assets": { "type": "object", "additionalProperties": { "type": "string" } },
     "body": { "$ref": "#/$defs/body" }
   },

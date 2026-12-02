@@ -7,7 +7,7 @@ import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
   fnv1a32, roll, describeOutcome, validateWorld, parseWorld, worldRef,
-  makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage,
+  makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf,
 } from '../packages/world/src/index.ts';
 
 const here = new URL('./', import.meta.url);
@@ -154,4 +154,13 @@ out('cases/takeout.json', {
   relay_key: relayKey,
   cases: tcases,
 });
-console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout`);
+// ---- license: the optional envelope field, and what others may do ----
+const licenseInputs: unknown[] = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'CC-BY-NC-4.0', 'MIT', 'Apache-2.0', 'Unlicense', 'LicenseRef-ask-first',
+  'LicenseRef-', 'CC BY 4.0', '', '-MIT', 'x'.repeat(65), 'cc0-1.0', null, 42];
+out('cases/license.json', {
+  section: 'license', spec: SPEC + 'content.md#license',
+  description: 'For a record\'s `license` value: valid = is it a well-formed SPDX id or LicenseRef-<name> (non-strings are invalid); reuse = free | credit | share-alike | ask (anything invalid or unknown is ask). Ids are case-sensitive.',
+  cases: licenseInputs.map((input) => ({ name: JSON.stringify(input)?.slice(0, 24) ?? String(input), input, expect: { valid: isLicense(input), reuse: reuseOf(input) } })),
+});
+
+console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, ${licenseInputs.length} license`);

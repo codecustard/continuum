@@ -29,6 +29,46 @@
       "depends_on": []
     },
     {
+      "id": "license",
+      "name": "License (envelope `license`)",
+      "summary": "Optional SPDX id or LicenseRef-… on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
+      "docs": [
+        "docs/content.md#license",
+        "docs/proposals/0002-license.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/license.ts",
+          "symbol": "isLicense"
+        },
+        {
+          "file": "packages/world/src/license.ts",
+          "symbol": "reuseOf"
+        },
+        {
+          "file": "packages/world/src/license.ts",
+          "symbol": "LICENSE_RE"
+        },
+        {
+          "file": "godot/addons/continuum/license.gd",
+          "symbol": "reuse_of"
+        },
+        {
+          "file": "godot/addons/continuum/license.gd",
+          "symbol": "is_license"
+        }
+      ],
+      "tests": [
+        "packages/world/test/validate.test.ts"
+      ],
+      "conformance": [
+        "license"
+      ],
+      "depends_on": [
+        "content-record"
+      ]
+    },
+    {
       "id": "content-ref",
       "name": "ContentRef on Sui",
       "summary": "A frozen Sui object pointing at a record on Walrus; remixes link to their parent through provenance::derive, so credit can't be faked.",
@@ -492,7 +532,8 @@
         "world-validate",
         "ed25519",
         "witness-message",
-        "takeout"
+        "takeout",
+        "license"
       ]
     },
     {
@@ -516,7 +557,8 @@
         "roll",
         "ed25519",
         "witness-message",
-        "takeout"
+        "takeout",
+        "license"
       ]
     },
     {
@@ -527,7 +569,8 @@
       "runner_file": "conformance/runners/python.py",
       "sections": [
         "hash",
-        "roll"
+        "roll",
+        "license"
       ]
     },
     {

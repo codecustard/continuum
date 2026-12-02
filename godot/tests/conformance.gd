@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, ed25519, witness-message, takeout. world-validate: not in the addon yet.
+## Sections: hash, roll, ed25519, witness-message, takeout, license. world-validate: not in the addon yet.
 
 var kit := ""
 var fail := 0
@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var R = load("res://addons/continuum/roll.gd")
 	var E = load("res://addons/continuum/ed25519.gd")
 	var T = load("res://addons/continuum/takeout.gd")
+	var L = load("res://addons/continuum/license.gd")
 
 	var res := []
 	for c in _load("cases/hash.json").cases:
@@ -55,6 +56,11 @@ func _initialize() -> void:
 			printerr("  takeout %s: got ok=%s checked=%s witness=%s (%s)" % [c.name, r.ok, r.checked, wit.ok, r.reason])
 		res.append(ok)
 	_report("takeout", res)
+
+	res = []
+	for c in _load("cases/license.json").cases:
+		res.append(L.is_license(c.input) == c.expect.valid and L.reuse_of(c.input) == c.expect.reuse)
+	_report("license", res)
 	quit(1 if fail > 0 else 0)
 
 

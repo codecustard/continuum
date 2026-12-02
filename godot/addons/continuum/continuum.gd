@@ -189,6 +189,8 @@ func validate_record(rec) -> PackedStringArray:
 		errs.append("origin.author is required")
 	if not rec.has("body"):
 		errs.append("body is required")
+	if rec.has("license") and not ContinuumLicense.is_license(rec.get("license")):
+		errs.append("license must be an SPDX id (e.g. CC0-1.0) or LicenseRef-<name>")
 	return errs
 
 

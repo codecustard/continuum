@@ -4,6 +4,7 @@
 
 import type { Issue, ValidationResult, WorldRecord } from './types.ts';
 import { componentKind, nounKind, verbKind } from './vocab.ts';
+import { isLicense } from './license.ts';
 
 export const LIMITS = {
   bytes: 512 * 1024,
@@ -157,6 +158,7 @@ export function validateWorld(input: unknown): ValidationResult {
   str(c, r, 'id', '$', { required: true, max: 128 });
   str(c, r, 'name', '$', { required: true, max: LIMITS.name });
   str(c, r, 'published', '$', { required: true });
+  if (r.license !== undefined && !isLicense(r.license)) err(c, '$.license', 'must be an SPDX license id (e.g. CC0-1.0, CC-BY-4.0) or LicenseRef-<name>');
   if (typeof r.published === 'string' && Number.isNaN(Date.parse(r.published))) err(c, '$.published', 'must be an RFC 3339 date-time');
   if (!isObj(r.origin)) err(c, '$.origin', 'required object {author, parent, game}');
   else {

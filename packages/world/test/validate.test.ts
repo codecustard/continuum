@@ -146,3 +146,17 @@ test('chunks: the forest chunk validates against the pond, and mistakes are caug
   assert.equal(bad((c) => (c.body.places[0].things[1].table = 'missing')), false);
   assert.equal(bad((c) => delete c.body.places[1].things[0].description), false);
 });
+
+test('license: optional SPDX id; reuseOf says what others may do', async () => {
+  const { reuseOf, isLicense } = await import('../src/index.ts');
+  const w = load('fixtures/valid/minimal.world.json');
+  assert.equal(validateWorld(w).ok, true, 'no license is fine');
+  for (const l of ['CC0-1.0', 'CC-BY-4.0', 'LicenseRef-ask-first']) assert.equal(validateWorld({ ...w, license: l }).ok, true, l);
+  for (const l of ['', 'CC BY', 42, 'LicenseRef-']) assert.equal(validateWorld({ ...w, license: l }).errors[0]?.path, '$.license', String(l));
+  assert.equal(reuseOf('CC0-1.0'), 'free');
+  assert.equal(reuseOf('CC-BY-4.0'), 'credit');
+  assert.equal(reuseOf('CC-BY-SA-4.0'), 'share-alike');
+  assert.equal(reuseOf('CC-BY-NC-4.0'), 'ask');
+  assert.equal(reuseOf(undefined), 'ask');
+  assert.equal(isLicense('bad license'), false);
+});

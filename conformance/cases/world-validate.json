@@ -14,6 +14,16 @@
       }
     },
     {
+      "name": "valid/licensed.world.json",
+      "input": {
+        "world": "worlds/validate/valid-licensed.world.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
       "name": "valid/minimal.world.json",
       "input": {
         "world": "worlds/validate/valid-minimal.world.json"
@@ -31,6 +41,16 @@
       "expect": {
         "ok": true,
         "first_error_path": null
+      }
+    },
+    {
+      "name": "invalid/bad-license.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-bad-license.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.license"
       }
     },
     {
