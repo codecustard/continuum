@@ -75,6 +75,47 @@ func _run() -> void:
 	check(C.safe_text("[b]hi[/b]\u0007") == "[lb]b]hi[lb]/b]", "safe_text escapes bbcode, drops control chars")
 	check(C.safe_text("x".repeat(100), 10).length() == 10, "safe_text caps length")
 
+	# SHA-512 (FIPS 180-2 vectors) and Ed25519 (RFC 8032 section 7.1, tests 1-3)
+	var E = load("res://addons/continuum/ed25519.gd")
+	check(E.sha512("abc".to_utf8_buffer()).hex_encode() == "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f", "sha512 abc")
+	check(E.sha512(PackedByteArray()).hex_encode() == "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e", "sha512 empty")
+	check(E.sha512("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu".to_utf8_buffer()).hex_encode() == "8e959b75dae313da8cf4f72814fc143f8f7779c6eb9f7fa17299aeadb6889018501d289e4900f7e4331b99dec4b5433ac7d329eeb6dd26545e96e55b874be909", "sha512 two blocks")
+	var rfc := [
+		["d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "", "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"],
+		["3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72", "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"],
+		["fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025", "af82", "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"],
+	]
+	for v in rfc:
+		var pk: PackedByteArray = v[0].hex_decode()
+		var m: PackedByteArray = v[1].hex_decode()
+		var sg: PackedByteArray = v[2].hex_decode()
+		check(E.verify(m, sg, pk), "ed25519 rfc8032 vector " + v[1])
+		var badsg := sg.duplicate()
+		badsg[40] ^= 1
+		check(not E.verify(m, badsg, pk), "ed25519 tampered sig fails " + v[1])
+		var m2 := m.duplicate()
+		m2.append(0)
+		check(not E.verify(m2, sg, pk), "ed25519 changed message fails " + v[1])
+	check(not E.verify(PackedByteArray(), PackedByteArray(), PackedByteArray()), "ed25519 empty input fails")
+
+	# take-outs: same answers as packages/world (fixtures + expectations from tools/make-takeout-fixtures.ts)
+	var T = load("res://addons/continuum/takeout.gd")
+	var exp: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/takeout-expected.json"))
+	var pond2: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/pond.world.json"))
+	for name in ["good", "plain", "edited", "badsig", "otherplayer", "wrongworld"]:
+		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/takeout-%s.json" % name))
+		var c: Dictionary = T.check(rec, pond2)
+		var w: Dictionary = T.verify_witness_of(rec)
+		check(c.ok == exp[name].ok, "takeout %s ok: %s (%s)" % [name, c.ok, c.reason])
+		check(c.checked == exp[name].checked, "takeout %s checked" % name)
+		check(w.ok == exp[name].witness, "takeout %s witness: %s (%s)" % [name, w.ok, w.reason])
+	var good: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/takeout-good.json"))
+	check(T.check(good, {}).checked == false and T.check(good, {}).ok, "takeout without the world is a claim, not checked")
+	check(T.verify_witness_of(good, [exp.relay_key]).ok, "trusted relay accepted")
+	check(not T.verify_witness_of(good, ["someone-else"]).ok, "untrusted relay refused")
+	check(T.witness_message("suikoi/world:the-pond", "p-test01", "fish", "pond", "relay-test-2", "2026-12-01T12:00:00.000Z") == exp.message, "witness message matches relay")
+	check(not T.check({"kind": "takeout"}, pond2).ok, "junk is not a take-out")
+
 	if "--online" in OS.get_cmdline_user_args():
 		var bp: Dictionary = await C.load_ref("sui:0x47e8725c9a53b2917922c3db5bfac3dfd6743e0889a54fb8c84f73bf2878e1c4")
 		check(bp.ok, "online: load Block Party from Sui " + str(bp.get("error", "")))

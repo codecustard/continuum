@@ -7,7 +7,8 @@ What it does:
 - **Load** a content record ([content.md](content.md)) from `sui:0x…`, `walrus:<blobId>` or a local file.
 - **Check** what it was made from. It walks the parent chain on Sui, where Sui verified each link when the remix was made.
 - **Find remixes** made from an item.
-- **Roll** outcome tables with `continuum.roll/0` ([world.md](world.md)). It matches the shared golden file exactly, so a catch rolled in Godot matches the same catch in any other engine.
+- **Roll** outcome tables with `continuum.roll/0` ([roll.md](roll.md)). It matches the shared golden file exactly, so a catch rolled in Godot matches the same catch in any other engine.
+- **Check take-outs** ([takeout.md](takeout.md)): re-roll a souvenir someone carried from another world, and verify the relay's signature on its seed. It gives the same answers as `packages/world`.
 - **Publish** a record to Walrus with a parent.
 
 There are no dependencies beyond Godot. Everything is plain HTTP: Sui GraphQL to read, a Walrus aggregator to read blobs, and a Walrus publisher to store them.
@@ -68,6 +69,33 @@ var o = ContinuumRoll.roll(pond, "pond-catch", seed)   # same seed → same catc
 print(ContinuumRoll.describe(o))                       # "Kohaku, 31 cm"
 ```
 
+## Check a take-out
+
+A take-out is a thing someone carried home from another game's world: the koi they caught in the pond, say. It shows its work, so you can re-do it:
+
+```gdscript
+var rec = (await Continuum.load_ref("walrus:<takeout blob>")).record
+var pond = (await Continuum.load_ref("sui:0x…pond")).record
+
+var c = ContinuumTakeout.check(rec, pond, ["sui:0x…pond"])   # also accept the world's sui: name
+# c.ok: the record is consistent; c.checked: the roll was re-run and matches the claimed catch
+var w = ContinuumTakeout.verify_witness_of(rec, [RELAY_KEY])  # optional: only relays you trust
+# w.ok: a relay dealt the seed live, so the player couldn't shop for a rare fish
+```
+
+| Result | Meaning |
+| --- | --- |
+| `check` ok + checked | Same world, same table, same seed, same fish. The catch is real. |
+| `check` ok, not checked | You didn't pass the world, or it isn't a rolled outcome. It's a claim, not a fact. |
+| `check` not ok | Edited, from a different world, or from a table the world doesn't let visitors take from. |
+| `verify_witness_of` ok | The relay signed this seed for this player. Without it, the seed was the player's own: fine for practice, not proof. |
+
+What's verified is the outcome, not the play: the check proves the seed gives this fish in this world, and the witness proves the seed was fairly dealt. Whether the player actually landed the cast is up to the relay that signed it.
+
+The signature check is Ed25519 and SHA-512 in plain GDScript (`ed25519.gd`, verify only), because Godot has no built-in Ed25519. It takes about 0.3 s per signature, so check take-outs when they arrive, not every frame.
+
+The tests check these against the JavaScript reference: `godot/tools/make-takeout-fixtures.ts` makes signed take-outs (good, edited, bad signature, wrong player, wrong world, no witness) with `packages/world` and records its answers, and CI fails if Godot disagrees or the fixtures drift.
+
 ## Publish your own
 
 ```gdscript
@@ -111,4 +139,4 @@ godot --headless --path godot --script res://tests/run_tests.gd               # 
 godot --headless --path godot --script res://tests/run_tests.gd -- --online   # also reads testnet
 ```
 
-The offline tests cover the FNV-1a vectors, all of the shared roll golden file, record validation, local loading and text safety. The online tests load Block Party from Sui, walk the Speedrun lineage, list Block Party's remixes and read a record straight from Walrus.
+The offline tests cover the FNV-1a vectors, all of the shared roll golden file, record validation, local loading, text safety, SHA-512 and Ed25519 test vectors (RFC 8032), and take-out checks against the JavaScript reference. The online tests load Block Party from Sui, walk the Speedrun lineage, list Block Party's remixes and read a record straight from Walrus.

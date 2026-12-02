@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main, "overnight/**"]
+    branches: [main, "overnight/**", "hq/**", "godot/**"]
     paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
   pull_request:
 
@@ -18,6 +18,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm test
+      - name: Godot fixtures match packages/world
+        run: node godot/tools/make-takeout-fixtures.ts > /dev/null && git diff --exit-code godot/tests/fixtures
   ports:
     runs-on: ubuntu-latest
     steps:

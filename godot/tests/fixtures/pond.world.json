@@ -140,7 +140,12 @@
               "x": 0.45,
               "y": 0.45
             },
-            "count": 5
+            "count": 5,
+            "components": {
+              "suikoi/koi": {
+                "school": true
+              }
+            }
           },
           {
             "id": "pond-lilies",
@@ -280,7 +285,14 @@
               "is": "suikoi/koi",
               "like": "creature",
               "name": "Kohaku",
-              "description": "White koi with red patches."
+              "description": "White koi with red patches.",
+              "components": {
+                "holdable": {},
+                "suikoi/koi": {
+                  "pattern": "kohaku",
+                  "generation": 1
+                }
+              }
             },
             "size": {
               "min": 18,
@@ -294,7 +306,14 @@
               "is": "suikoi/koi",
               "like": "creature",
               "name": "Sanke",
-              "description": "White koi with red and black patches."
+              "description": "White koi with red and black patches.",
+              "components": {
+                "holdable": {},
+                "suikoi/koi": {
+                  "pattern": "sanke",
+                  "generation": 1
+                }
+              }
             },
             "size": {
               "min": 20,
@@ -308,7 +327,14 @@
               "is": "suikoi/koi",
               "like": "creature",
               "name": "Showa",
-              "description": "Black koi with red and white patches."
+              "description": "Black koi with red and white patches.",
+              "components": {
+                "holdable": {},
+                "suikoi/koi": {
+                  "pattern": "showa",
+                  "generation": 1
+                }
+              }
             },
             "size": {
               "min": 22,
@@ -322,7 +348,14 @@
               "is": "suikoi/koi",
               "like": "creature",
               "name": "Ogon",
-              "description": "A metallic gold koi that shines in the light."
+              "description": "A metallic gold koi that shines in the light.",
+              "components": {
+                "holdable": {},
+                "suikoi/koi": {
+                  "pattern": "ogon",
+                  "generation": 1
+                }
+              }
             },
             "size": {
               "min": 25,

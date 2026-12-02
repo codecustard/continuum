@@ -1,0 +1,34 @@
+{
+  "relay_key": "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+  "message": "continuum.witness/0\nsuikoi/world:the-pond\np-test01\nfish\npond\nrelay-test-2\n2026-12-01T12:00:00.000Z",
+  "good": {
+    "ok": true,
+    "checked": true,
+    "witness": true
+  },
+  "plain": {
+    "ok": true,
+    "checked": true,
+    "witness": false
+  },
+  "edited": {
+    "ok": false,
+    "checked": true,
+    "witness": true
+  },
+  "badsig": {
+    "ok": true,
+    "checked": true,
+    "witness": false
+  },
+  "otherplayer": {
+    "ok": true,
+    "checked": true,
+    "witness": false
+  },
+  "wrongworld": {
+    "ok": false,
+    "checked": false,
+    "witness": true
+  }
+}

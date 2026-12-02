@@ -1,0 +1,44 @@
+{
+  "schema": "continuum.content/0",
+  "game": "godot-test",
+  "kind": "takeout",
+  "id": "t-ddb9432f",
+  "name": "Kohaku, 28 cm",
+  "origin": {
+    "author": "p-test01",
+    "parent": "suikoi/world:the-pond",
+    "game": "godot-test"
+  },
+  "body": {
+    "takeout": "continuum.takeout/0",
+    "derive": {
+      "from": "suikoi/world:the-pond",
+      "via": "roll",
+      "table": "pond-catch",
+      "seed": "relay-test-2",
+      "entry": 1
+    },
+    "thing": {
+      "is": "suikoi/koi",
+      "like": "creature",
+      "name": "Kohaku",
+      "description": "White koi with red patches.",
+      "components": {
+        "holdable": {},
+        "suikoi/koi": {
+          "pattern": "kohaku",
+          "generation": 1
+        },
+        "size": {
+          "value": 28,
+          "unit": "cm"
+        }
+      }
+    },
+    "size": {
+      "value": 28,
+      "unit": "cm"
+    }
+  },
+  "published": "2026-12-01T12:00:00.000Z"
+}
