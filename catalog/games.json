@@ -1,0 +1,13 @@
+{
+  "about": "Optional display data for the hub's game pages: a name, one line about the game and play links. Everything else on a game's page (what it published, counts, who publishes it) comes from the catalog. A game that publishes without an entry here still gets a page, named by its slug. Text here is shown as plain text.",
+  "games": {
+    "every-one-counts": { "name": "Every One Counts", "about": "A wave-battle game. Each week is a run: six waves of silly foes, then a boss. Packs are who you play; runs are what you fight. Players build their own in its Workshop.", "play": [["Play Every One Counts", "https://ones.suikoi.life"]] },
+    "hiili": { "name": "Hiili", "about": "A big voxel world of digging, building, crafting and sculpting, made by Tonto. Players share their sculptures.", "outside": true },
+    "suikoi": { "name": "Suikoi", "about": "A koi pond game. Its pond is the commons' home world, with a door to the savanna.", "play": [["Play the pond in 3 games", "../portals/"]] },
+    "custard-savanna": { "name": "Custard savanna", "about": "A 3D savanna scene with a watering hole and a path back to the pond.", "play": [["Walk it in 3D", "../portals/savanna/"]] },
+    "portals-2d": { "name": "Cozy Island", "about": "A top-down hangout around the pond. Players catch koi and keep them.", "play": [["Play", "../portals/"]] },
+    "continuum-examples": { "name": "Continuum examples", "about": "Example worlds and things made to show what records can hold." },
+    "continuum-demo": { "name": "Continuum demo", "about": "A demo game that remixes Every One Counts runs to show credit carried across games.", "play": [["See the remix chain", "../demo/"]] }
+  },
+  "readers": ["Pixel Hop (side-scroller)", "the 3D view", "Godot addon", "Plotblock (C++ test game)"]
+}
