@@ -24,7 +24,7 @@
 
 namespace continuum {
 
-// ---------------------------------------------------------------- json (minimal reader/writer)
+// ---------------------------------------------------------------- json (minimal reader; no writer yet)
 namespace json {
 struct Value;
 using Object = std::vector<std::pair<std::string, Value>>; // keeps key order

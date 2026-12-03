@@ -36,7 +36,9 @@ The game (or its agent) writes what it built as a `continuum.build/0` report:
 ```
 
 - `parts`: one entry per thing or door it built, by the record's id. `count` defaults to the number of `cells`, else 1.
-- `cells` only if the game claims layout: the grid cell of each copy, in the game's own block coordinates. For water and ground areas give the center.
+- `cells` only if the game claims layout: the grid cell of each copy, in the game's own block coordinates. `y` is the layout's row: **z** in a y-up 3D game. For water and ground areas give the center.
+- **Report what's in the world, not what you meant to build.** Read the blocks back (or record each placement as it happens). A report copied from `layout()` always passes and proves nothing.
+- Any file name works; the report is known by its `"report"` field.
 - `exits`: pairs of place ids it connected. Leave it out if the game has no notion of connected places.
 
 ```

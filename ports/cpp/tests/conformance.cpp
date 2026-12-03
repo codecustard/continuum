@@ -1,5 +1,5 @@
 // Runs the conformance kit against continuum.hpp: sections hash, roll, license, layout.
-//   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance
+//   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
 #include <iostream>
