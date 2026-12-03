@@ -10,7 +10,7 @@ Messages are JSON, one per frame. From the client:
 
 | `t` | Fields | Meaning |
 | --- | --- | --- |
-| `join` | `world`, `handle`, `engine`, `look` | Enter the world. `look`: avatar descriptor (`shape`, `colors`, `description`). |
+| `join` | `world`, `handle`, `engine`, `look` | Enter the world. `look`: avatar descriptor (`shape`, `colors`, `description`); **demo-only, frozen**: engines may ignore it. |
 | `move` | `place`, `at` | Now at this place and normalized position. |
 | `act` | `verb`, `target`, `seed?`, `result?`, `req?` | Did something. `seed: "relay"` asks the relay to pick and sign the seed (echoed with `req`). Otherwise the player's seed and result, so others can re-check. |
 | `say` | `text` | Chat to the place. |
@@ -20,6 +20,8 @@ Messages are JSON, one per frame. From the client:
 | `leave` | — | Gone. |
 
 From relay: `welcome` (your id, `relayKey`, a `snapshot`), `joined`, `moved`, `acted` (with `witness` for relay seeds), `said`, `left` (each with the player `id`), `snapshot` (everyone's current place, position, look), `ok`, `error`, `kicked`. Text is plain and escaped by the receiver. Reference: [`packages/relay`](../packages/relay).
+
+Not part of the protocol: the reference relay's `record` / `recorded` messages (and `records` in snapshots) are a demo stand-in for Walrus, on only with `startRelay({ demoRecords: true })`.
 
 Sui and Walrus are not real-time: only results that should last are written there.
 

@@ -53,14 +53,15 @@ Unknown top-level fields are allowed and ignored by readers that don't know them
 
 ### Shared kinds
 
-Most kinds are game-defined. Four are defined by Continuum, so any game can read them:
+Most kinds are game-defined. Three are defined by Continuum, so any game can read them:
 
 | `kind` | Body defined in | What it is |
 | --- | --- | --- |
 | `world` | [world.md](world.md) | A world as data: places, things, doors, outcome tables |
 | `thing` | [below](#thing) | One object on its own (a sculpture, an item, a creature) for any game to show |
-| `takeout` | [world.md](takeout.md) | Something a visitor took home from a world; `body.derive` credits the world |
-| `translation` | [world.md](world.md#filling-gaps-ai) | One engine's mapping of a thing it didn't know onto its own piece; credits the world |
+| `takeout` | [takeout.md](takeout.md) | Something a visitor took home from a world; `body.derive` credits the world |
+
+`translation` records ([world.md](world.md#filling-gaps-ai)) are **demo-only and frozen**: the portals demo makes them, nothing else reads them, and other games shouldn't rely on them.
 
 ### `thing`
 

@@ -1,6 +1,6 @@
 # 0008: Collections (sets of things, including existing sets on Sui and ICP)
 
-Status: draft · Author: codecustard · Games that need it: any game that wants a cast, a pack or a shelf ("all 12 hats", "this season's creatures"); the hub (game pages, curated shelves); games that want to let players bring in characters and items they already hold on Sui or ICP
+Status: **parked: no game needs it yet** (2026-12-03). The hub keeps a Collections section built from its own list (`catalog/collections/`), which is a hub feature, not a record kind · Author: codecustard · Games that need it: any game that wants a cast, a pack or a shelf ("all 12 hats", "this season's creatures"); the hub (game pages, curated shelves); games that want to let players bring in characters and items they already hold on Sui or ICP
 
 ## Problem
 Continuum has single records (worlds, things, runs) and a flat catalog. Three things are missing:

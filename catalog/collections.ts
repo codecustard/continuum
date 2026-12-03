@@ -1,5 +1,6 @@
 // Indexes the sets in catalog/collections/sources.json (proposal 0008):
-//   - writes a wrapper record per set to catalog/collections/<id>.json
+//   - writes the hub's description of each set to catalog/collections/<id>.json (a hub file, not a
+//     continuum.content/0 record: proposal 0008 is parked)
 //   - samples items, reads trait layers out of their art, and writes site/hub/collections.json for the hub
 //   node catalog/collections.ts [--sample 48] [--offline]
 // Art is only read here to find trait layers; the hub shows it straight from the chain's own gateway.
@@ -53,13 +54,10 @@ for (const s of src.sets) {
     }
   }
   const record = {
-    format: 'continuum.content/0', kind: 'collection', game: 'continuum-hub', id: s.id, name: s.name, license: null,
-    body: {
-      name: s.name, summary: s.summary,
-      wraps: { chain: s.chain, standard: s.standard, canister: s.canister, count: s.count, art: s.art, thumb: s.thumb, artType: s.artType },
-      each: s.each, ...(s.layers ? { layers: s.layers } : {}), ...(s.wear ? { wear: s.wear } : {}),
-      rights: { holder: s.artBy, contact: s.source },
-    },
+    set: 'continuum-hub.set/0', id: s.id, name: s.name, summary: s.summary,
+    wraps: { chain: s.chain, standard: s.standard, canister: s.canister, count: s.count, art: s.art, thumb: s.thumb, artType: s.artType },
+    each: s.each, ...(s.layers ? { layers: s.layers } : {}), ...(s.wear ? { wear: s.wear } : {}),
+    credit: { artBy: s.artBy, source: s.source },
   };
   writeFileSync(`${R}/catalog/collections/${s.id}.json`, JSON.stringify(record, null, 2) + '\n');
   hubSets.push({ ...s, items });

@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { startRelay, type Relay } from '../src/relay.ts';
 
 let relay: Relay;
-before(async () => { relay = await startRelay({ port: 0 }); });
+before(async () => { relay = await startRelay({ port: 0, demoRecords: true }); });
 after(async () => { await relay.close(); });
 
 type Client = { ws: WebSocket; next: (t: string) => Promise<any>; send: (m: any) => void; inbox: any[] };
@@ -214,4 +214,17 @@ test('relay-picked seed is signed and verifies with the relay key', async () => 
   assert.equal((await verifyWitness(m.witness, fact)).ok, true);
   assert.equal((await verifyWitness(m.witness, { ...fact, handle: 'someone' })).ok, false);
   a.ws.close();
+});
+
+test('record is demo-only: refused unless the relay was started with demoRecords', async () => {
+  const plain = await startRelay({ port: 0 });
+  const ws = await new Promise<WebSocket>((ok) => { const w = new WebSocket(`ws://127.0.0.1:${plain.port}`); w.on('open', () => ok(w)); });
+  const read = (t: string) => new Promise<any>((ok) => { const h = (d: any) => { const m = JSON.parse(d.toString()); if (m.t === t) { ws.off('message', h); ok(m); } }; ws.on('message', h); });
+  ws.send(JSON.stringify({ t: 'join', world: POND, handle: 'p', engine: 'test' }));
+  const welcome = await read('welcome');
+  assert.equal('records' in welcome.snapshot, false);
+  ws.send(JSON.stringify({ t: 'record', record: { kind: 'takeout' } }));
+  assert.match((await read('error')).error, /demo-only/);
+  ws.close();
+  await plain.close();
 });

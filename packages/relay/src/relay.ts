@@ -72,6 +72,9 @@ export type RelayOptions = {
   modToken?: string;
   /** Signing key for relay-picked seeds (Ed25519). Generated at start if unset. */
   key?: { privateKey: KeyObject; publicKey: KeyObject };
+  /** Demo only, not part of the protocol: keep the last few take-out records per world in memory
+   *  (`record` message, `records` in snapshots) so the portals demo works without Walrus. Off by default. */
+  demoRecords?: boolean;
 };
 
 export type Relay = {
@@ -108,7 +111,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     t: 'snapshot',
     world,
     players: [...(worlds.get(world) ?? [])].filter((p) => p.player).map((p) => p.player),
-    records: records.get(world) ?? [],
+    ...(opts.demoRecords ? { records: records.get(world) ?? [] } : {}),
   });
 
   function leave(c: Conn) {
@@ -202,8 +205,8 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
           return broadcast(c, { t: 'said', id, text, place: c.player.place }, true);
         }
         case 'record': {
-          // MOCK of storage (Walrus) for the demo: keeps the last few take-out records in memory
-          // so a souvenir made in one engine shows up in another. Not part of the protocol.
+          // Demo only (opts.demoRecords): mock storage standing in for Walrus. Not part of the protocol.
+          if (!opts.demoRecords) return fail('unknown message: record (demo-only; start the relay with demoRecords)');
           const s = JSON.stringify(m.record ?? null);
           if (!m.record || typeof m.record !== 'object' || s.length > LIMITS.recordBytes) return fail('record must be an object under 6 KB');
           const list = records.get(c.world!) ?? [];

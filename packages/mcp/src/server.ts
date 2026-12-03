@@ -217,7 +217,7 @@ export function createServer() {
   });
 
   server.registerTool('map_pieces', {
-    description: 'For things in a world your engine doesn\'t know, pick one of YOUR pieces (rules, offline) and make translation records crediting the world. Give your catalog: piece → { core: <core noun>, tags: [words] }.',
+    description: 'DEMO ONLY (frozen; translation records are not a shared kind). For things in a world your engine doesn\'t know, pick one of YOUR pieces (rules, offline) and make translation records crediting the world. Give your catalog: piece → { core: <core noun>, tags: [words] }.',
     inputSchema: {
       ref: z.string(),
       catalog: z.record(z.string(), z.object({ core: z.string(), tags: z.array(z.string()) })),

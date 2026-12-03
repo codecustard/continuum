@@ -548,8 +548,8 @@
     },
     {
       "id": "translation",
-      "name": "Translations (kind: translation)",
-      "summary": "How one engine mapped another world's thing onto its own pieces, saved as a credited record so later players reuse it.",
+      "name": "Translations (kind: translation; demo-only, frozen)",
+      "summary": "DEMO-ONLY, FROZEN: not a shared kind. How one engine mapped another world's thing onto its own pieces, saved as a credited record so later players reuse it.",
       "docs": [
         "docs/world.md#filling-gaps-ai"
       ],
