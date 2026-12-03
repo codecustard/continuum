@@ -1,0 +1,17 @@
+{
+  "commit": "e91a45a",
+  "graded": "2026-12-03T02:17:59.648069+00:00",
+  "fixes_in_review": 9,
+  "results": [
+    {
+      "task": "l1-show-the-pond",
+      "passed": 12,
+      "total": 12
+    },
+    {
+      "task": "l2-share-a-sculpture",
+      "passed": 12,
+      "total": 12
+    }
+  ]
+}

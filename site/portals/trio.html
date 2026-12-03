@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="continuum-static" content="1"><title>Portals · three engines</title><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; background: #2b2633; height: 100vh; display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding: 3px; box-sizing: border-box; }
+  iframe { width: 100%; height: 100%; border: 0; border-radius: 4px; background: #fff; }
+  .big { grid-row: 1 / 3; }
+</style></head>
+<body>
+<iframe class="big" data-src="savanna/" data-h="savanna-custard" title="Custard savanna"></iframe>
+<iframe data-src="flat.html" data-h="bean-bud" title="Cozy Island"></iframe>
+<iframe data-src="side.html" data-h="pixel-pal" title="Pixel Hop"></iframe>
+<script>
+  // Three engines on one world. ?world=…&ref=…&relay=… pass through.
+  const q = new URLSearchParams(location.search);
+  for (const f of document.querySelectorAll('iframe')) {
+    const p = new URLSearchParams({ handle: f.dataset.h });
+    for (const k of ['world', 'ref', 'relay']) if (q.get(k)) p.set(k, q.get(k));
+    if (q.has('lite') && f.dataset.src.startsWith('savanna')) p.set('lite', '1');
+    if (q.has('clean')) p.set('clean', '1');
+    f.src = f.dataset.src + '?' + p;
+  }
+</script>
+</body></html>

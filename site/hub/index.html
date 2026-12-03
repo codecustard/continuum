@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Worlds and things published by games, ready to load in yours. Browse them, walk them in 3D, or add your game.">
+<meta property="og:title" content="Continuum hub">
+<meta property="og:description" content="Worlds from other games, ready for yours.">
+<meta property="og:image" content="https://codecustard.github.io/continuum/og.png">
+<title>Continuum hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy and inviting for players; plain and exact in the developer half.
+   IDEA: a park noticeboard: what's open to visit now, what people took home, and how to join.
+   PICTURE: the featured world drawn as a scene; every other world drawn from above as any block game would lay it out.
+   COLOUR and TYPE: forest #17302A, meadow #EEF4E8, pond blue #2E8BC0, koi orange #F2643A; Fredoka titles, Nunito text.
+   LAYOUT: dark bar with search; featured + make-a-world; worlds; taken home; games; for developers (prompt, code, who's in, proof). */
+:root{color-scheme:light dark;
+ --bg:light-dark(#EEF4E8,#0F1C17);--card:light-dark(#FFFFFF,#18291F);--ink:light-dark(#17302A,#E7F2E4);--soft:light-dark(#4A6159,#A2B8A8);
+ --line:light-dark(#C9D8BF,#2C4436);--pill:light-dark(#E2EED8,#22382B);--forest:#17302A;--blue:#2E8BC0;--koi:#F2643A;--sun:#F2B84B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,4.6vw,46px);font-weight:700}h2{font-size:clamp(26px,3vw,30px);font-weight:600}h3{font-size:21px;font-weight:600}
+a{color:light-dark(#1C5F8C,#7cc0ee)}p{margin:0;max-width:66ch}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+header{background:var(--forest);color:#F4F8EF;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;font:700 24px Fredoka;color:#F4F8EF;text-decoration:none}
+header nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}header nav a{color:#F4F8EF;text-decoration:none}
+.search{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#F4F8EF;color:#17302A;border-radius:999px;padding:0 16px;min-height:44px}
+.search input{border:0;background:transparent;outline:none;flex:1;font:16px Nunito;color:#17302A}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:14px;border:0;font:800 16px Nunito;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
+.btn.koi{background:var(--koi);color:#1B0F0A;border-radius:999px}.btn.dark{background:var(--forest);color:#fff}
+.btn.line{background:var(--card);color:var(--ink);border:2px solid var(--ink);padding:8px 16px}
+.btn[aria-disabled=true]{background:var(--pill);color:var(--soft);cursor:default}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--koi);outline-offset:2px}
+main{display:flex;flex-direction:column;gap:44px;padding-block:32px 56px}
+.feat{display:flex;flex-wrap:wrap;gap:24px}
+.box{background:var(--card);border-radius:24px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.feat .box{flex:999 1 620px}.feat .box>svg{display:block;width:100%;height:auto}
+.feat .in{padding:22px 26px 26px;display:flex;flex-direction:column;gap:14px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;font-weight:700;color:var(--soft);align-items:center}
+.pill{background:var(--pill);border-radius:999px;padding:2px 12px}
+.make{flex:1 1 300px;background:var(--forest);color:#F4F8EF;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.make p{color:#CFE0D6}.make label{font-weight:700;font-size:14px}
+textarea{border:0;border-radius:14px;padding:12px 14px;font:16px/1.4 Nunito;color:#17302A;background:#F4F8EF;resize:vertical;min-height:96px}
+.make .out{font-size:14px;color:#CFE0D6;background:#0E211B;border-radius:12px;padding:10px 12px;display:none}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;background:var(--card);color:var(--ink);font:700 14px Nunito;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.w{display:flex;flex-direction:column}
+.w .pic{height:150px;background:#D3E6BD;display:grid;place-items:center;overflow:hidden;cursor:pointer;border:0;padding:0;width:100%}
+.w .pic svg{max-width:100%;max-height:146px}.w .pic img{width:100%;height:100%;object-fit:cover}
+.w .in{padding:14px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.w .blurb{font-size:15px;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.small{font-size:13.5px;color:var(--soft);font-weight:600}
+.w .row{display:flex;gap:8px;margin-top:6px}.w .row .btn{flex:1;padding-inline:8px;font-size:15px;white-space:nowrap}
+.add{border:3px dashed light-dark(#9DB894,#3d5a46);border-radius:20px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);padding:24px;text-align:center}
+.take{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.t{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;width:100%}
+.t .sw{width:52px;height:52px;flex:none;border-radius:14px;display:grid;place-items:center;overflow:hidden}.t .sw img{width:100%;height:100%;object-fit:cover}
+.games{padding:24px 28px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
+.dev{background:var(--forest);color:#E7F2E4;border-radius:28px;padding:clamp(22px,3vw,36px);display:grid;gap:28px}
+.dev a{color:#9fd3f5}.dev .soft{color:#AFC6B6}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.prompt{background:#0E211B;border-radius:14px;padding:14px 16px;font-size:15px}
+pre{background:#0A1712;color:#DFF0D8;padding:16px;border-radius:14px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;margin:0;min-height:150px;white-space:pre-wrap;padding-top:52px}
+.code{position:relative}.code .btn{position:absolute;top:10px;right:10px;min-height:36px;padding:6px 12px;font-size:14px}
+.dev .chip{background:transparent;color:#E7F2E4;border-color:#3d5a46}.dev .chip[aria-pressed=true]{background:#E7F2E4;color:var(--forest);border-color:#E7F2E4}
+table{border-collapse:collapse;width:100%;font-size:14px}th{font-size:12.5px;font-weight:700;color:#AFC6B6}th,td{padding:7px 5px;border-bottom:1px solid #2f4a3b;text-align:center}
+th:first-child,td:first-child{text-align:left}td.y{color:#8ED081;font-weight:800}td.n{color:#5f7a69}
+.scroll{overflow-x:auto}
+.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stat{background:#0E211B;border-radius:14px;padding:14px 16px}.stat b{font:700 30px Fredoka;display:block}
+.meter{height:10px;border-radius:5px;background:#2f4a3b;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:#8ED081}
+dialog{border:0;border-radius:22px;padding:0;width:min(880px,94vw);background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px #000a}
+dialog::backdrop{background:#0b1a1199}
+.dlg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:22px}
+.dlg .pic{min-height:260px;border-radius:14px;background:#D3E6BD;display:grid;place-items:center;overflow:hidden;padding:8px}.dlg .pic svg{max-width:100%;max-height:440px}.dlg .pic img{width:100%;border-radius:8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-size:15px}dt{color:var(--soft);font-weight:700}dd{margin:0;overflow-wrap:anywhere}
+.close{position:absolute;top:12px;right:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--koi);color:#1B0F0A;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.empty{grid-column:1/-1;padding:20px;color:var(--soft)}
+@media(max-width:820px){.two,.dlg{grid-template-columns:1fr}}
+@media(max-width:600px){header nav{order:3}.wrap{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
+  <nav aria-label="Main"><a href="#worlds">Worlds</a><a href="#things">Things</a><a href="#games">Games</a><a href="#dev">For developers</a></nav>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A6159" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="position:absolute;left:-9999px">Search</span><input id="q" type="search" placeholder="Search worlds, things and games"></label>
+  <a class="btn koi" href="#make">Make a world</a>
+</div></header>
+
+<main class="wrap" id="top">
+<section class="feat" aria-labelledby="featName">
+  <div class="box">
+    <svg viewBox="0 0 760 300" role="img" aria-label="The Lantern Mine: a timber mine entrance in a hillside, lanterns, an ore cart on rails">
+      <rect width="760" height="300" fill="#2B2320"/><path d="M0 300V120q190-90 380-40t380-20v240z" fill="#4A3A30"/><path d="M0 300V190q200-60 380-20t380 0v130z" fill="#6B5240"/>
+      <path d="M300 300V150q80-70 160 0v150z" fill="#120E0C"/><path d="M290 300V146q90-84 180 0v154" fill="none" stroke="#A8783F" stroke-width="16"/><rect x="282" y="140" width="196" height="16" fill="#A8783F"/>
+      <g fill="#F2B84B" opacity=".18"><circle cx="262" cy="170" r="40"/><circle cx="498" cy="170" r="40"/></g><g fill="#F2B84B"><circle cx="262" cy="170" r="11"/><circle cx="498" cy="170" r="11"/><circle cx="380" cy="214" r="8"/></g>
+      <path d="M330 300l30-60h40l30 60" fill="none" stroke="#9FB4C7" stroke-width="5"/><rect x="566" y="226" width="96" height="44" rx="6" fill="#5C6B75"/><rect x="566" y="214" width="96" height="16" rx="4" fill="#7A8A95"/>
+      <g fill="#C27A3A"><circle cx="590" cy="214" r="9"/><circle cx="612" cy="210" r="11"/><circle cx="636" cy="214" r="9"/></g><g fill="#2B2320"><circle cx="584" cy="276" r="9"/><circle cx="644" cy="276" r="9"/></g>
+      <g fill="#5FC9B8"><path d="M80 260l12-30 12 30z"/><path d="M110 270l8-20 8 20z"/></g>
+    </svg>
+    <div class="in" id="feat"></div>
+  </div>
+  <aside class="make" id="make" aria-labelledby="mk">
+    <h2 id="mk">Make a world</h2>
+    <p>Describe a place. Your agent builds it, checks it, and any game here can load it, each drawn its own way.</p>
+    <label for="desc">Describe your place</label>
+    <textarea id="desc">A frozen harbor with fishing holes in the ice and a lighthouse that hums at night</textarea>
+    <button class="btn koi" id="build" style="border-radius:14px">Copy the prompt for your agent</button>
+    <div class="out" id="buildOut" role="status"></div>
+    <p class="small" style="color:#CFE0D6">Works with any coding agent. It follows the make-a-world skill, validates the record and can publish it.</p>
+  </aside>
+</section>
+
+<section id="worlds" aria-labelledby="wH">
+  <div class="head"><h2 id="wH">Worlds</h2><div class="chips" role="group" aria-label="Filter" id="filters"></div></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="things" aria-labelledby="tH">
+  <div class="head"><h2 id="tH">Taken home and shared</h2><p class="small">Catches carried out of a world, and things players made and shared.</p></div>
+  <div class="take" id="take"></div>
+</section>
+
+<section id="games" class="box games" aria-labelledby="gH">
+  <div style="flex:1 1 320px">
+    <h2 id="gH" style="margin-bottom:6px">Games in the commons</h2>
+    <p class="small" style="font-weight:400;font-size:16px">Each one publishes records, reads them, or both, and draws them its own way.</p>
+  </div>
+  <div class="chips" id="gamesList" style="flex:1 1 420px"></div>
+</section>
+
+<section id="dev" class="dev" aria-labelledby="dH">
+  <div class="two">
+    <div style="display:grid;gap:14px;align-content:start">
+      <h2 id="dH">For developers: add your game</h2>
+      <p class="soft">Point your coding agent at the repo with your goal. It reads <a href="https://github.com/codecustard/continuum/blob/main/AGENTS.md">AGENTS.md</a>, uses the smallest pieces your goal needs, and stops when you can see it working and the check passes.</p>
+      <div class="prompt" id="prompt"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="copyPrompt" style="border-radius:14px">Copy prompt for your agent</button><a class="btn line" style="background:transparent;color:#E7F2E4;border-color:#E7F2E4" href="https://github.com/codecustard/continuum">Open the repo</a></div>
+      <p class="soft small">Records are JSON on open storage. Libraries for TypeScript, C++, Python, Go, Rust and Godot. No account.</p>
+    </div>
+    <div><div class="chips" role="tablist" id="tabs"></div><div class="code" style="margin-top:10px"><pre id="snippet"></pre><button class="btn" id="copySnip">Copy</button></div></div>
+  </div>
+  <div class="two">
+    <div><h3 style="margin-bottom:6px">Languages, by what they pass</h3><p class="soft small" style="margin-bottom:8px">Each tick is a section of the shared test kit, run in CI. An open slot is a good first contribution.</p><div class="scroll"><table id="conf"></table></div></div>
+    <div><h3 style="margin-bottom:6px">Do the docs work?</h3><p class="soft small" style="margin-bottom:10px">Fresh coding agents get outside-style tasks with only the repo, hidden checks grade them, and we fix what they trip on.</p><div class="proof" id="loop"></div><p class="soft small" id="loopNote" style="margin-top:8px"></p></div>
+  </div>
+</section>
+
+<p class="small" style="font-weight:400">Prototype. Every world and thing here is a real published record on the Walrus and Sui test networks; play links open the browser demos. <a href="../catalog.json">catalog.json</a> · <a href="https://github.com/codecustard/continuum">GitHub</a> · <span id="stamp"></span></p>
+</main>
+
+<dialog id="dlg" aria-labelledby="dName"><div style="position:relative">
+  <button class="btn line close" id="dClose">Close</button>
+  <div class="dlg"><div class="pic" id="dPic"></div><div id="dInfo"></div></div>
+</div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const short = (r) => r && r.length > 22 ? r.slice(0, 14) + '…' + r.slice(-6) : r;
+const REUSE = { free: 'Free to remix', credit: 'Free to remix with credit', 'share-alike': 'Remix, share alike', ask: 'Ask the author before remixing' };
+const GAME = { suikoi: 'Suikoi', 'custard-savanna': 'Custard savanna', 'continuum-examples': 'Continuum examples', hiili: 'Hiili', 'portals-2d': 'Cozy Island', 'continuum-demo': 'Continuum demo', 'every-one-counts': 'Every One Counts' };
+const W3 = (w) => `../portals/3d.html?world=${encodeURIComponent(w)}`;
+const PLAY = {
+  'The pond': [['Play in 3 games', '../portals/']],
+  'The Custard savanna': [['Walk it in 3D', '../portals/savanna/']],
+  'The Lantern Mine': [['Walk it in 3D', W3('continuum-examples/world:lantern-mine')]],
+  'The sculpture garden': [['Walk it in 3D', W3('continuum-examples/world:sculpture-garden')]],
+  'Hiili': [['Walk it in 3D', W3('walrus:AIUl9j6c3uR5I5lI2tB3RPrqlGninNPLCtBm3K4JGFk')]],
+};
+const PROMPT = 'Add Continuum to this game: github.com/codecustard/continuum. My goal: ';
+const SNIP = {
+  'Agent prompt': `${PROMPT}show worlds from other games in mine (start with the pond).\n\n# or\n${PROMPT}let players share what they build so other games can show it.`,
+  'C++': `#include "continuum.hpp"   // ports/cpp, one header\nauto world = continuum::json::parse(read_file("pond.world.json"));\nauto map = continuum::layout(world);\nfor (auto& t : map.things)\n  for (auto& c : t.cells)\n    build(t.as, c.x, c.y, t.radius);  // water disc, planks, lantern…`,
+  'TypeScript': `import { parseWorld, layoutWorld } from '@continuum/world';\nconst { record, errors } = parseWorld(text);   // never trust a stranger's record\nif (!record) throw new Error(errors[0].message);\nconst map = layoutWorld(record);              // same cells in every engine`,
+  'Godot': `var ref := "walrus:7ObMe79Xh5kZoi1gC6pcLpaeahRCSd1Ivqum78zPirI"\nvar rec = await Continuum.load_ref(ref)       # godot/addons/continuum\nfor place in rec.body.places:\n    build_room(place)`,
+  'Check it': `# what should be there\nnode packages/world/bin/expect.ts pond.world.json\n# grade what your game built\nnode packages/world/bin/expect.ts pond.world.json --check build.json\n21/21 parts present; layout matches (16/16)`,
+  'MCP': `# agents search and fetch records directly\nsearch_records { "words": ["water"], "reuse": "free" }\nget_record { "ref": "walrus:7ObMe79X…" }\nfits { "ref": "…", "game": "my-game" }`,
+};
+const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1600); };
+const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied'); return true; } catch { toast('Copy blocked: select the text instead'); return false; } };
+
+$('#prompt').textContent = PROMPT + 'show worlds from other games in mine.';
+$('#copyPrompt').onclick = () => copy($('#prompt').textContent);
+$('#build').onclick = () => {
+  const d = $('#desc').value.trim().slice(0, 600) || 'a small place worth visiting';
+  const p = `Make a Continuum world: ${d}. Use the make-a-world skill from github.com/codecustard/continuum, validate it, and show me a preview before publishing.`;
+  const o = $('#buildOut'); o.textContent = p; o.style.display = 'block'; copy(p);
+};
+let tab = 'Agent prompt';
+const drawTabs = () => {
+  $('#tabs').innerHTML = Object.keys(SNIP).map((k) => `<button class="chip" role="tab" aria-pressed="${k === tab}" data-t="${esc(k)}">${esc(k)}</button>`).join('');
+  $('#snippet').textContent = SNIP[tab];
+};
+$('#tabs').onclick = (e) => { const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; drawTabs(); } };
+$('#copySnip').onclick = () => copy(SNIP[tab]);
+drawTabs();
+
+fetch('hub.json').then((r) => r.json()).then((H) => {
+  const recs = H.records;
+  const seen = new Set();
+  const worlds = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'world' && !(r.game === 'hiili' && r.name === 'Little lighthouse'))
+    .filter(({ r }) => (seen.has(r.name) ? false : (seen.add(r.name), true)));
+  const takes = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'takeout' || r.kind === 'thing');
+  $('#stamp').textContent = `${recs.length} records · catalog ${String(H.updated ?? '').slice(0, 10)} · repo ${H.commit}.`;
+
+  const lm = recs.find((r) => r.name === 'The Lantern Mine');
+  const lmi = recs.indexOf(lm);
+  $('#feat').innerHTML = `
+    <div class="meta"><span class="pill">Featured world</span><span>by ${esc(lm.author)}</span><span>${esc(REUSE[lm.reuse])} (${esc(lm.license)})</span></div>
+    <h1 id="featName">${esc(lm.name)}</h1>
+    <p>${esc(lm.summary)} Dig for copper, glow crystals and the rare lantern opal.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" data-open="${lmi}">See it from above</button><a class="btn dark" href="${esc(W3('continuum-examples/world:lantern-mine'))}">Walk it in 3D</a></div>
+    <div class="meta" style="font-weight:600"><span><b style="color:var(--ink)">${lm.places}</b> places</span><span><b style="color:var(--ink)">1</b> portal, to The pond</span><span>Finds you keep: copper, glow crystal, lantern opal</span></div>`;
+
+  const pic = (r) => r.img ? `<img alt="" src="${esc(r.img)}">` : r.svg ? r.svg : '';
+  const FILTERS = { all: ['All', () => true], free: ['Free to remix', (r) => r.reuse === 'free' || r.reuse === 'credit'], portal: ['Has portals', (r) => (r.links?.length ?? 0) > 0 || (r.doors?.length ?? 0) > 0], fish: ['Has fishing', (r) => (r.tables?.length ?? 0) > 0 || (r.words ?? []).includes('suikoi/koi')], outside: ['From outside games', (r) => r.game === 'hiili'] };
+  let filter = 'all', q = '';
+  const match = (r) => !q || [r.name, r.summary, GAME[r.game], r.game, ...(r.words ?? [])].join(' ').toLowerCase().includes(q);
+  const drawFilters = () => { $('#filters').innerHTML = Object.entries(FILTERS).map(([k, [l]]) => `<button class="chip" aria-pressed="${k === filter}" data-f="${k}">${esc(l)}</button>`).join(''); };
+  const drawWorlds = () => {
+    const list = worlds.filter(({ r }) => FILTERS[filter][1](r) && match(r));
+    $('#grid').innerHTML = (list.length ? list.map(({ r, i }) => `
+      <article class="box w">
+        <button class="pic" data-open="${i}" aria-label="Open ${esc(r.name)}">${pic(r)}</button>
+        <div class="in"><h3>${esc(r.name)}</h3><p class="small">from ${esc(GAME[r.game] ?? r.game)}${r.game === 'hiili' ? ' · outside game' : ''}</p>
+          <p class="blurb">${esc(r.summary)}</p><p class="small">${esc(REUSE[r.reuse] ?? r.reuse)}</p>
+          <div class="row">${(PLAY[r.name] ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('') || '<span class="btn" aria-disabled="true">Play link soon</span>'}<button class="btn line" data-open="${i}">Details</button></div>
+        </div></article>`).join('') : '<p class="empty">Nothing matches. Try another word.</p>') +
+      `<a class="add" href="#make"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span style="font:600 20px Fredoka">Your world here</span><span class="small">Describe it, and any game here can load it</span></a>`;
+  };
+  const KOI = { Kohaku: '#F2643A', Showa: '#17302A' };
+  const drawTakes = () => {
+    const list = takes.filter(({ r }) => match(r));
+    $('#take').innerHTML = list.map(({ r, i }) => {
+      const koi = Object.keys(KOI).find((k) => r.name.startsWith(k));
+      const from = r.kind === 'thing' ? `Shared from Hiili · ${esc(REUSE[r.reuse])}` : `Caught at The pond · ${esc(GAME[r.game] ?? r.game)}`;
+      return `<button class="box t" data-open="${i}"><span class="sw" style="background:${koi ? KOI[koi] : '#D3E6BD'}">${r.img ? `<img alt="" src="${esc(r.img)}">` : ''}</span><span><b>${esc(r.name)}</b><br><span class="small">${from}</span></span></button>`;
+    }).join('') || '<p class="empty">Nothing matches.</p>';
+  };
+  $('#filters').onclick = (e) => { const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; drawFilters(); drawWorlds(); } };
+  $('#q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); drawWorlds(); drawTakes(); };
+  drawFilters(); drawWorlds(); drawTakes();
+
+  const games = Object.entries(recs.reduce((m, r) => ((m[r.game] ??= []).push(r.kind), m), {}));
+  const readers = ['Pixel Hop (side-scroller)', 'the 3D view', 'Godot addon', 'Plotblock (C++ test game)'];
+  $('#gamesList').innerHTML = games.map(([g, k]) => `<span class="chip" style="cursor:default">${esc(GAME[g] ?? g)} · ${k.length} published${g === 'hiili' ? ' · outside' : ''}</span>`).join('') +
+    readers.map((g) => `<span class="chip" style="cursor:default;border-style:dashed">${esc(g)} · reads</span>`).join('');
+
+  const byRef = new Map(recs.map((r) => [r.ref, r]).concat(recs.filter((r) => r.walrus).map((r) => [r.walrus, r])));
+  const open = (i) => {
+    const r = recs[i];
+    $('#dPic').innerHTML = pic(r) || `<span style="font:600 22px Fredoka;color:#17302A">${esc(r.name)}</span>`;
+    const parent = r.parent ? byRef.get(r.parent) : null;
+    const kids = recs.filter((k) => k.parent && (k.parent === r.ref || k.parent === r.walrus));
+    $('#dInfo').innerHTML = `
+      <h2 id="dName">${esc(r.name)}</h2>
+      <p style="margin-top:8px">${esc(r.summary ?? r.thing?.description ?? '')}</p>
+      <dl>
+        <dt>Kind</dt><dd>${esc(r.kind)}${r.thing ? ` · ${esc(r.thing.is)} (like ${esc(r.thing.like)})` : ''}${r.places ? ` · ${r.places} places` : ''}</dd>
+        <dt>Made in</dt><dd>${esc(GAME[r.game] ?? r.game)} · by ${esc(r.author)}</dd>
+        <dt>License</dt><dd>${r.license ? `${esc(r.license)} · ${esc(REUSE[r.reuse] ?? r.reuse)}` : 'None: ask the author before remixing'}</dd>
+        <dt>From</dt><dd>${r.parent ? (parent ? `<a href="#" data-open="${recs.indexOf(parent)}">${esc(parent.name)}</a> (${esc(GAME[parent.game] ?? parent.game)})` : esc(short(r.parent))) : 'an original'}</dd>
+        ${kids.length ? `<dt>Built on it</dt><dd>${kids.map((k) => `<a href="#" data-open="${recs.indexOf(k)}">${esc(k.name)}</a>`).join(', ')}</dd>` : ''}
+        ${r.doors?.length ? `<dt>Doors to</dt><dd>${r.doors.map(esc).join(', ')}</dd>` : ''}
+        ${r.words?.length ? `<dt>Words</dt><dd>${r.words.slice(0, 10).map(esc).join(', ')}${r.words.length > 10 ? '…' : ''}</dd>` : ''}
+        <dt>Reference</dt><dd><code>${esc(r.ref)}</code></dd>
+      </dl>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${(PLAY[r.name] ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}<button class="btn line" id="dCopy">Copy reference</button>${r.url ? `<a class="btn line" href="${esc(r.url)}">Raw record</a>` : ''}</div>`;
+    $('#dCopy').onclick = () => copy(r.ref);
+    if (!$('#dlg').open) $('#dlg').showModal();
+  };
+  document.body.addEventListener('click', (e) => { const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); open(+o.dataset.open); } });
+  $('#dClose').onclick = () => $('#dlg').close();
+  $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) $('#dlg').close(); });
+
+  $('#conf').innerHTML = `<thead><tr><th>Implementation</th>${H.sections.map((s) => `<th>${esc(s.replace('witness-message', 'witness').replace('world-validate', 'validate'))}</th>`).join('')}</tr></thead><tbody>` +
+    H.conf.map((c) => `<tr><td>${esc(c.name.replace(/\s*\(.*\)$/, ''))}</td>${c.cells.map((x) => `<td class="${x === '✓' ? 'y' : 'n'}">${x === '✓' ? '✓' : '·'}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const NAMES = { 'l1-show-the-pond': 'Show the pond in a C++ block game', 'l2-share-a-sculpture': "Share a player's sculpture" };
+  $('#loop').innerHTML = H.loop.results.map((r) => `<div class="stat"><b>${r.passed}/${r.total}</b>${esc(NAMES[r.task] ?? r.task)}<div class="meter"><i style="width:${Math.round(100 * r.passed / r.total)}%"></i></div></div>`).join('') +
+    (H.loop.fixes ? `<div class="stat"><b>${H.loop.fixes}</b>fixes from the agents' friction reports, in review</div>` : '');
+  $('#loopNote').textContent = `Run of ${String(H.loop.graded).slice(0, 10)}: one fresh agent per task, no network, hidden checks.`;
+}).catch(() => { $('#grid').innerHTML = '<p class="empty">Couldn\'t load the catalog. Reload the page.</p>'; });
+}
+</script>
+</body>
+</html>
