@@ -1,6 +1,6 @@
 # 0007: Encounters and kind records (records that explain themselves)
 
-Status: draft · Author: codecustard · Games that need it: Every One Counts (runs), Suikoi (koi), Hiili (wants to show other games' content), any wave, arena or tower-defense game
+Status: section 1 (`encounter`) **draft**, queued (two games already share wave runs: Every One Counts and Block Party); section 2 (kind records) **parked: no game needs it yet** (2026-12-03) · Author: codecustard · Games that need it: Every One Counts (runs), Suikoi (koi), Hiili (wants to show other games' content), any wave, arena or tower-defense game
 
 ## Problem
 Worlds work in every engine because their body is written in shared words. Most other content isn't: an Every One Counts run's `body` is its own private format. To let Hiili use one, we wrote a guide into this repo (`docs/games/every-one-counts.md`). That doesn't scale and isn't a protocol:
@@ -50,7 +50,7 @@ Many games have "waves of foes, then a boss". `kind: "encounter"` says it in sha
 - Everything only the publishing game understands goes in `components` under its namespace, exactly like world things. The game re-reads its own components; others ignore them.
 - A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order, boss last. That's enough to play any game's encounter.
 
-### 2. Kind records: games describe their own content
+### 2. Kind records: games describe their own content (parked)
 For content no shared kind fits, a game publishes one **kind record** and points its content at it with `describedBy`:
 
 ```json

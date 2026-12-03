@@ -12,7 +12,7 @@ import { PortalSession, memoryStorage } from '../src/session.js';
 const pond = JSON.parse(readFileSync(new URL('../../../packages/world/fixtures/pond.world.json', import.meta.url), 'utf8'));
 const golden = JSON.parse(readFileSync(new URL('../../../packages/world/test/golden/pond-catch.json', import.meta.url), 'utf8'));
 let relay, url;
-before(async () => { relay = await startRelay({ port: 0 }); url = `ws://127.0.0.1:${relay.port}`; });
+before(async () => { relay = await startRelay({ port: 0, demoRecords: true }); url = `ws://127.0.0.1:${relay.port}`; });
 after(() => relay.close());
 
 const until = (s, ev, pred) => new Promise((ok, fail) => {

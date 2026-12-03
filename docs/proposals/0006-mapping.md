@@ -1,6 +1,6 @@
 # 0006: Mapping records (publishable integrators)
 
-Status: draft · Author: codecustard · Games that need it: Hiili (C++ voxel MMO), any block/voxel/tile game built on a common block set
+Status: **parked: no game needs it yet** (2026-12-03; Hiili's import isn't pushed, so there's no real block table to map) · Author: codecustard · Games that need it: Hiili (C++ voxel MMO), any block/voxel/tile game built on a common block set
 
 ## Problem
 Every game that connects to Continuum writes its own translator from scratch: Continuum words to its own blocks and entities, and its own objects back to words. Hiili's agent did this twice (run 1: the pond import, run 2: `/continuum share`). The table it built lives only in Hiili's code, so:
@@ -72,4 +72,4 @@ New section `mapping` (cases generated from the reference): resolve a word throu
 
 ## Settled questions
 1. **One id per word.** A mapping is a dictionary, not a builder: `water` → one block id (plus `or` alternatives). How a dock is made of planks and posts is the game's code, as today. Keeps mappings small and checkable.
-2. **A world may suggest mappings, never require them.** Optional `hints.mappings: ["walrus:…"]` on a world; a game may use one that targets it, or ignore them all. A world must still read correctly with none.
+2. ~~A world may suggest mappings via `hints.mappings`~~ Removed (2026-12-03): a world doesn't point at how others draw it. Games find mappings in the catalog.

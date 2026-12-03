@@ -525,12 +525,12 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     const traits = x ? Object.entries(x.traits) : [];
     const wear = !!s.wear;
     const what = [
-      `It's a ${s.each.as} (${s.each.is}). Draw it with the art below, or with your own model for ${s.each.is}.`,
+      `It's ${s.each.is} (closest core noun: ${s.each.like}). Draw it with the art below, or as your own ${s.each.like}.`,
       ...(s.layers ? [`The art is layered (${Object.values(s.layers).filter((v, k, a) => a.indexOf(v) === k).join(', ')}): draw only the parts you need.`] : []),
       ...(wear ? ['Wear it: keep the Hat and Emblem layers and put them on any character\'s head.'] : []),
       'Credit the artist and link the source wherever you show it.',
     ];
-    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum, proposal 0008 collections).\nRef: ${ref}\nArt: ${art}\nIt is a ${s.each.as} (${s.each.is})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}.`;
+    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum, proposal 0008 collections).\nRef: ${ref}\nArt: ${art}\nIt is ${s.each.is} (closest core noun: ${s.each.like})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}.`;
     $('#dPic').innerHTML = `<img alt="${esc(name)}" src="${esc(art)}" style="background:#fff">`;
     $('#dInfo').innerHTML = `<div class="use">
       <h2 id="dName">${esc(name)}</h2>

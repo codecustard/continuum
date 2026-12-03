@@ -18,4 +18,4 @@ A proposal is one short Markdown file here, `NNNN-short-name.md` (next free numb
 
 ## States
 
-`draft` → `accepted` or `declined`. The status line in the file is what counts: a draft may sit on main as `Status: draft` while it's discussed, and nothing in it is spec until the line says `accepted`. Declined proposals stay, with one line of why, so the idea isn't re-proposed blind.
+`draft` → `accepted` or `declined`, or **`parked`: no game needs it yet** (kept as written, not worked on; it moves back to `draft` when a game asks for it). The status line in the file is what counts: a draft may sit on main as `Status: draft` while it's discussed, and nothing in it is spec until the line says `accepted`. Declined proposals stay, with one line of why, so the idea isn't re-proposed blind.

@@ -1,5 +1,6 @@
 // Take-out and translation records: content records a visiting engine makes,
 // crediting the world they came from via body.derive (docs/world.md).
+// Translation records are demo-only and frozen (docs/content.md#shared-kinds); take-outs are the shared kind.
 
 import type { ContentRecord, ThingBase, WorldRecord } from './types.ts';
 import { checkOutcome, describeOutcome, fnv1a32, type Outcome, type Witness } from './roll.ts';

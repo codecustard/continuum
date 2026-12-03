@@ -1,37 +1,31 @@
 {
-  "format": "continuum.content/0",
-  "kind": "collection",
-  "game": "continuum-hub",
+  "set": "continuum-hub.set/0",
   "id": "motoko-ghosts",
   "name": "Motoko Ghosts",
-  "license": null,
-  "body": {
-    "name": "Motoko Ghosts",
-    "summary": "10,000 ghosts, the mascot of the Motoko language, given out in 2021.",
-    "wraps": {
-      "chain": "icp",
-      "standard": "ext",
-      "canister": "oeee4-qaaaa-aaaak-qaaeq-cai",
-      "count": 10000,
-      "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}",
-      "thumb": "https://{canister}.raw.icp0.io/?tokenid={tokenid}",
-      "artType": "image/svg+xml"
-    },
-    "each": {
-      "is": "creature/ghost",
-      "as": "creature",
-      "name": "Motoko Ghost #{n}"
-    },
-    "layers": {
-      "item-back": "Back item",
-      "body-back": "Body",
-      "body-front": "Body front",
-      "eyes": "Eyes",
-      "item-front": "Held item"
-    },
-    "rights": {
-      "holder": "Jon Ball (Poked Studio), commissioned by DFINITY",
-      "contact": "https://www.motokoghosts.com/"
-    }
+  "summary": "10,000 ghosts, the mascot of the Motoko language, given out in 2021.",
+  "wraps": {
+    "chain": "icp",
+    "standard": "ext",
+    "canister": "oeee4-qaaaa-aaaak-qaaeq-cai",
+    "count": 10000,
+    "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}",
+    "thumb": "https://{canister}.raw.icp0.io/?tokenid={tokenid}",
+    "artType": "image/svg+xml"
+  },
+  "each": {
+    "is": "motoko-ghosts/ghost",
+    "like": "creature",
+    "name": "Motoko Ghost #{n}"
+  },
+  "layers": {
+    "item-back": "Back item",
+    "body-back": "Body",
+    "body-front": "Body front",
+    "eyes": "Eyes",
+    "item-front": "Held item"
+  },
+  "credit": {
+    "artBy": "Jon Ball (Poked Studio), commissioned by DFINITY",
+    "source": "https://www.motokoghosts.com/"
   }
 }

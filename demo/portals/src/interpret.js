@@ -1,3 +1,4 @@
+// DEMO-ONLY, FROZEN (2026-12-03): not part of the spec; translation records are not a shared kind (docs/content.md#shared-kinds).
 // Filling gaps: map a thing this engine doesn't know onto one of its own pieces.
 // Pluggable: rule-based by default (offline, no model). A local model can be plugged in
 // through `model`, but is never required, and its output is checked like untrusted input.

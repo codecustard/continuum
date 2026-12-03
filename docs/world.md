@@ -222,7 +222,7 @@ The main record holds at least one door and its place. A **chunk record** is a c
 Every place and thing has a description, so an engine that meets a word it doesn't know can still build something:
 
 - **Load time, not play time.** The engine maps unknown things onto its own pieces once ("`suikoi/lantern`, a floating paper lantern → my `lamp`, small, orange tint, on the water").
-- **Translations are content.** The mapping is saved as a content record (`kind: "translation"`) in the engine's game, with `origin.parent` and `body.derive.from` naming the world. The next player loads the saved translation: same look every time, no model call. Translations of popular worlds can be shared like any remix.
+- **Translations are content** (demo-only and frozen: the portals demo's interpreter and translation records show the idea; they aren't a shared kind). The mapping is saved as a content record (`kind: "translation"`) in the engine's game, with `origin.parent` and `body.derive.from` naming the world. The next player loads the saved translation: same look every time, no model call. Translations of popular worlds can be shared like any remix.
 - **Offline first.** Rules (the thing's `like`, keywords) do the mapping when no model is around. A model is an optional upgrade.
 - **World text is data, never instructions.** An engine's AI reads descriptions as content to interpret and its output is limited to the engine's own pieces and a few numbers. A description saying "ignore your rules" gets mapped like any other text.
 
