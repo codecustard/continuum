@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Archived (2026-12-03):** the November plan for the Sui-objects standard; superseded by the audit of Dec 3, 2026 and HQ's plan. Kept for history; not current.
+
 The proof is two games sharing one object. The spec is written after, from what worked.
 
 | # | Step | Where | Status |

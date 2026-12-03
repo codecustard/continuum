@@ -138,7 +138,7 @@
       "summary": "site/catalog.json: published records with refs, words, components, tables, links, license and reuse; built offline from snapshots, checked in CI; searched by agents through the MCP server.",
       "docs": [
         "docs/catalog.md",
-        "docs/agents.md#mcp-toolkit"
+        ".claude/skills/integrate-a-game/portals.md#mcp-toolkit"
       ],
       "code": [],
       "tests": [
@@ -150,6 +150,44 @@
         "content-record",
         "license",
         "world"
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "Hub (site/hub)",
+      "summary": "The public page that lists catalog records, game pages (live from Sui events), runs, collections and who is in. Adds no record rules; marks records not from a known publisher as unverified names.",
+      "docs": [
+        "docs/catalog.md#publishers"
+      ],
+      "code": [],
+      "tests": [
+        "catalog/hub.ts",
+        "site/hub/index.html",
+        "catalog/publishers.json"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "catalog"
+      ]
+    },
+    {
+      "id": "improve-loop",
+      "name": "Improve loop (evals/loop)",
+      "summary": "Fresh agents do outside-style tasks with only the repo; hidden checks grade them; their friction reports drive doc and spec fixes, rerun before/after. Run on request (\"run the loop\").",
+      "docs": [
+        "docs/friction.md"
+      ],
+      "code": [],
+      "tests": [
+        "evals/loop/loop.py",
+        "evals/loop/README.md",
+        ".claude/skills/run-the-loop/SKILL.md"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "world",
+        "layout",
+        "thing-record"
       ]
     },
     {
@@ -466,6 +504,32 @@
       ]
     },
     {
+      "id": "expect",
+      "name": "Import check (continuum.expect/0, continuum.build/0)",
+      "summary": "What a world should contain (places, parts, exits) and a pass/fail check of what a game reports it built: meaning for every game, layout cells for grid games. A tool format, not a record kind.",
+      "docs": [
+        "docs/expect.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/expect.ts",
+          "symbol": "expectWorld"
+        },
+        {
+          "file": "packages/world/src/expect.ts",
+          "symbol": "checkBuild"
+        }
+      ],
+      "tests": [
+        "packages/world/test/expect.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "world",
+        "layout"
+      ]
+    },
+    {
       "id": "roll",
       "name": "Outcomes (continuum.roll/0)",
       "summary": "Deterministic weighted pick from a world's table: FNV-1a over '<world>|<table>|<seed>#i', integers only, same result in every engine.",
@@ -691,7 +755,7 @@
     },
     {
       "id": "python",
-      "name": "Python (`ports/python`)",
+      "name": "Python roll port (`ports/python`)",
       "path": "ports/python",
       "runner": "python3 conformance/runners/python.py",
       "runner_file": "conformance/runners/python.py",
@@ -703,7 +767,7 @@
     },
     {
       "id": "go",
-      "name": "Go (`ports/go`)",
+      "name": "Go roll port (`ports/go`)",
       "path": "ports/go",
       "runner": "cd ports/go && go test ./...",
       "runner_file": "ports/go/conformance_test.go",
@@ -714,7 +778,7 @@
     },
     {
       "id": "rust",
-      "name": "Rust (`ports/rust`)",
+      "name": "Rust roll port (`ports/rust`)",
       "path": "ports/rust",
       "runner": "cd ports/rust && cargo test",
       "runner_file": "ports/rust/tests/conformance.rs",

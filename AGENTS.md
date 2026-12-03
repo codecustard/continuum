@@ -73,18 +73,18 @@ Only the last row needs Sui. Loading, publishing and rolls work from any engine,
 Start here, in order:
 
 1. [docs/concepts.md](docs/concepts.md): the idea with one running example.
-2. [docs/agents.md](docs/agents.md): adding portals to a game in one session, step by step, with a check at each step.
+2. [The portals guide](.claude/skills/integrate-a-game/portals.md) (part of the integrate-a-game skill): adding portals to a game in one session, step by step, with a check at each step, plus the MCP toolkit.
 3. [conformance/](conformance/README.md): the test cases your code must pass. This is how you know you're compatible without asking anyone.
 4. An existing implementation in your language, if there is one:
 
 | Language / engine | Where | Covers |
 | --- | --- | --- |
 | TypeScript / JS (reference) | `packages/world` | everything |
-| Godot 4 (GDScript) | `godot/addons/continuum`, [docs/godot.md](docs/godot.md) | loading, lineage, rolls, take-out checks |
-| Python | `ports/python` | rolls |
-| Go | `ports/go` | rolls |
-| Rust | `ports/rust` | rolls |
-| C++ | `ports/cpp` (one header, no dependencies) | rolls, licenses, [grid layout](docs/layout.md) |
+| Godot 4 (GDScript) | `godot/addons/continuum`, [docs/godot.md](docs/godot.md) | Reader + Roller: loading, validation (worlds, things, chunks), lineage, rolls, take-out checks |
+| Python (roll port) | `ports/python` | rolls, licenses |
+| Go (roll port) | `ports/go` | rolls |
+| Rust (roll port) | `ports/rust` | rolls |
+| C++ | `ports/cpp` (one header, no dependencies) | Reader + most of Roller: validation (worlds, things, chunks), rolls, licenses, [grid layout](docs/layout.md) |
 | Any language, via an agent tool | `packages/mcp` (MCP server) | read and validate worlds, roll, make and check take-outs, prepare publishes |
 
 Is your language missing, or is it missing a section you need? Port it (skill: [port-to-a-language](.claude/skills/port-to-a-language/SKILL.md)), pass the conformance sections you need, and consider sending the port back as a pull request so the next game in that language gets it for free.
@@ -105,7 +105,7 @@ Skill for the whole job: [integrate-a-game](.claude/skills/integrate-a-game/SKIL
 | `conformance/` | Language-neutral cases generated from the reference, and runners. |
 | `catalog/` | The list of published records: sources, snapshots, and the build for `site/catalog.json` ([docs/catalog.md](docs/catalog.md)). |
 | `examples/` | Example records, e.g. `examples/worlds/lantern-mine.world.json`. |
-| `ports/` | Python, Go and Rust ports. |
+| `ports/` | The C++ header, and roll ports in Python, Go and Rust (rolls only: they can't read a world). |
 | `godot/` | The Godot addon, its tests and an example scene. |
 | `move/continuum` | The Move package on Sui (provenance, the three rules). |
 | `move/content` | The demo `ContentRef` package. |

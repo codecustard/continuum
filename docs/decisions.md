@@ -2,7 +2,25 @@
 
 Newest first. One line of why each.
 
+## 2026-12-03
+
+After an architecture audit (private), the fix-now list. Each step went through CI before merging.
+
+- **One version rule.** `origin.supersedes` names the exact version a record replaces; `parent` only means "made from". References pin exact versions; a catalog finds the latest from the chain. Proposal 0005 accepted trimmed; its head object is parked. Three different version stories were already published.
+- **Game names are claims.** Anyone can publish under any `game`. `catalog/publishers.json` lists known publishers (and their Sui addresses); the catalog sets `publisher`, the hub marks the rest "unverified name". An owned name on chain waits for a second outside publisher.
+- **Three levels: Reader, Roller, Publisher.** Everything else is an extension. New conformance sections `envelope`, `thing-validate`, `chunk-validate`, `caps`; `world-validate` comes first. The C++ header and the Godot addon now validate worlds, things, chunks and envelopes (0004's second implementation).
+- **One limits table** ([content.md#limits](content.md#limits)): records up to 512 KB checked before parsing, one Walrus blob-id pattern (43 characters), `parent` 1–256, `like` always a core noun. Four different caps existed; 120 KB would have broken a published outside record.
+- **Small fixes:** relay witnesses carry `verb` (missing = `fish`); `published` must be RFC 3339 with seconds and a zone; asset names and values are checked, with reader caps for model files; Hiili's gallery chunk and earlier world version are in the catalog.
+- **Parked: no game needs it yet:** a new proposal status. 0006 (mapping), 0008 (collections) and the kind-records half of 0007 are parked; `hints.mappings` removed. Translation records, the demo interpreter, MCP `map_pieces` and the avatar `look` are demo-only and frozen; the relay's mock `record` message is off unless the demo turns it on.
+- **Docs:** the agent guide moved into the integrate-a-game skill; the November roadmap and the Remix note are archived; Python, Go and Rust are "roll ports"; the glossary covers worlds and the words with two meanings.
+
 ## 2026-12-02
+
+- **Collections on the hub** (Motoko Ghosts, Party Hats, PokedBots, from ICP canisters; art shown from the chain's gateway). Kept as a hub feature after 0008 was parked.
+- **Game pages on the hub:** each game's records listed live from Sui ContentRef events plus the catalog, with a "use in my game" panel and a ready-made agent prompt.
+- **The hub is public** (`site/hub/`): worlds, things taken home, runs, games, and a developer section.
+- **Improve loop** (`evals/loop/`, skill `run-the-loop`): fresh agents do outside-style tasks with only the repo; hidden checks grade them; their friction reports drive fixes. Run on request, not nightly.
+- **Import check** (`continuum.expect/0`, `continuum.build/0`, [expect.md](expect.md)): what a world should contain, and a pass/fail check of what a game reports it built. A tool format, not a record kind.
 
 - **`kind: thing` and the `model` component** (proposal 0004, accepted; second implementation owed). From the first outside publisher's friction report: Hiili had to wrap each shared sculpture in a one-place world and invent a component to point at its glTF/voxel files. Now a single object is its own record kind, and any thing can point at its shape with `model`, which engines draw or skip.
 - **Grid layout and a C++ header, from the first outside run.** A C++ voxel MMO's agent loaded the pond but built nothing recognizable: a world says what, not where in blocks. `continuum.layout/0` (proposal 0003, accepted) lays any world out on cells the same way in every engine; `ports/cpp/include/continuum.hpp` (no dependencies) does hash, roll, license and layout. AGENTS.md now says to check the result by looking, not by a log line.

@@ -1,4 +1,4 @@
-// MCP server for Continuum portals (docs/agents.md "MCP toolkit").
+// MCP server for Continuum portals (.claude/skills/integrate-a-game/portals.md "MCP toolkit").
 // Lets a coding agent read, validate and roll world records, check and make take-outs, map
 // unknown things onto its engine's pieces, and look at who's in a relay, without reading the spec.
 //

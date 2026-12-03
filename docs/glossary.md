@@ -1,6 +1,25 @@
 # Glossary
 
-Plain-word definitions, in the order you'll meet them.
+Plain-word definitions. The first table is records and worlds (what most games use); the second is the Sui standard (optional credit on chain). Some words mean different things in each: see the last table.
+
+## Records and worlds
+
+| Term | Meaning |
+| --- | --- |
+| **Content record** | A JSON document (`continuum.content/0`) any game can load: an envelope (game, kind, id, name, origin, published, license) and a body. Stored on Walrus; untrusted until you check it. See [content.md](content.md). |
+| **World** | A record of kind `world`: places joined by exits, things in them, doors in, optional outcome tables. Says what is there, not how it looks. See [world.md](world.md). |
+| **Place** | One area of a world, with a size (small, medium, large). |
+| **Thing** | Something in a place, or a record of kind `thing` on its own: what it `is` (a word), what it's `like` (a core noun), a description, optional components. |
+| **Component** | Plain data on a thing: shared ones (`size`, `holdable`, `owner`, `model`) or a game's own (`suikoi/koi`). Engines read what they know and ignore the rest. |
+| **Door** | Where a visitor enters a world; may link to a door in another world (a portal). |
+| **Chunk** | More places for a big world, in a separate record loaded on demand. |
+| **Roll** | `continuum.roll/0`: the same seed gives the same outcome from a world's table in every engine. See [roll.md](roll.md). |
+| **Take-out** | A record of something a visitor took home from a world (a catch), with the roll that made it, so any game can check it. See [takeout.md](takeout.md). |
+| **Relay** | An optional server where players from different engines meet in one world; it can pick and sign fair seeds. See [relay.md](relay.md). |
+| **Vocabulary** | The small list of shared words (nouns, verbs, components); games add namespaced words of their own. See [vocabulary.md](vocabulary.md). |
+| **Levels** | Reader, Roller, Publisher: what an implementation must pass in the conformance kit for each goal. |
+
+## Sui standard (optional)
 
 | Term | Meaning |
 | --- | --- |
@@ -35,3 +54,13 @@ Plain-word definitions, in the order you'll meet them.
 | **Transaction (PTB)** | One signed bundle of calls that succeeds or fails as a whole. |
 | **zkLogin** | Sui sign-in with a social account; no wallet popups. |
 | **Sponsored gas** | The game pays transaction fees, so players don't need SUI. |
+
+## Words with two meanings
+
+| Word | In records and worlds | In the Sui standard |
+| --- | --- | --- |
+| **Record** | A JSON content record on Walrus | An object a game owns on Sui that points at someone else's object |
+| **Witness** | A relay's signature over a seed (`continuum.witness/0`) | A Move struct proving a call comes from a game's code |
+| **Derive** | `body.derive` in a take-out: the world and roll it came from | `provenance::derive`, the Move call that records verified provenance |
+| **Levels** | Reader, Roller, Publisher (conformance) | Levels 0–3 of joining the standard ([integrating.md](integrating.md)) |
+| **Chunk** | Extra places of a world, in their own record | Not used (but in a voxel game it usually means a cube of terrain) |

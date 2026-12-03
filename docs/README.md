@@ -23,11 +23,10 @@ Read in this order:
 | [friction.md](friction.md) | Friction reports: tell us where Continuum was hard to use |
 | [../spec/](../spec/README.md) | The spec graph: concepts linked to docs, code, tests and implementations; `node spec/impact.ts` shows what a change touches |
 | [../conformance/](../conformance/README.md) | Language-neutral test cases: pass them and other games agree with you |
-| [agents.md](agents.md) | Guide for coding agents adding portals to a game; MCP server (`packages/mcp`); portal eval (`evals/portals`); roll ports in Python, Go, Rust (`ports/`) |
-| [remix-plug-in.md](remix-plug-in.md) | Design note: a Remix portal world loading a Continuum world |
+| [../AGENTS.md](../AGENTS.md) | For coding agents: connect a game, the portals guide (in the integrate-a-game skill), MCP server (`packages/mcp`), evals; roll ports in Python, Go, Rust (`ports/`) |
 | [demo.md](demo.md) | Testnet demo: one item, two games, verified lineage. IDs, steps, clip script |
 | [faq.md](faq.md) | Questions people actually asked |
 | [glossary.md](glossary.md) | Every term in plain words |
 | [architecture.md](architecture.md) | Modules, who signs what, seamless play, other chains |
 | [decisions.md](decisions.md) | Decision log, newest first |
-| [roadmap.md](roadmap.md) | Order of work and status |
+| [archive/](archive/) | Old plans and notes, kept for history (the November roadmap, the Remix plug-in note) |
