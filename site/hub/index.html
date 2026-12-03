@@ -20,7 +20,7 @@
  --bg:light-dark(#EEF4E8,#0F1C17);--card:light-dark(#FFFFFF,#18291F);--ink:light-dark(#17302A,#E7F2E4);--soft:light-dark(#4A6159,#A2B8A8);
  --line:light-dark(#C9D8BF,#2C4436);--pill:light-dark(#E2EED8,#22382B);--forest:#17302A;--blue:#2E8BC0;--koi:#F2643A;--sun:#F2B84B}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
 h1{font-size:clamp(34px,4.6vw,46px);font-weight:700}h2{font-size:clamp(26px,3vw,30px);font-weight:600}h3{font-size:21px;font-weight:600}
@@ -87,6 +87,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-s
 .close{position:absolute;top:12px;right:12px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--koi);color:#1B0F0A;font-weight:800;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
+.gphead{display:grid;gap:12px;padding:8px 0 6px}.back{font-weight:800;text-decoration:none}
+.gphead .lead{font-size:18px;color:var(--soft);max-width:62ch}
+.gpitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.it .pic{height:170px}.it .waves{margin:6px 0 0;padding-left:20px;font-size:14.5px}
+.use{display:grid;gap:10px}.use ul{margin:0;padding-left:20px}.use li{margin:4px 0}
+.use textarea{width:100%;min-height:120px;background:var(--pill);color:var(--ink);font:14px/1.45 ui-monospace,Menlo,monospace}
+.live{display:inline-flex;align-items:center;gap:6px}.live i{width:9px;height:9px;border-radius:50%;background:#3fae5a;display:inline-block}
+.foes{width:100%;font-size:14px;border-collapse:collapse}.foes td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
 .empty{grid-column:1/-1;padding:20px;color:var(--soft)}
 @media(max-width:820px){.two,.dlg{grid-template-columns:1fr}}
 @media(max-width:600px){header nav{order:3}.wrap{padding:0 16px}}
@@ -143,7 +151,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-s
 <section id="games" class="box games" aria-labelledby="gH">
   <div style="flex:1 1 320px">
     <h2 id="gH" style="margin-bottom:6px">Games in the commons</h2>
-    <p class="small" style="font-weight:400;font-size:16px">Each one publishes records, reads them, or both, and draws them its own way.</p>
+    <p class="small" style="font-weight:400;font-size:16px">Each one publishes records, reads them, or both, and draws them its own way. Open a game to see what you can bring into yours.</p>
   </div>
   <div class="chips" id="gamesList" style="flex:1 1 420px"></div>
 </section>
@@ -167,6 +175,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-s
 
 <p class="small" style="font-weight:400">Prototype. Every world and thing here is a real published record on the Walrus and Sui test networks; play links open the browser demos. <a href="../catalog.json">catalog.json</a> · <a href="https://github.com/codecustard/continuum">GitHub</a> · <span id="stamp"></span></p>
 </main>
+<main class="wrap" id="gp" hidden></main>
 
 <dialog id="dlg" aria-labelledby="dName"><div style="position:relative">
   <button class="btn line close" id="dClose">Close</button>
@@ -279,7 +288,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
 
   const games = Object.entries(recs.reduce((m, r) => ((m[r.game] ??= []).push(r.kind), m), {}));
   const readers = ['Pixel Hop (side-scroller)', 'the 3D view', 'Godot addon', 'Plotblock (C++ test game)'];
-  $('#gamesList').innerHTML = games.map(([g, k]) => `<span class="chip" style="cursor:default">${esc(GAME[g] ?? g)} · ${k.length} published${g === 'hiili' ? ' · outside' : ''}</span>`).join('') +
+  $('#gamesList').innerHTML = games.map(([g, k]) => `<a class="chip" style="text-decoration:none" href="#game-${esc(g)}">${esc(GAME[g] ?? g)} · ${k.length} published${g === 'hiili' ? ' · outside' : ''}</a>`).join('') +
     readers.map((g) => `<span class="chip" style="cursor:default;border-style:dashed">${esc(g)} · reads</span>`).join('');
 
   const byRef = new Map(recs.map((r) => [r.ref, r]).concat(recs.filter((r) => r.walrus).map((r) => [r.walrus, r])));
@@ -305,7 +314,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#dCopy').onclick = () => copy(r.ref);
     if (!$('#dlg').open) $('#dlg').showModal();
   };
-  document.body.addEventListener('click', (e) => { const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); open(+o.dataset.open); } });
+  document.body.addEventListener('click', (e) => { const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); window.__useItem(recs[+o.dataset.open]); } });
   $('#dClose').onclick = () => $('#dlg').close();
   $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) $('#dlg').close(); });
 
@@ -315,6 +324,129 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   $('#loop').innerHTML = H.loop.results.map((r) => `<div class="stat"><b>${r.passed}/${r.total}</b>${esc(NAMES[r.task] ?? r.task)}<div class="meter"><i style="width:${Math.round(100 * r.passed / r.total)}%"></i></div></div>`).join('') +
     (H.loop.fixes ? `<div class="stat"><b>${H.loop.fixes}</b>fixes from the agents' friction reports, in review</div>` : '');
   $('#loopNote').textContent = `Run of ${String(H.loop.graded).slice(0, 10)}: one fresh agent per task, no network, hidden checks.`;
+
+  // ---------- game pages: live listing from Sui, records from Walrus, "use it in your game" ----------
+  const CONTENT_PKG = '0xceadf57865927408659b8e0acb543bda5f754e10a5a271c63b15af6a82641aa3';
+  const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
+  const GAMEINFO = {
+    'every-one-counts': ['A wave-battle game. Each week is a run: six waves of silly foes, then a boss. Players build their own runs in its Workshop.', [['Play Every One Counts', 'https://ones.suikoi.life']]],
+    hiili: ['A big voxel world of digging, building, crafting and sculpting, made by Tonto. Players share their sculptures.', []],
+    suikoi: ['A koi pond game. Its pond is the commons\' home world, with a door to the savanna.', [['Play the pond in 3 games', '../portals/']]],
+    'custard-savanna': ['A 3D savanna scene with a watering hole and a path back to the pond.', [['Walk it in 3D', '../portals/savanna/']]],
+    'portals-2d': ['Cozy Island, a top-down hangout around the pond. Players catch koi and keep them.', [['Play', '../portals/']]],
+    'continuum-examples': ['Example worlds and things made to show what records can hold.', []],
+    'continuum-demo': ['A demo game that remixes Every One Counts runs to show credit carried across games.', [['See the remix chain', '../demo/']]],
+  };
+  const FOES = { goose: 'goose', raccoon: 'raccoon (angry when hurt)', toddler: 'toddler (huge crowds)', pinata: 'piñata (bursts into smaller ones)', goat: 'billy goat (charges in a line)', mothergoose: 'mother goose, boss (calls more geese)', kaiju: 'tiny kaiju, boss (fire in a line)', firework: 'firework (explodes)', duck: 'horse-sized duck, boss' };
+  const REPO = 'github.com/codecustard/continuum';
+  const recCache = new Map();
+  const getRecord = (r) => {
+    const blob = (r.walrus ?? '').replace('walrus:', '') || r.blob;
+    if (!blob) return Promise.resolve(null);
+    if (!recCache.has(blob)) recCache.set(blob, fetch(AGG + encodeURIComponent(blob)).then((x) => (x.ok ? x.json() : null)).catch(() => null));
+    return recCache.get(blob);
+  };
+  let liveN = 0;
+  const liveP = fetch('https://graphql.testnet.sui.io/graphql', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query: `{ events(first: 50, filter: {type: "${CONTENT_PKG}::content_ref::Published"}) { nodes { contents { json } } } }` }) })
+    .then((x) => x.json()).then((d) => {
+      for (const n of d?.data?.events?.nodes ?? []) {
+        const e = n.contents?.json; if (!e?.id || !e.blob_id) continue;
+        liveN++;
+        const known = recs.find((r) => r.ref === 'sui:' + e.id || (r.walrus ?? '').endsWith(e.blob_id));
+        if (known) { known.listed = true; continue; }
+        recs.push({ ref: 'sui:' + e.id, walrus: 'walrus:' + e.blob_id, game: String(e.game), kind: String(e.kind), name: '', parent: e.parent ? 'sui:' + e.parent : null, listed: true, liveOnly: true });
+      }
+    }).catch(() => {});
+
+  const what = (r, rec) => {
+    const f = rec?.body?.file;
+    if (r.kind === 'run' && f?.waves) return [
+      `Spawn its ${f.waves.length} waves in order with your own creatures; the boss arrives last${f.boss?.name ? ` (${f.boss.name})` : ''}.`,
+      'Or just the boss: one big creature somewhere in your world.',
+      'Or a noticeboard: "This week in Every One Counts", with its waves.'];
+    if (r.kind === 'world') return ['Build it with your own pieces: its places as areas, its things as your closest objects.', 'Block, voxel or tile game? Use the shared layout so it matches the drawing.', r.links?.length || r.doors?.length ? 'It has a door to another world: make it a portal.' : 'Add a door back to your world.'];
+    if (r.kind === 'thing') return ['Show it in your world: a statue, a decoration, a prize.', r.thing?.model ? 'It has its own 3D model, so it can look exactly like the original.' : 'Draw it your own way from its words.'];
+    if (r.kind === 'takeout') return ['Accept it when a player brings it from the other game.', 'Check it was really caught there before you trust it.'];
+    return ['Load it and use what fits your game.'];
+  };
+  const promptFor = (r, rec) => {
+    const name = rec?.name || r.name || 'this item';
+    const by = rec?.origin?.author || r.author || 'its author';
+    const ref = r.walrus || r.ref;
+    const task = {
+      run: `load the ${GAME[r.game] ?? r.game} run "${name}" (${ref}) and play it in my game: spawn its waves in order with my own creatures, the boss last. ${r.game === 'every-one-counts' ? 'The run format is explained in docs/games/every-one-counts.md.' : ''}`,
+      world: `load the world "${name}" (${ref}) and build it in my game with my own pieces, then check it with the expect tool.`,
+      thing: `load "${name}" (${ref}) and show it in my game${r.thing?.model ? ', using its 3D model' : ''}.`,
+      takeout: `accept "${name}" (${ref}) when a player brings it, after checking it with the take-out checks.`,
+    }[r.kind] ?? `load ${ref} and use it in my game.`;
+    return `Add Continuum to this game: ${REPO}. My goal: ${task} Credit "${name}" by ${by}${r.license ? ` (${r.license})` : ''}.`;
+  };
+
+  const runWaves = (rec, max = 6) => (rec?.body?.file?.waves ?? []).slice(0, max).map((w) => `<li>${esc(w.name)}</li>`).join('');
+  const useItem = async (r) => {
+    const i = recs.indexOf(r);
+    $('#dPic').innerHTML = pic(r) || '<span class="small">Loading…</span>';
+    $('#dInfo').innerHTML = '<p class="small">Loading the record from Walrus…</p>';
+    if (!$('#dlg').open) $('#dlg').showModal();
+    const rec = await getRecord(r);
+    const name = rec?.name || r.name || '(record not available)';
+    const f = rec?.body?.file;
+    if (!r.svg && !r.img && f?.waves) {
+      $('#dPic').innerHTML = `<div style="padding:12px;width:100%;color:#17302A"><b style="font:600 18px Fredoka">${esc(f.boss?.name ?? '')}</b><table class="foes">${f.waves.map((w, k) => `<tr><td>${k + 1}</td><td>${w.foes.map((x) => `${x.count}× ${esc(FOES[x.foe] ?? x.foe)}`).join(', ')}</td></tr>`).join('')}</table></div>`;
+    }
+    const prompt = promptFor(r, rec);
+    $('#dInfo').innerHTML = `
+      <div class="use">
+        <h2 id="dName">${esc(name)}</h2>
+        <p class="small">${esc(r.kind)} from ${esc(GAME[r.game] ?? r.game)} · by ${esc(rec?.origin?.author ?? r.author ?? '?')}${r.listed ? ' · <span class="live"><i></i>listed on Sui</span>' : ''}</p>
+        ${rec?.body?.blurb || r.summary ? `<p>${esc(rec?.body?.blurb || r.summary)}</p>` : ''}
+        <h3>Use it in your game</h3>
+        <ul>${what(r, rec).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <label class="small" for="pr">Prompt for your coding agent</label>
+        <textarea id="pr" readonly>${esc(prompt)}</textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="cpP" style="border-radius:14px">Copy prompt</button><button class="btn line" id="cpR">Copy reference</button>${(PLAY[name] ?? PLAYRUN({ ...r, walrus: r.walrus }) ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
+        <dl>
+          <dt>License</dt><dd>${(rec?.license ?? r.license) ? esc(rec?.license ?? r.license) + ' · ' + esc(REUSE[r.reuse] ?? '') : 'None: ask the author before remixing'}</dd>
+          <dt>Reference</dt><dd><code>${esc(r.walrus || r.ref)}</code>${r.ref !== r.walrus && r.ref?.startsWith('sui:') ? `<br><code>${esc(r.ref)}</code>` : ''}</dd>
+          ${r.parent ? `<dt>Made from</dt><dd><code>${esc(short(r.parent))}</code></dd>` : ''}
+        </dl>
+      </div>`;
+    $('#cpP').onclick = () => copy(prompt);
+    $('#cpR').onclick = () => copy(r.walrus || r.ref);
+  };
+  window.__useItem = useItem;
+
+  const gamePage = async (g) => {
+    $('#top').hidden = true; const gp = $('#gp'); gp.hidden = false; window.scrollTo(0, 0);
+    const [desc, play] = GAMEINFO[g] ?? ['A game in the commons.', []];
+    gp.innerHTML = `<div class="gphead"><a class="back" href="#">← All games</a><h1>${esc(GAME[g] ?? g)}</h1><p class="lead">${esc(desc)}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${play.map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
+      <p class="small" id="gpCount">Loading what it has published…</p></div><div class="gpitems" id="gpItems"></div>`;
+    await liveP;
+    const items = recs.filter((r) => r.game === g);
+    $('#gpCount').innerHTML = `${items.length} thing${items.length === 1 ? '' : 's'} you can bring into your game · <span class="live"><i></i>${liveN} records listed live on Sui testnet</span>`;
+    $('#gpItems').innerHTML = items.map((r) => `<article class="box w it" data-k="${recs.indexOf(r)}">
+      <button class="pic" data-use="${recs.indexOf(r)}" aria-label="Use ${esc(r.name || 'this item')}">${pic(r) || '<span class="small">…</span>'}</button>
+      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(r.kind)}${r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}</p>
+      <div data-body class="blurb">${esc(r.summary ?? '')}</div>
+      <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`).join('') || '<p class="empty">Nothing published yet.</p>';
+    for (const r of items) getRecord(r).then((rec) => {
+      const el = document.querySelector(`[data-k="${recs.indexOf(r)}"]`); if (!el || !rec) return;
+      if (!r.name) { r.name = rec.name ?? ''; el.querySelector('[data-name]').textContent = r.name || '(unnamed)'; }
+      if (r.kind === 'run' && rec.body?.file?.waves) {
+        el.querySelector('[data-body]').innerHTML = `<ol class="waves">${runWaves(rec)}</ol>`;
+        el.querySelector('.pic').innerHTML = `<span style="font:600 20px Fredoka;color:#17302A;padding:12px;text-align:center">Boss: ${esc(rec.body.file.boss?.name ?? '?')}</span>`;
+      }
+    });
+  };
+  document.body.addEventListener('click', (e) => { const u = e.target.closest('[data-use]'); if (u) { e.preventDefault(); e.stopPropagation(); useItem(recs[+u.dataset.use]); } }, true);
+  const route = () => {
+    const h = location.hash.slice(1);
+    if (h.startsWith('game-')) gamePage(h.slice(5));
+    else { $('#gp').hidden = true; $('#top').hidden = false; }
+  };
+  window.addEventListener('hashchange', route); route();
 }).catch(() => { $('#grid').innerHTML = '<p class="empty">Couldn\'t load the catalog. Reload the page.</p>'; });
 }
 </script>
