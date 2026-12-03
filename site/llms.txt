@@ -7,7 +7,7 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 ## Start
 - [AGENTS.md](https://raw.githubusercontent.com/codecustard/continuum/main/AGENTS.md): guide for agents connecting a game or improving the repo
 - [Concepts](https://raw.githubusercontent.com/codecustard/continuum/main/docs/concepts.md): the idea with one running example
-- [Adding portals to a game](https://raw.githubusercontent.com/codecustard/continuum/main/docs/agents.md): step by step, with checks
+- [Adding portals to a game](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/integrate-a-game/portals.md): step by step, with checks
 - [Conformance kit](https://raw.githubusercontent.com/codecustard/continuum/main/conformance/README.md): language-neutral cases and how to run them
 
 ## Spec

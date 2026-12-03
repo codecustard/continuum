@@ -8,7 +8,7 @@ description: Connect a game (any engine or language) to Continuum - load other g
 Goal: the user's game loads a Continuum world or record made by another game, shows it in its own style, and (optionally) sends something back. Work in the user's repo; this repo is the reference.
 
 ## 0. Orient (5 minutes)
-- Read `AGENTS.md`, then `docs/concepts.md` and `docs/agents.md` in this repo. `docs/agents.md` is the step-by-step; this skill is the checklist around it.
+- Read `AGENTS.md`, then [portals.md](portals.md) in this skill's folder: portals.md is the step-by-step; this skill is the checklist around it.
 - Identify the game's engine/language and find the closest implementation (table in `AGENTS.md`). If none fits, run the `port-to-a-language` skill first for the level the goal needs (conformance/README.md#levels-what-your-game-must-pass): a Reader needs `envelope`, `world-validate`, `thing-validate`; `hash` and `roll` only for a Roller.
 - **The user's goal sets the scope.** If they named one ("so other games can load my sculpts"), do only the steps below it needs (goal table in `AGENTS.md` "You were just pointed here"). If they didn't, ask once; no answer means the default: read side first (load + draw), then rolls, then take-outs.
 - Grid, block or voxel game: lay worlds out with `continuum.layout/0` (`docs/layout.md`; `layoutWorld` or `ports/cpp`) instead of inventing positions, and build from its `as` table. Check the result with `packages/world/bin/expect.ts <world> --check build.json` (docs/expect.md) and by looking at it in the game; a log line isn't a pond.

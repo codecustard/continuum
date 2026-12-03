@@ -1,5 +1,7 @@
 # Design note: a Remix portal world that loads a Continuum world
 
+> **Archived (2026-12-03):** a design note from November; no game is building it. Kept for history; not current.
+
 **Status: idea only. Nothing built, nothing scheduled.** How a portal world made on Remix could load a Continuum world record from a game that isn't on Remix. The point: plug in, don't fight. Remix is one "browser" among many.
 
 ## The demo, in one line
@@ -28,7 +30,7 @@ If a Remix world can run its own code and make network requests:
 
 No relay at this level: players in the Remix world see each other through Remix's own multiplayer; they just don't see players in Suikoi.
 
-**Unknowns:** whether Remix worlds can make outside requests; whether the agent in Remix Desktop will write this from a prompt (a good test of `docs/agents.md`).
+**Unknowns:** whether Remix worlds can make outside requests; whether the agent in Remix Desktop will write this from a prompt (a good test of the portals guide).
 
 ### Level 1: cross-engine presence through the link relay
 

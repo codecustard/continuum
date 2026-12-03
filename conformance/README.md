@@ -59,9 +59,9 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 | `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Python (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
-| Go (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
-| Rust (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| Python roll port (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
+| Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
 | C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
