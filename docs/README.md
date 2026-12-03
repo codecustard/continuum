@@ -17,6 +17,7 @@ Read in this order:
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [proposals/](proposals/README.md) | How the spec changes: proposal + reference change + conformance cases + a second implementation |
 | [layout.md](layout.md) | `continuum.layout/0`: a world on a grid of cells, for block, voxel and tile games |
+| [expect.md](expect.md) | Did it import right? What a world should contain, and a pass/fail check of what a game built |
 | [catalog.md](catalog.md) | The catalog: every published record in one file, for games and agents; licenses and reuse |
 | [friction.md](friction.md) | Friction reports: tell us where Continuum was hard to use |
 | [../spec/](../spec/README.md) | The spec graph: concepts linked to docs, code, tests and implementations; `node spec/impact.ts` shows what a change touches |

@@ -5,3 +5,4 @@ export * from './roll.ts';
 export * from './records.ts';
 export * from './license.ts';
 export * from './layout.ts';
+export * from './expect.ts';

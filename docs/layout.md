@@ -43,7 +43,7 @@ Cells, seen from above: `x` grows right, `y` grows down. 1 cell = 1 block is a f
 
 Read `like` and `components` too: a `suikoi/koi` your game doesn't know is still a `creature`. Put the world on flat ground or carve a flat area first; heights are yours to choose.
 
-**Check it by looking:** after building the pond you should see a square pool of water with lily pads, a few koi and lanterns, a plank dock to the south with a bench and a sign, and a path south to a clearing with trees, a rock and a keeper. If you only logged it, it isn't done.
+**Check it:** `node packages/world/bin/expect.ts <world> --check build.json` grades what you built, cell by cell ([expect.md](expect.md)); `--svg ref.svg` draws this reference to hold a screenshot against. By eye: after building the pond you should see a round pool of water with lily pads, a few koi and lanterns, a plank dock to the south with a bench and a sign, and a path south to a clearing with trees, a rock and a keeper. If you only logged it, it isn't done.
 
 ## The algorithm
 
