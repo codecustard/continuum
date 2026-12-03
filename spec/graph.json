@@ -196,7 +196,7 @@
       "summary": "A frozen Sui object pointing at a record on Walrus; remixes link to their parent through provenance::derive, so credit can't be faked.",
       "docs": [
         "docs/content.md#on-chain-contentref-demo-testnet",
-        "docs/demo.md"
+        "docs/sui/demo.md"
       ],
       "code": [
         {
@@ -245,7 +245,7 @@
       "name": "Rule 2: verified provenance",
       "summary": "derive(witness, &source) records what a new object was made from, verified because the source is in the same transaction; claim() for unverified sources.",
       "docs": [
-        "docs/standard.md#rule-2-verified-provenance"
+        "docs/sui/standard.md#rule-2-verified-provenance"
       ],
       "code": [
         {
@@ -269,7 +269,7 @@
       "name": "Rule 1: open slots",
       "summary": "Object types expose uid_mut so other games can attach their own data, keyed by a struct only they can construct.",
       "docs": [
-        "docs/standard.md#rule-1-open-slots"
+        "docs/sui/standard.md#rule-1-open-slots"
       ],
       "code": [],
       "tests": [
@@ -283,7 +283,7 @@
       "name": "Rule 3: manifest",
       "summary": "Each game links a manifest (field meanings, types, license) from its Move Registry record.",
       "docs": [
-        "docs/standard.md#rule-3-manifest"
+        "docs/sui/standard.md#rule-3-manifest"
       ],
       "code": [],
       "tests": [
@@ -297,7 +297,7 @@
       "name": "Rule 4 (draft): retire",
       "summary": "How a game marks objects it no longer supports, so other games know they're frozen rather than broken.",
       "docs": [
-        "docs/standard.md#rule-4-draft-retire"
+        "docs/sui/standard.md#rule-4-draft-retire"
       ],
       "code": [],
       "tests": [

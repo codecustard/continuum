@@ -11,7 +11,7 @@ Each level is optional and they stack.
 | 2. Derive | Call `derive(YourWitness {}, &their_obj, ctx)` when you make things from others' objects, or keep records about them | Verified lineage to the source |
 | 3. Open slots | Your types expose `uid_mut` with a lock flag | Other games can attach data to your objects |
 
-Using Godot? The [Godot addon](godot.md) does levels 0 (read) and part of 2 (credit a parent) for content records today, with no Sui library needed.
+Using Godot? The [Godot addon](../godot.md) does levels 0 (read) and part of 2 (credit a parent) for content records today, with no Sui library needed.
 
 ## New game
 

@@ -81,6 +81,6 @@ Following [Anthropic's guide to agent evals](https://www.anthropic.com/engineeri
 
 ## When to run
 
-- Agent eval: after any change to `continuum`'s public API, the fixtures or `docs/integrating.md` / `standard.md`.
+- Agent eval: after any change to `continuum`'s public API, the fixtures or `docs/sui/integrating.md` / `standard.md`.
 - Docs QA: after any docs rewrite.
 - Both before testnet and mainnet publishes.

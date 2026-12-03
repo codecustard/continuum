@@ -62,5 +62,5 @@ Plain-word definitions. The first table is records and worlds (what most games u
 | **Record** | A JSON content record on Walrus | An object a game owns on Sui that points at someone else's object |
 | **Witness** | A relay's signature over a seed (`continuum.witness/0`) | A Move struct proving a call comes from a game's code |
 | **Derive** | `body.derive` in a take-out: the world and roll it came from | `provenance::derive`, the Move call that records verified provenance |
-| **Levels** | Reader, Roller, Publisher (conformance) | Levels 0–3 of joining the standard ([integrating.md](integrating.md)) |
+| **Levels** | Reader, Roller, Publisher (conformance) | Levels 0–3 of joining the standard ([integrating.md](sui/integrating.md)) |
 | **Chunk** | Extra places of a world, in their own record | Not used (but in a voxel game it usually means a cube of terrain) |

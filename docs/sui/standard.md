@@ -103,7 +103,7 @@ flowchart LR
 
 **Why.** Types show structure (`grade: u8`), not meaning ("0 to 4, S is 4") or reuse rights. Builders need both before they use your objects.
 
-**What a game does.** Publish a manifest (JSON, on Walrus or GitHub) and link it with its hash. Format: [`manifest/schema.json`](../manifest/schema.json). It covers:
+**What a game does.** Publish a manifest (JSON, on Walrus or GitHub) and link it with its hash. Format: [`manifest/schema.json`](../../manifest/schema.json). It covers:
 - the types you make, and their fields' meaning;
 - slots you attach to others' objects, and the outside types you read;
 - your provenance witness, or a list if your modules use different ones;

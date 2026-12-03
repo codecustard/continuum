@@ -20,7 +20,7 @@
     ],
     "upgrade_cap": "0x02b24fd9d08547dea1f803506be7aec4575ac3acc183fe0034887943fe7fc662",
     "upgrade_cap_owner": "0xf687fd9e00cdae8ad2e0259bb2fbdfe6a3db8b655b24f5cf4b4eaf5423c41da3",
-    "note": "demo package; see docs/demo.md"
+    "note": "demo package; see docs/sui/demo.md"
   },
   "portals": {
     "note": "Portals demo: the pond world record and one take-out, recorded as content ContentRefs. Throwaway testnet key; nothing owned matters.",

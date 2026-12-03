@@ -211,7 +211,7 @@ The `content` package (`move/content`) records a content record on Sui:
 - `remix<S: key>(parent: &S, game, kind, author, name, blob_id)` makes an item from another object, usually another `ContentRef`. It calls `provenance::derive`, so the parent link is **verified**.
 - A `ContentRef` is frozen when created: it never changes, and any game can read it or remix from it in any transaction.
 
-A remix's own record should name the same parent as `sui:<ContentRef id>`. Package IDs and a walkthrough: [demo.md](demo.md).
+A remix's own record should name the same parent as `sui:<ContentRef id>`. Package IDs and a walkthrough: [demo.md](sui/demo.md).
 
 ## Keeping content alive
 

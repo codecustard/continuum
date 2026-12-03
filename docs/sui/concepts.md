@@ -90,4 +90,4 @@ That's why a collection like The Ones works with zero changes on its side. Gang 
 
 - [standard.md](standard.md): each rule, why it exists, exactly what to write.
 - [integrating.md](integrating.md): how a new or existing game joins.
-- [faq.md](faq.md) and [glossary.md](glossary.md).
+- [faq.md](faq.md) and [glossary.md](../glossary.md).

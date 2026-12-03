@@ -1,71 +1,41 @@
 # Continuum
 
-A shared layer on Sui that lets games build on each other's objects without asking permission.
+Lets a game use what other games made: a sculpture, a level, a whole world. Each game draws it its own way, and the credit goes with it.
 
-Site: https://codecustard.github.io/continuum/
+Site: https://codecustard.github.io/continuum/ · Hub (everything published): https://codecustard.github.io/continuum/hub/
 
-Games never call each other. They meet on the same owned objects under three rules:
+- **Records.** Everything shared is a small JSON record (`continuum.content/0`): which game, what kind, who made it, what it was made from, the license, and a body. Stored on Walrus; any game can fetch one by its id.
+- **Shared words.** A thing says what it `is` (`suikoi/koi`) and the core noun it's `like` (`creature`). An engine that knows koi draws a koi; one that doesn't draws a creature.
+- **Worlds.** Places joined by exits, things in them, doors in, outcome tables. What is there, not how it looks.
+- **Same outcomes everywhere.** A roll gives the same result in every engine for the same seed, so a take-out (something you caught and kept) can be checked by anyone.
+- **Conformance kit.** Language-neutral test cases. Pass them and other games agree with you, without asking anyone.
 
-1. **Open slots.** An object type exposes `uid_mut`. Any game can attach data keyed by its own struct with no public constructor, so only that game can write its slot.
-2. **Provenance.** A derived object stores a `Provenance`. It's verified only when made by `continuum::provenance::derive(witness, &source)`, with the source in the same transaction.
-3. **Manifest.** Games link a manifest from their package's record in Sui's Move Registry (MVR). The manifest says what fields mean, which types the game makes and reads, and the license for its art and data.
+Left out on purpose: trust and anti-cheat, balance, economy. Each game decides what it trusts.
 
-A draft fourth rule, **retire**, covers using up another game's object by freezing it instead of deleting it. See [`docs/standard.md`](docs/standard.md).
+## Start
 
-Left out on purpose: trust and anti-cheat, balance, economy, and shared field names. Each game decides what it trusts.
+New here? [`docs/start.md`](docs/start.md): the idea in one page and your first test, **share one object**. Everything else is in [`docs/`](docs/).
 
-## Docs
+Using an AI agent? Tell it: **"Add Continuum to this game: github.com/codecustard/continuum"**, plus what you want it for if you know (*"…so other games can load my levels"*). It will find [`AGENTS.md`](AGENTS.md) and take it from there, with skills in [`.claude/skills/`](.claude/skills/) and the [conformance kit](conformance/README.md) as the test of compatibility.
 
-New here? Start with [`docs/concepts.md`](docs/concepts.md). Everything else is in [`docs/`](docs/).
+## Implementations
 
-Using an AI agent? Tell it: **"Add Continuum to this game: github.com/codecustard/continuum"**, plus what you want it for if you know (*"…so other games can load my levels"*). It will find [`AGENTS.md`](AGENTS.md) and take it from there. It covers connecting a game and improving this repo, with skills in [`.claude/skills/`](.claude/skills/) and the [conformance kit](conformance/README.md) as the test of compatibility.
-
-## Package
-
-`move/continuum`
-
-| Module | What it does |
+| Where | What |
 | --- | --- |
-| `provenance` | `derive` makes a verified record from a source object in the same transaction. `claim` makes an unverified record from a CAIP-19 ID (other chains, typed-in IDs). Records name the game that made them and can't be copied or forged. |
-| `registry` | *Being removed: manifest links move to Sui's Move Registry (MVR).* One shared `Registry`. Entries keyed by original package ID, holding a manifest URI, its 32-byte hash, and the current package ID after upgrades. Registering and editing need the package's `Publisher`. No names, approval, fees or removal. |
-
-### Deriving
-
-```move
-public struct MyGame has drop {}   // witness: no public constructor
-
-let p = continuum::provenance::derive(MyGame {}, &koi, ctx);
-// store `p` inside the new object
-```
-
-A source in a Kiosk: `kiosk::borrow_val`, then `derive`, then `kiosk::return_val`, all in one transaction.
-
-Readers check `p.is_verified()`, `p.source_is<T>()` and `p.deriver_package()`, then decide whether to trust that package (its MVR record and manifest say who it is).
-
-### Linking your manifest
-
-Create your package's MVR record with your UpgradeCap, then set two keys:
-
-```ts
-tx.moveCall({ target: "@mvr/metadata::package_info::set_metadata",
-  arguments: [tx.object(packageInfo), tx.pure.string("continuum.manifest"), tx.pure.string("https://…/manifest.json")] });
-tx.moveCall({ target: "@mvr/metadata::package_info::set_metadata",
-  arguments: [tx.object(packageInfo), tx.pure.string("continuum.manifest_hash"), tx.pure.string("<sha256 hex>")] });
-```
-
-The manifest format is in [`manifest/schema.json`](manifest/schema.json).
-
-## Build and test
+| `packages/world` | TypeScript reference: validate, roll, take-outs, layout, CLI |
+| `ports/cpp` | One C++ header, Reader + Roller |
+| `godot/addons/continuum` | Godot 4 addon |
+| `ports/` | Roll ports in Python, Go, Rust |
+| `catalog/` | Every published record in one file |
 
 ```sh
-cd move/continuum
-sui move build
-sui move test
+npm test
+node packages/world/bin/validate.ts record.json
 ```
 
-## Deployments
+## Optional: credit on Sui
 
-Current IDs are in [`deployments/`](deployments/). Testnet can be wiped; after a wipe the packages are republished and these files are updated.
+A record's `parent` is a claim. For credit that can't be faked, a record can also get a small Sui object whose parent link the chain verifies, and games can attach data to each other's Sui objects. Not needed for anything above. See [`docs/sui/`](docs/sui/README.md).
 
 ## License
 
