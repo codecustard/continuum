@@ -64,6 +64,7 @@ textarea{border:0;border-radius:14px;padding:12px 14px;font:16px/1.4 Nunito;colo
 .take{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .t{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;width:100%}
 .t .sw{width:52px;height:52px;flex:none;border-radius:14px;display:grid;place-items:center;overflow:hidden}.t .sw img{width:100%;height:100%;object-fit:cover}
+.run .row{flex-direction:column}.run .waves{margin:6px 0 0;padding-left:20px;font-size:14.5px}.run .waves li{margin:2px 0}
 .games{padding:24px 28px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
 .dev{background:var(--forest);color:#E7F2E4;border-radius:28px;padding:clamp(22px,3vw,36px);display:grid;gap:28px}
 .dev a{color:#9fd3f5}.dev .soft{color:#AFC6B6}
@@ -95,7 +96,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-s
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
-  <nav aria-label="Main"><a href="#worlds">Worlds</a><a href="#things">Things</a><a href="#games">Games</a><a href="#dev">For developers</a></nav>
+  <nav aria-label="Main"><a href="#worlds">Worlds</a><a href="#things">Things</a><a href="#runs">Runs</a><a href="#games">Games</a><a href="#dev">For developers</a></nav>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A6159" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="position:absolute;left:-9999px">Search</span><input id="q" type="search" placeholder="Search worlds, things and games"></label>
   <a class="btn koi" href="#make">Make a world</a>
 </div></header>
@@ -132,6 +133,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-s
 <section id="things" aria-labelledby="tH">
   <div class="head"><h2 id="tH">Taken home and shared</h2><p class="small">Catches carried out of a world, and things players made and shared.</p></div>
   <div class="take" id="take"></div>
+</section>
+
+<section id="runs" aria-labelledby="rH">
+  <div class="head"><h2 id="rH">Runs from other games</h2><p class="small">Wave-battle weeks from Every One Counts and their remixes. <a href="https://github.com/codecustard/continuum/blob/main/docs/games/every-one-counts.md">Use them in your game</a>.</p></div>
+  <div class="grid" id="runList"></div>
 </section>
 
 <section id="games" class="box games" aria-labelledby="gH">
@@ -256,6 +262,20 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   $('#filters').onclick = (e) => { const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; drawFilters(); drawWorlds(); } };
   $('#q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); drawWorlds(); drawTakes(); };
   drawFilters(); drawWorlds(); drawTakes();
+
+  const PLAYRUN = (r) => r.game === 'every-one-counts' && r.walrus ? [['Play in Every One Counts', `https://ones.suikoi.life/?walrus=${encodeURIComponent(r.walrus.replace('walrus:', ''))}`]] : r.game === 'continuum-demo' ? [['See the remix chain', '../demo/']] : [];
+  const runs = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'run' && r.run).sort((a, b) => !!a.r.parent - !!b.r.parent);
+  const drawRuns = () => {
+    const list = runs.filter(({ r }) => match(r));
+    $('#runList').innerHTML = list.map(({ r, i }) => `
+      <article class="box w run"><div class="in">
+        <h3>${esc(r.name)}</h3><p class="small">from ${esc(GAME[r.game] ?? r.game)}${r.parent ? ' · a remix' : ''} · boss: ${esc(r.run.boss)}</p>
+        <ol class="waves">${r.run.waves.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
+        <div class="row">${PLAYRUN(r).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}<button class="btn line" data-open="${i}">Details</button></div>
+      </div></article>`).join('') || '<p class="empty">Nothing matches.</p>';
+  };
+  drawRuns();
+  $('#q').addEventListener('input', drawRuns);
 
   const games = Object.entries(recs.reduce((m, r) => ((m[r.game] ??= []).push(r.kind), m), {}));
   const readers = ['Pixel Hop (side-scroller)', 'the 3D view', 'Godot addon', 'Plotblock (C++ test game)'];

@@ -23,6 +23,7 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 | If they want to… | Use | Pass these conformance sections |
 | --- | --- | --- |
 | Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | `world-validate` (+ `hash`, `roll` if worlds have tables) |
+| Use another game's levels or runs (e.g. Every One Counts' wave-battle weeks) | Its game page in [docs/games/](docs/games/every-one-counts.md): what the record's body means and how to use it | none: these bodies are game-defined; check the envelope with `packages/world` |
 | Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | `world-validate` (the skill runs the validator for you) |
 | Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | `world-validate` for worlds; check other records with `packages/world` or the MCP server |
 | Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | `hash`, `roll` |

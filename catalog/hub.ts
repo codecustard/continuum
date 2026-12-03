@@ -21,7 +21,11 @@ const records = cat.records.map((r: any) => {
       out.doors = (rec.body?.doors ?? []).filter((d: any) => d.link).map((d: any) => d.link.world);
     }
     if (r.kind === 'thing') out.thing = { is: rec.body.thing.is, like: rec.body.thing.like, description: rec.body.thing.description, model: rec.body.thing.components?.model };
-    if (r.kind === 'takeout' || r.kind === 'run') out.body = JSON.stringify(rec.body).slice(0, 400);
+    if (r.kind === 'takeout') out.body = JSON.stringify(rec.body).slice(0, 400);
+    if (r.kind === 'run' && rec.body?.file) {
+      const f = rec.body.file;
+      out.run = { blurb: String(rec.body.blurb ?? '').slice(0, 300), boss: f.boss?.name ?? '', waves: (f.waves ?? []).slice(0, 8).map((w: any) => String(w.name ?? '').slice(0, 80)) };
+    }
   }
   return out;
 });
