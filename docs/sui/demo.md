@@ -21,7 +21,7 @@ The `content` package is separate from `continuum` on purpose: it's a demo of th
 
 ## How it works
 
-1. **Made in game A.** *Block Party* is a studio run from Every One Counts (`weeks/block-party.json`), written as a `continuum.content/0` record ([content.md](content.md)) and stored on Walrus. Every One Counts can load it back: `https://ones.suikoi.life/?walrus=<blob id>` (that makes a local copy on the server).
+1. **Made in game A.** *Block Party* is a studio run from Every One Counts (`weeks/block-party.json`), written as a `continuum.content/0` record ([content.md](../content.md)) and stored on Walrus. Every One Counts can load it back: `https://ones.suikoi.life/?walrus=<blob id>` (that makes a local copy on the server).
 2. **Recorded on Sui.** `content_ref::publish` makes a `ContentRef` (game, kind, author handle, name, blob ID) and freezes it, so any game can read it in any transaction.
 3. **Read in game B.** The demo page reads the `ContentRef` from Sui GraphQL, fetches the record from the Walrus aggregator, checks it (schema, size cap, escaped text) and draws the waves its own way.
 4. **Remixed in game B.** "Remix it here" changes the run, stores the new record on Walrus, then asks the wallet to sign `content_ref::remix(parent, …)`. That calls `provenance::derive` with the parent object, so the new `ContentRef` carries a verified link to it.
@@ -51,7 +51,7 @@ The `content` package is separate from `continuum` on purpose: it's a demo of th
 
 ## Clip
 
-**[demo/continuum-demo.mp4](../demo/continuum-demo.mp4)** (60 s, 1280×720, no audio, captions on screen). Recorded in a headless browser against the live sites; nothing is staged:
+**[demo/continuum-demo.mp4](../../demo/continuum-demo.mp4)** (60 s, 1280×720, no audio, captions on screen). Recorded in a headless browser against the live sites; nothing is staged:
 
 | Time | On screen | Caption |
 | --- | --- | --- |

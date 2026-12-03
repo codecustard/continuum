@@ -122,7 +122,7 @@ print(pub.ref)                                         # walrus:<blobId>: share 
 `publish` credits the parent in `origin.parent`, but nothing checks that credit. For a remix whose link Sui verifies, the record also needs a ContentRef made with `content_ref::remix`, which requires a signed Sui transaction. Godot has no Sui signing library, so for now use one of these:
 
 - **A small server** that signs with the Sui TypeScript SDK: `demo/scripts/ref.mjs` does exactly this (`node ref.mjs remix <parentObjectId> <recordFile> <blobId>`).
-- **A web export** that hands the transaction to the player's browser extension, the way the [demo page](demo.md) does.
+- **A web export** that hands the transaction to the player's browser extension, the way the [demo page](sui/demo.md) does.
 - **The MCP server** (`packages/mcp`, `prepare_publish`), which builds the unsigned transaction for an agent or a tool to sign.
 
 A hosted signer, so games never touch keys or gas, is planned.
@@ -136,7 +136,7 @@ Set these on the autoload before your first call. They default to testnet.
 | `graphql_url` | `https://graphql.testnet.sui.io/graphql` |
 | `aggregator_url` | `https://aggregator.walrus-testnet.walrus.space` |
 | `publisher_url` | `https://walrus-testnet-publisher.nodes.guru` |
-| `content_package` | the demo ContentRef package on testnet (see [demo.md](demo.md)) |
+| `content_package` | the demo ContentRef package on testnet (see [demo.md](sui/demo.md)) |
 | `max_record_bytes` | `1000000` |
 | `timeout` | `20.0` seconds |
 

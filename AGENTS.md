@@ -30,11 +30,11 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 | Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | **Roller**; + `ed25519`, `witness-message` if you accept relay seeds |
 | Play live with players from other games | The relay ([docs/relay.md](docs/relay.md)) | extension: `witness-message`, `ed25519` |
 | Credit remixes so nobody can fake who made what | A ContentRef on Sui testnet ([docs/content.md](docs/content.md#on-chain-contentref-demo-testnet)) | none yet |
-| Something not listed | Read [docs/concepts.md](docs/concepts.md), map it to the closest row, and say what's missing. If the spec can't express it, that's a [proposal](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md). | |
+| Something not listed | Read [docs/start.md](docs/start.md), map it to the closest row, and say what's missing. If the spec can't express it, that's a [proposal](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md). | |
 
 Only the last row needs Sui. Loading, publishing and rolls work from any engine, language or chain.
 
-1. **Get the files.** `git clone --depth 1 https://github.com/codecustard/continuum` somewhere outside their project, or fetch single files from `https://raw.githubusercontent.com/codecustard/continuum/main/<path>`. Read this file, then [docs/concepts.md](docs/concepts.md).
+1. **Get the files.** `git clone --depth 1 https://github.com/codecustard/continuum` somewhere outside their project, or fetch single files from `https://raw.githubusercontent.com/codecustard/continuum/main/<path>`. Read this file, then [docs/start.md](docs/start.md).
 2. **Look before you change anything.** In their project, find: the language and engine; where it loads levels, maps or content; how it shows things (sprites, meshes, blocks, text); how they run and test it. Check their goal still makes sense against what you see; if not, say so before building.
 3. **Pick a library** from the table in [Connect a game](#connect-a-game). None fits? Write a small module in their project with just the sections their goal needs. Skill: [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md).
 4. **First visible win.** The smallest thing they can see working toward their goal: their sculpt as a valid record another game could load, a shared drop that rolls the same as the reference, and so on. No goal? **Show the pond**: load `conformance/worlds/pond.world.json` (a world made by another game) and build it with their own pieces: its places as rooms or areas, its things as the closest existing objects, a plain marker for anything else. **Block, voxel or tile game?** Don't invent a layout: use [continuum.layout/0](docs/layout.md) (`layoutWorld`, or `ports/cpp`), which says which cells get water, planks, trees and lanterns, and has a block table. A debug command or test scene is fine. Don't rework their systems for this. **Check it** ([docs/expect.md](docs/expect.md)): have the game write what it built as a `continuum.build/0` report and run `node packages/world/bin/expect.ts <world> --check build.json`, which says `21/21 parts present; layout matches` or names what's missing or misplaced. Layout games also compare a top-down screenshot with `--svg`. Tell your user that line, not a feeling. A command that only logs the world, or builds nothing recognizable, is not done.
@@ -72,7 +72,7 @@ Only the last row needs Sui. Loading, publishing and rolls work from any engine,
 
 Start here, in order:
 
-1. [docs/concepts.md](docs/concepts.md): the idea with one running example.
+1. [docs/start.md](docs/start.md): the idea in one page.
 2. [The portals guide](.claude/skills/integrate-a-game/portals.md) (part of the integrate-a-game skill): adding portals to a game in one session, step by step, with a check at each step, plus the MCP toolkit.
 3. [conformance/](conformance/README.md): the test cases your code must pass. This is how you know you're compatible without asking anyone.
 4. An existing implementation in your language, if there is one:

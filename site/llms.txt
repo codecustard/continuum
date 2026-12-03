@@ -6,7 +6,7 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 
 ## Start
 - [AGENTS.md](https://raw.githubusercontent.com/codecustard/continuum/main/AGENTS.md): guide for agents connecting a game or improving the repo
-- [Concepts](https://raw.githubusercontent.com/codecustard/continuum/main/docs/concepts.md): the idea with one running example
+- [Concepts](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/concepts.md): the idea with one running example
 - [Adding portals to a game](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/integrate-a-game/portals.md): step by step, with checks
 - [Conformance kit](https://raw.githubusercontent.com/codecustard/continuum/main/conformance/README.md): language-neutral cases and how to run them
 
@@ -17,7 +17,7 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [Rolls](https://raw.githubusercontent.com/codecustard/continuum/main/docs/roll.md): continuum.roll/0, deterministic outcomes
 - [Take-outs](https://raw.githubusercontent.com/codecustard/continuum/main/docs/takeout.md): taking things home from another world
 - [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): live play and signed fair seeds (optional)
-- [The standard on Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/standard.md): open slots, provenance, manifest
+- [The standard on Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/standard.md): open slots, provenance, manifest
 
 ## Grid games
 - [Layout on a grid](https://raw.githubusercontent.com/codecustard/continuum/main/docs/layout.md): continuum.layout/0, which cells get what, for block/voxel/tile games
@@ -48,5 +48,5 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 
 ## Optional
 - [Glossary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/glossary.md)
-- [FAQ](https://raw.githubusercontent.com/codecustard/continuum/main/docs/faq.md)
+- [FAQ](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/faq.md)
 - [Decisions](https://raw.githubusercontent.com/codecustard/continuum/main/docs/decisions.md)

@@ -1,6 +1,6 @@
 # FAQ
 
-Questions people actually asked while designing this. Terms: [glossary.md](glossary.md).
+Questions people actually asked while designing this. Terms: [glossary.md](../glossary.md).
 
 ### Isn't composability already part of Sui Move?
 

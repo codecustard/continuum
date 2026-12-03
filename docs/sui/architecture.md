@@ -78,4 +78,4 @@ Assets stay on their own chain. Shared state (records, slots, lineage) lives on 
 1. The indexer keeps every game object as JSON.
 2. After a wipe, republish the packages.
 3. Re-mint from the snapshot to the same owners.
-4. Re-create MVR records with the manifest keys and update [`deployments/`](../deployments/).
+4. Re-create MVR records with the manifest keys and update [`deployments/`](../../deployments/).

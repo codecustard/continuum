@@ -1,4 +1,4 @@
-// Sui testnet. See docs/demo.md.
+// Sui testnet. See docs/sui/demo.md.
 window.CONTINUUM_DEMO = {
   package: '0xceadf57865927408659b8e0acb543bda5f754e10a5a271c63b15af6a82641aa3',
   demo: {

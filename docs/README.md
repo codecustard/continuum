@@ -4,9 +4,7 @@ Read in this order:
 
 | Doc | What's in it |
 | --- | --- |
-| [concepts.md](concepts.md) | **Start here.** The idea with one running example, Sui basics in plain words, what Continuum adds, who opts in |
-| [standard.md](standard.md) | The three rules: why each exists, what to write, what it guarantees |
-| [integrating.md](integrating.md) | How a game joins: levels 0–3, new and existing games, records |
+| [start.md](start.md) | **Start here.** The idea in one page, your first test (share one object), the levels |
 | [content.md](content.md) | Draft format for player-made content (`continuum.content/0`): envelope, origin, references, how to read one safely |
 | [world.md](world.md) | Draft: worlds as data (`kind: world`): places, things, components (ECS across games), doors, links, chunks |
 | [roll.md](roll.md) | Draft: outcome tables and `continuum.roll/0` (same seed, same result, any engine) |
@@ -24,9 +22,7 @@ Read in this order:
 | [../spec/](../spec/README.md) | The spec graph: concepts linked to docs, code, tests and implementations; `node spec/impact.ts` shows what a change touches |
 | [../conformance/](../conformance/README.md) | Language-neutral test cases: pass them and other games agree with you |
 | [../AGENTS.md](../AGENTS.md) | For coding agents: connect a game, the portals guide (in the integrate-a-game skill), MCP server (`packages/mcp`), evals; roll ports in Python, Go, Rust (`ports/`) |
-| [demo.md](demo.md) | Testnet demo: one item, two games, verified lineage. IDs, steps, clip script |
-| [faq.md](faq.md) | Questions people actually asked |
 | [glossary.md](glossary.md) | Every term in plain words |
-| [architecture.md](architecture.md) | Modules, who signs what, seamless play, other chains |
+| [sui/](sui/README.md) | Optional: credit on Sui (verified parent links, open slots, manifest), testnet demo, FAQ |
 | [decisions.md](decisions.md) | Decision log, newest first |
 | [archive/](archive/) | Old plans and notes, kept for history (the November roadmap, the Remix plug-in note) |
