@@ -1,0 +1,144 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "world",
+  "id": "sculpture-garden",
+  "name": "The sculpture garden",
+  "origin": {
+    "author": "0xccgg",
+    "parent": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-02T09:30:00Z",
+  "license": "CC0-1.0",
+  "assets": {
+    "sculpture.glb": "oQER7vRaQmaURpLbDepgLgsFFNJf3V5BZixhO8X8ess",
+    "sculpture.vox": "PguBicZYsNq3_Wu8oowv7aOcZBeDfpc5XYkJf-C9ou0"
+  },
+  "body": {
+    "world": "continuum.world/0",
+    "vocab": "continuum.vocab/0",
+    "description": "A small walled garden where sculptures shared from other games stand on show. The first one came from Hiili.",
+    "rating": "everyone",
+    "start": "garden",
+    "hints": {
+      "palette": [
+        "#7fae6a",
+        "#c8c8cb",
+        "#ea6969",
+        "#f7e281"
+      ],
+      "mood": "calm gallery afternoon"
+    },
+    "places": [
+      {
+        "id": "garden",
+        "name": "Sculpture garden",
+        "description": "A square lawn with a gravel path, hedges, a bench and a plinth in the middle.",
+        "size": "medium",
+        "things": [
+          {
+            "id": "lighthouse",
+            "is": "hiili/sculpture",
+            "like": "structure",
+            "name": "Little lighthouse",
+            "description": "A little lighthouse carved by a player in Hiili, 97 cm tall, shown as they made it.",
+            "at": {
+              "x": 0.5,
+              "y": 0.45
+            },
+            "components": {
+              "model": {
+                "glb": "sculpture.glb",
+                "vox": "sculpture.vox",
+                "cell_m": 0.03125,
+                "up": "y"
+              },
+              "size": {
+                "value": 97,
+                "unit": "cm"
+              }
+            }
+          },
+          {
+            "id": "gravel",
+            "is": "path",
+            "name": "Gravel path",
+            "description": "A pale gravel path across the lawn.",
+            "at": {
+              "x": 0.5,
+              "y": 0.75
+            }
+          },
+          {
+            "id": "hedges",
+            "is": "plant",
+            "name": "Hedges",
+            "description": "Low clipped hedges around the edge.",
+            "at": {
+              "x": 0.15,
+              "y": 0.2
+            },
+            "count": 4
+          },
+          {
+            "id": "bench",
+            "is": "seat",
+            "name": "Bench",
+            "description": "A wooden bench facing the plinth.",
+            "at": {
+              "x": 0.3,
+              "y": 0.7
+            }
+          },
+          {
+            "id": "plaque",
+            "is": "sign",
+            "name": "Plaque",
+            "description": "Little lighthouse. Made in Hiili, shared with every game.",
+            "at": {
+              "x": 0.62,
+              "y": 0.55
+            }
+          },
+          {
+            "id": "lamps",
+            "is": "light",
+            "name": "Garden lamps",
+            "description": "Two lamps by the path.",
+            "at": {
+              "x": 0.8,
+              "y": 0.3
+            },
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "id": "gate",
+        "place": "garden",
+        "at": {
+          "x": 0.5,
+          "y": 0.95
+        },
+        "description": "The garden gate, where visitors arrive."
+      },
+      {
+        "id": "pond-path",
+        "place": "garden",
+        "at": {
+          "x": 0.05,
+          "y": 0.5
+        },
+        "description": "A path toward a koi pond.",
+        "link": {
+          "world": "suikoi/world:the-pond",
+          "door": "dock-door",
+          "description": "To the koi pond"
+        }
+      }
+    ]
+  }
+}

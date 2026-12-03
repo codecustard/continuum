@@ -10,3 +10,4 @@ demo/node_modules/
 move/*/build/
 __pycache__/
 evals/portals/runs/
+!site/portals/build/
