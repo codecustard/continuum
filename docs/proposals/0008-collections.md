@@ -77,7 +77,7 @@ Instead of listing 10,000 refs, a collection record can describe a set that alre
 - A collection's curator is not assumed to own its art. The record says who does.
 
 ### 4. Live lists on Sui and ICP (later, only if needed)
-Most collections change rarely, so versioned records (section 1) are enough. For lists that change often (player-made items in a running game), two small on-chain shapes, both keeping the record as the source of meaning:
+Most collections change rarely, so versioned records (section 1) are enough. For lists that change often (player-made items in a running game), two small chain-side shapes, both keeping the record as the source of meaning:
 
 - **Sui:** `content::collection::Collection` (shared) with a `CuratorCap` (owned, transferable like 0005's `HeadCap`). `add(col, cap, ref)` / `remove(col, cap, ref)` emit `Added` / `Removed` events; readers rebuild the list from events, like the hub does with `content_ref::Published`.
 - **ICP:** a canister with `list(start: nat, n: nat) -> vec text` (query), `curator() -> principal`, `add(text)` / `remove(text)` (curator only), and `head() -> text` returning the collection record ref as a certified query.
