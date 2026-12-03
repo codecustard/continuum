@@ -66,14 +66,19 @@
       "record": "packages/world/fixtures/pond.world.json (koi variety; CC-BY-4.0; supersedes v2)",
       "blob_id": "IveTHLb_wS6zNjaI9pzegWLIZxNKaTsoc1MCafMBBlY",
       "walrus_end_epoch": 653,
-      "content_ref": null,
-      "note": "ContentRef (remix of pond v2) pending: needs testnet gas"
+      "content_ref": "0x1980133f92010cfb2ab4c1b21416adba6ade0d3185ae2e2b98c79b76574ecb84",
+      "digest": "6UjrFtG2Bdf5fGTCBQz26MaeHDvaJUKNoQqV7L3xVHW9",
+      "parent": "pond v2 (remix via provenance::derive)",
+      "publisher": "0x980ab1bcc911dccde3bc425d7e160e8b77d98637f99a1593365c30bbd9c61fac"
     },
     "savanna_v2": {
       "record": "packages/world/fixtures/savanna.world.json (CC-BY-4.0; supersedes v1)",
       "blob_id": "s_L4Ulx1Y2HB0f8nNkUMXtyfqULkDmhZk3VNrFQjbkY",
       "walrus_end_epoch": 653,
-      "content_ref": null
+      "content_ref": "0xf755e028fbd7427aa29ef00905e2ceb3f1d9ca345a91a25d1457728bb38127b4",
+      "digest": "DGbU6GKEkxTL5Pv7TaJ872kqhcoGdDj5hQrgYT8bruF3",
+      "parent": "savanna v1 (remix via provenance::derive)",
+      "publisher": "0x980ab1bcc911dccde3bc425d7e160e8b77d98637f99a1593365c30bbd9c61fac"
     }
   }
 }

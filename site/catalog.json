@@ -6,9 +6,9 @@
   "updated": "2026-12-03T12:00:00Z",
   "records": [
     {
-      "ref": "walrus:IveTHLb_wS6zNjaI9pzegWLIZxNKaTsoc1MCafMBBlY",
+      "ref": "sui:0x1980133f92010cfb2ab4c1b21416adba6ade0d3185ae2e2b98c79b76574ecb84",
       "walrus": "walrus:IveTHLb_wS6zNjaI9pzegWLIZxNKaTsoc1MCafMBBlY",
-      "sui": null,
+      "sui": "sui:0x1980133f92010cfb2ab4c1b21416adba6ade0d3185ae2e2b98c79b76574ecb84",
       "url": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/IveTHLb_wS6zNjaI9pzegWLIZxNKaTsoc1MCafMBBlY",
       "name": "The pond",
       "kind": "world",
@@ -58,9 +58,9 @@
       "latest": true
     },
     {
-      "ref": "walrus:s_L4Ulx1Y2HB0f8nNkUMXtyfqULkDmhZk3VNrFQjbkY",
+      "ref": "sui:0xf755e028fbd7427aa29ef00905e2ceb3f1d9ca345a91a25d1457728bb38127b4",
       "walrus": "walrus:s_L4Ulx1Y2HB0f8nNkUMXtyfqULkDmhZk3VNrFQjbkY",
-      "sui": null,
+      "sui": "sui:0xf755e028fbd7427aa29ef00905e2ceb3f1d9ca345a91a25d1457728bb38127b4",
       "url": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/s_L4Ulx1Y2HB0f8nNkUMXtyfqULkDmhZk3VNrFQjbkY",
       "name": "The Custard savanna",
       "kind": "world",
@@ -2229,7 +2229,7 @@
         "custard-savanna/world:the-savanna"
       ],
       "takeout": true,
-      "superseded_by": "walrus:IveTHLb_wS6zNjaI9pzegWLIZxNKaTsoc1MCafMBBlY",
+      "superseded_by": "sui:0x1980133f92010cfb2ab4c1b21416adba6ade0d3185ae2e2b98c79b76574ecb84",
       "latest": false
     },
     {
@@ -2277,7 +2277,7 @@
         "suikoi/world:the-pond"
       ],
       "takeout": true,
-      "superseded_by": "walrus:s_L4Ulx1Y2HB0f8nNkUMXtyfqULkDmhZk3VNrFQjbkY",
+      "superseded_by": "sui:0xf755e028fbd7427aa29ef00905e2ceb3f1d9ca345a91a25d1457728bb38127b4",
       "latest": false
     },
     {
