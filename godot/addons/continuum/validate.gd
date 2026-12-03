@@ -13,6 +13,8 @@ const AUTHOR := 128
 const REF := 256
 const HINT_TEXT := 200
 const PALETTE := 16
+const ASSETS := 64
+const ASSET_NAME := 128
 const PLACES := 256
 const THINGS_PER_PLACE := 256
 const EXITS_PER_PLACE := 32
@@ -38,7 +40,9 @@ const P_WORD := "^([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}$"
 const P_VOCAB := "^continuum\\.vocab/[0-9]+$"
 const P_HEX := "^#[0-9a-fA-F]{6}$"
 const P_MODEL_REF := "^(walrus:[A-Za-z0-9_-]{43}|https://\\S{1,1024})$"
-const P_DATE := "^[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?)?$"
+const P_ASSET_NAME := "^[A-Za-z0-9._/-]{1,128}$"
+const P_ASSET_REF := "^((walrus:)?[A-Za-z0-9_-]{43}|https://\\S{1,1024})$"
+const P_DATE := "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
 
 enum Word { CORE, EXTENSION, UNKNOWN_CORE, MALFORMED }
 
@@ -682,6 +686,13 @@ func _envelope(r: Dictionary, kind: String) -> void:
 			_err("$.assets", "must be an object of file name -> blob id or URL")
 		else:
 			assets = a
+			if a.size() > ASSETS:
+				_err("$.assets", "more than %d files" % ASSETS)
+			for k in a:
+				if not _m(str(k), P_ASSET_NAME) or ".." in str(k):
+					_err("$.assets[\"%s\"]" % str(k).left(40), "file name must be 1 to 128 characters of A-Za-z0-9._/- (no \"..\")")
+				elif not _m(a[k], P_ASSET_REF):
+					_err("$.assets[\"%s\"]" % k, "must be a Walrus blob id or an https:// URL")
 
 
 func _vocab(b: Dictionary) -> void:

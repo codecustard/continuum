@@ -127,7 +127,7 @@ A thing can carry data beyond `is` and `description`: a koi's pattern, a Custard
 - **Shared components** are bare words from the [vocabulary](vocabulary.md#components): `size` (`{value, unit}`), `holdable` (`{}`), `owner` (`{handle}`).
 - **A game's own components** are namespaced like extension words: `suikoi/koi`, `eoc/stats`. A bare name that isn't shared is an error under `continuum.vocab/0`, so two games never collide on `hp`.
 - **Engines read the components they know and ignore the rest; never an error.** Data only, never behavior or code.
-- Caps: 32 components per thing, 4 KB of JSON each.
+- Caps: 32 components per thing, 4 KB of JSON each (how size is measured: [content.md](content.md#limits)).
 - Allowed on things in places, on table entry things, and on a take-out's `thing` (it keeps what it was).
 - A shared component earns a bare name the same way words do: three unrelated games using it.
 

@@ -4,6 +4,16 @@
   "description": "validateEnvelope(record): is the envelope of a record of any kind (including a game's own) well-formed? The body may be anything. Match `ok`; matching `first_error_path` is optional.",
   "cases": [
     {
+      "name": "valid/assets-bare-and-https.json",
+      "input": {
+        "record": "worlds/envelope/valid-assets-bare-and-https.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
       "name": "valid/pack-licensed.json",
       "input": {
         "record": "worlds/envelope/valid-pack-licensed.json"
@@ -17,6 +27,16 @@
       "name": "valid/parent-at-cap.json",
       "input": {
         "record": "worlds/envelope/valid-parent-at-cap.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
+      "name": "valid/published-offset.json",
+      "input": {
+        "record": "worlds/envelope/valid-published-offset.json"
       },
       "expect": {
         "ok": true,
@@ -44,9 +64,39 @@
       }
     },
     {
+      "name": "invalid/assets-http.json",
+      "input": {
+        "record": "worlds/envelope/invalid-assets-http.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.assets[\"cover.png\"]"
+      }
+    },
+    {
       "name": "invalid/assets-not-strings.json",
       "input": {
         "record": "worlds/envelope/invalid-assets-not-strings.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.assets"
+      }
+    },
+    {
+      "name": "invalid/assets-path-escape.json",
+      "input": {
+        "record": "worlds/envelope/invalid-assets-path-escape.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.assets[\"../etc/passwd\"]"
+      }
+    },
+    {
+      "name": "invalid/assets-too-many.json",
+      "input": {
+        "record": "worlds/envelope/invalid-assets-too-many.json"
       },
       "expect": {
         "ok": false,
@@ -231,6 +281,36 @@
       "expect": {
         "ok": false,
         "first_error_path": "$.origin.parent"
+      }
+    },
+    {
+      "name": "invalid/published-date-only.json",
+      "input": {
+        "record": "worlds/envelope/invalid-published-date-only.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.published"
+      }
+    },
+    {
+      "name": "invalid/published-http-date.json",
+      "input": {
+        "record": "worlds/envelope/invalid-published-http-date.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.published"
+      }
+    },
+    {
+      "name": "invalid/published-no-zone.json",
+      "input": {
+        "record": "worlds/envelope/invalid-published-no-zone.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.published"
       }
     },
     {

@@ -46,7 +46,7 @@ First user: Every One Counts publishes player-made runs and packs this way.
 | `origin` | yes | Who made it and what it came from (below). |
 | `body` | yes | The content, in the game's own format (below). |
 | `assets` | no | Files the body refers to: path used in `body` → blob ID. |
-| `published` | yes | When it was published, RFC 3339 in UTC. Set by the publisher, so not proof of anything. |
+| `published` | yes | When it was published: an RFC 3339 date-time with seconds and a zone, e.g. `2026-12-01T18:00:00Z` (write UTC). A date alone or a time without a zone is invalid. Set by the publisher, so not proof of anything. |
 | `license` | no | What others may do with it: an [SPDX id](https://spdx.org/licenses/) or `LicenseRef-<name>` (below). |
 
 Unknown top-level fields are allowed and ignored by readers that don't know them.
@@ -140,7 +140,17 @@ A reader that doesn't know the game shows the envelope (name, game, author, pare
 
 ## `assets`
 
-Maps each file path the body uses to the blob ID of that file.
+Maps each file path the body uses to the blob ID of that file (or an `https://` URL). Limits: [table](#limits).
+
+**Fetching assets (and `model` files).** The record only names the files, so these caps are the reader's job:
+
+| File | Fetch only if | Cap | Check the first bytes |
+| --- | --- | --- | --- |
+| `.glb` (glTF binary) | you can draw models | 16 MB | `glTF` |
+| `.vox` (MagicaVoxel) | you can draw voxels | 4 MB | `VOX ` |
+| `.png`, `.jpg`, `.webp` | you show images | 4 MB | the format's signature |
+
+Stop a download that passes the cap, and drop a file whose first bytes don't match its type. Fetch `https://` files only from hosts you choose to trust (a URL can track who loads it); Walrus blob ids are safer because the content can't change.
 
 **Publishing a record with assets:** upload each asset first, put its blob ID in `assets`, then upload the record. Offline, or before upload, write the record with a placeholder value and the files beside it; the publisher fills in the IDs. A reader fetches assets from a Walrus aggregator it chooses. Assets are as untrusted as the record: Every One Counts shows images only when it published them itself and uses stand-ins otherwise. Other games can choose their own rule.
 
@@ -173,8 +183,9 @@ One table for every reader and every port. Conformance section [`caps`](../confo
 | `hints.mood`, `hints.style` | 200 each; `hints.palette`: 16 colours |
 | Places per world · things per place · exits per place · doors · entries per table | 256 · 256 · 32 · 64 · 64 |
 | Components per thing · bytes of JSON per component | 32 · 4,096 |
+| `assets` | 64 files; names 1–128 of `A-Za-z0-9._/-` with no `..`; each value a Walrus blob id (43 characters, `walrus:` optional) or an `https://` URL |
 
-Lengths are counted in UTF-16 code units (what JavaScript's `length` gives). Games may cap their own bodies more tightly; Sui's ContentRef caps `author` at 66 bytes.
+Lengths are counted in UTF-16 code units (what JavaScript's `length` gives). A component's size is the UTF-8 bytes of its data written as compact JSON (no spaces, keys in the record's order, numbers as JavaScript writes them); ports whose JSON writer formats fractions differently may be off by a few bytes, so stay well under the cap when you publish. Games may cap their own bodies more tightly; Sui's ContentRef caps `author` at 66 bytes.
 
 **Reference forms** in shared fields:
 

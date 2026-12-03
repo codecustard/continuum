@@ -33,7 +33,7 @@ func _initialize() -> void:
 	_report("roll", res)
 
 	var V = load("res://addons/continuum/validate.gd")
-	var mine := {"bytes": V.BYTES, "slug": V.SLUG, "id": V.ID, "author": V.AUTHOR, "ref": V.REF, "hintText": V.HINT_TEXT, "palette": V.PALETTE,
+	var mine := {"bytes": V.BYTES, "slug": V.SLUG, "id": V.ID, "author": V.AUTHOR, "ref": V.REF, "hintText": V.HINT_TEXT, "palette": V.PALETTE, "assets": V.ASSETS, "assetName": V.ASSET_NAME,
 		"places": V.PLACES, "thingsPerPlace": V.THINGS_PER_PLACE, "exitsPerPlace": V.EXITS_PER_PLACE, "doors": V.DOORS,
 		"entriesPerTable": V.ENTRIES_PER_TABLE, "description": V.DESCRIPTION, "name": V.NAME, "components": V.COMPONENTS, "componentBytes": V.COMPONENT_BYTES}
 	res = []

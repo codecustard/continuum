@@ -96,7 +96,7 @@ static func verify_witness_of(rec, trusted: Array = []) -> Dictionary:
 	var d = rec.get("body", {}).get("derive", {}) if typeof(rec) == TYPE_DICTIONARY else {}
 	if typeof(d) != TYPE_DICTIONARY or typeof(d.get("witness")) != TYPE_DICTIONARY or not d.has("seed"):
 		return {"ok": false, "reason": "player-picked seed (no relay witness)"}
-	var fact := {"world": str(d.witness.get("world", "")), "handle": str(rec.get("origin", {}).get("author", "")), "verb": "fish", "seed": str(d.seed)}
+	var fact := {"world": str(d.witness.get("world", "")), "handle": str(rec.get("origin", {}).get("author", "")), "verb": str(d.witness.get("verb", "fish")) if str(d.witness.get("verb", "")) != "" else "fish", "seed": str(d.seed)}
 	return verify_witness(d.witness, fact, trusted)
 
 

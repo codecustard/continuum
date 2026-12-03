@@ -15,7 +15,7 @@ const records = cat.records.map((r: any) => {
   const out: any = { ...r, blob };
   if (file && existsSync(file)) {
     const rec = JSON.parse(readFileSync(file, 'utf8'));
-    if (r.kind === 'world') {
+    if (r.kind === 'world' && !r.chunk_of) {
       try { execFileSync('node', [`${R}/packages/world/bin/expect.ts`, file, '--svg', tmp]); out.svg = readFileSync(tmp, 'utf8').replace(/<\?xml[^>]*>/, ''); } catch {}
       out.placesList = (rec.body?.places ?? []).slice(0, 20).map((p: any) => ({ id: p.id, name: p.name, things: (p.things ?? []).length }));
       out.doors = (rec.body?.doors ?? []).filter((d: any) => d.link).map((d: any) => d.link.world);

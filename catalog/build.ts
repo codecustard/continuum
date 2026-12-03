@@ -4,7 +4,7 @@
 // Sources: catalog/sources.json. Snapshots: catalog/records/<blobId>.json (node catalog/fetch.ts).
 // Every listed record must pass the checks below, or the build fails.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { validateWorld, validateThingRecord, reuseOf, isLicense, worldRef } from '../packages/world/src/index.ts';
+import { validateWorld, validateThingRecord, validateChunk, reuseOf, isLicense, worldRef } from '../packages/world/src/index.ts';
 
 const here = (p: string) => new URL(p, import.meta.url);
 const OUT = new URL('../site/catalog.json', import.meta.url);
@@ -58,6 +58,9 @@ function facets(r: any) {
 }
 
 const errors: string[] = [];
+// chunks are checked against their main world: find the listed world whose body.chunks points at the chunk's blob
+const snaps = new Map(sources.records.filter((s) => existsSync(here(`records/${s.walrus}.json`))).map((s) => { try { return [s.walrus, JSON.parse(readFileSync(here(`records/${s.walrus}.json`), 'utf8'))]; } catch { return [s.walrus, null]; } }));
+const mainOf = (blob: string) => [...snaps.entries()].find(([, r]) => r?.kind === 'world' && (r.body?.chunks ?? []).some((c: any) => c.ref === `walrus:${blob}`));
 const records = sources.records.map((s) => {
   const file = here(`records/${s.walrus}.json`);
   if (!existsSync(file)) { errors.push(`${s.walrus}: no snapshot (run node catalog/fetch.ts)`); return null; }
@@ -66,8 +69,10 @@ const records = sources.records.map((s) => {
   try { r = JSON.parse(text); } catch { errors.push(`${s.walrus}: not JSON`); return null; }
   const env = envelopeErrors(r);
   if (env.length) errors.push(`${s.walrus}: bad envelope (${env.join(', ')})`);
+  const main = r.kind === 'world' && r.body?.chunk ? mainOf(s.walrus) : undefined;
+  if (r.kind === 'world' && r.body?.chunk && !main) errors.push(`${s.walrus}: a chunk, but no listed world declares it`);
   if (r.kind === 'world' || r.kind === 'thing') {
-    const v = r.kind === 'world' ? validateWorld(r) : validateThingRecord(r);
+    const v = main ? validateChunk(r, main[1]) : r.kind === 'world' ? validateWorld(r) : validateThingRecord(r);
     if (!v.ok) errors.push(`${s.walrus}: invalid ${r.kind} (${v.errors.map((e) => `${e.path}: ${e.message}`).join('; ')})`);
   }
   return {
@@ -80,6 +85,7 @@ const records = sources.records.map((s) => {
     game: r.game,
     id: r.id,
     ...(r.kind === 'world' ? { world: worldRef(r) } : {}),
+    ...(main ? { chunk_of: `walrus:${main[0]}` } : {}),
     author: cap(r.origin?.author, 128),
     publisher: publishers[r.game]?.publisher ?? null,
     parent: r.origin?.parent ?? null,

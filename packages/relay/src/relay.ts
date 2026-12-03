@@ -186,7 +186,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
             const at = new Date().toISOString();
             const msg = witnessMessage({ world: c.world!, handle: c.player.handle, verb, target, seed, at });
             out.seed = seed;
-            out.witness = { by: publicKey, at, sig: edSign(null, Buffer.from(msg), key.privateKey).toString('base64url'), target, world: c.world };
+            out.witness = { by: publicKey, at, sig: edSign(null, Buffer.from(msg), key.privateKey).toString('base64url'), target, world: c.world, verb };
             if (typeof m.req === 'string') out.req = m.req.slice(0, 32);
             return broadcast(c, out, true);
           }

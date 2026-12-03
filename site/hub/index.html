@@ -245,7 +245,7 @@ drawTabs();
 fetch('hub.json').then((r) => r.json()).then((H) => {
   const recs = H.records;
   const seen = new Set();
-  const worlds = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'world' && !(r.game === 'hiili' && r.name === 'Little lighthouse'))
+  const worlds = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'world' && !r.chunk_of && !(r.game === 'hiili' && r.name === 'Little lighthouse'))
     .filter(({ r }) => (seen.has(r.name) ? false : (seen.add(r.name), true)));
   const takes = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'takeout' || r.kind === 'thing');
   $('#stamp').textContent = `${recs.length} records · catalog ${String(H.updated ?? '').slice(0, 10)} · repo ${H.commit}.`;

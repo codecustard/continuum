@@ -165,5 +165,7 @@ export async function verifyWitness(
 export function verifyTakeoutWitness(rec: TakeoutRecord, trusted?: string[]) {
   const d = rec?.body?.derive;
   if (!d?.witness || d.seed === undefined) return Promise.resolve({ ok: false, reason: 'player-picked seed (no relay witness)' });
-  return verifyWitness(d.witness, { world: d.witness.world, handle: rec.origin.author, verb: 'fish', seed: d.seed }, trusted);
+  // the witness names the verb it was given for; older witnesses (no verb) were all for fishing
+  const verb = typeof d.witness.verb === 'string' && d.witness.verb ? d.witness.verb : 'fish';
+  return verifyWitness(d.witness, { world: d.witness.world, handle: rec.origin.author, verb, seed: d.seed }, trusted);
 }
