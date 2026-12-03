@@ -86,7 +86,7 @@ Same shape as Every One Counts' `origin` (`shared/origin.ts`):
 
 | Field | Meaning |
 | --- | --- |
-| `author` | Who made it: a **pseudonymous handle** (Every One Counts uses `p-` + 12 hex, derived from the player ID with a server secret), the studio's name, or a Sui address **only if the player signed with that wallet**. Never a raw player or guest ID: records are public and permanent. Not verified. |
+| `author` | Who made it: a **pseudonymous handle** (Every One Counts uses `p-` + 12 hex, derived from the player ID with a server secret), the studio's name, or a Sui address **only if the player signed with that wallet**. Never a raw player or guest ID: records are public and permanent. Not verified. No server? Derive the handle with a random salt kept on the device (not from the name alone, which anyone could guess). |
 | `parent` | What it was remixed or built from, as a reference (below), or `null` for an original. |
 | `game` | The game where it was **made**. Usually the same as the envelope's `game`; differs when one game republishes another game's content. |
 
@@ -129,7 +129,9 @@ A reader that doesn't know the game shows the envelope (name, game, author, pare
 
 ## `assets`
 
-Maps each file path the body uses to the blob ID of that file. A reader fetches assets from a Walrus aggregator it chooses. Assets are as untrusted as the record: Every One Counts shows images only when it published them itself and uses stand-ins otherwise. Other games can choose their own rule.
+Maps each file path the body uses to the blob ID of that file.
+
+**Publishing a record with assets:** upload each asset first, put its blob ID in `assets`, then upload the record. Offline, or before upload, write the record with a placeholder value and the files beside it; the publisher fills in the IDs. A reader fetches assets from a Walrus aggregator it chooses. Assets are as untrusted as the record: Every One Counts shows images only when it published them itself and uses stand-ins otherwise. Other games can choose their own rule.
 
 ## Reading a record
 
