@@ -2,7 +2,7 @@
 
 Published Continuum records in one file, for games and agents: **https://codecustard.github.io/continuum/catalog.json**.
 
-Each entry summarizes one record: where to load it (`url`, `ref`, `walrus`, `sui`), what it is (`kind`, `game`, `name`, `summary`), who made it and from what (`author`, `parent`), which version it is (`supersedes`, `superseded_by`, `latest`: see [versions](content.md#versions)), what's in it (`words`, `components`, `verbs`, `tables`, `links`, `places`) and what you may do with it (`license`, `reuse`).
+Each entry summarizes one record: where to load it (`url`, `ref`, `walrus`, `sui`), what it is (`kind`, `game`, `name`, `summary`), who made it and from what (`author`, `parent`), who we know publishes for that game (`publisher`, or `null` for an unverified name), which version it is (`supersedes`, `superseded_by`, `latest`: see [versions](content.md#versions)), what's in it (`words`, `components`, `verbs`, `tables`, `links`, `places`) and what you may do with it (`license`, `reuse`).
 
 ## Use it
 
@@ -21,3 +21,13 @@ Everything in the catalog is player-written data: escape it, cap it, and never f
 4. Open a pull request. CI rebuilds the catalog and fails if `site/catalog.json` is out of date.
 
 This is a hand-kept list for now. A catalog that finds records by itself (from `Published` events on Sui) comes when there are more of them.
+
+## Publishers
+
+A record's `game` is a claim: anyone can publish under any name, on Walrus or as a ContentRef on Sui. [`catalog/publishers.json`](../catalog/publishers.json) is a hand-kept list of who we know publishes for each game, with the Sui addresses (and author handles) they publish from.
+
+- The catalog sets `publisher` on each record whose game is in that list; records are only listed after a person has looked at them.
+- The hub marks anything else, including ContentRefs on Sui sent from an address not in the list, as **unverified name**.
+- To add your game: open a PR adding its slug, a publisher name, and the Sui addresses or author handles you publish from.
+
+An owned name on chain comes later, when a second outside publisher exists.

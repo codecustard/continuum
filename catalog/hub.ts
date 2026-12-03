@@ -38,8 +38,9 @@ const head = rows[0].split('|').slice(1, -1).map((s) => s.trim());
 const conf = rows.slice(1).map((l) => { const c = l.split('|').slice(1, -1).map((s) => s.trim().replace(/`/g, '')); return { name: c[0], cells: c.slice(2) }; });
 const loop = JSON.parse(readFileSync(`${R}/evals/loop/runs/latest.json`, 'utf8'));
 const commit = execFileSync('git', ['-C', R, 'rev-parse', '--short', 'HEAD']).toString().trim();
+const publishers = JSON.parse(readFileSync(`${R}/catalog/publishers.json`, 'utf8')).games;
 writeFileSync(`${R}/site/hub/hub.json`, JSON.stringify({
-  updated: cat.updated, commit, records,
+  updated: cat.updated, commit, records, publishers,
   sections: head.slice(2), conf,
   loop: { commit: loop.commit, graded: loop.graded, fixes: loop.fixes_in_review ?? 0, results: loop.results.map((r: any) => ({ task: r.task, passed: r.passed, total: r.total })) },
 }));

@@ -7,7 +7,7 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
 ## Rules
 
 1. **Core words are bare:** `water`, `fish`. Every engine that reads world records should understand every core word, at least roughly.
-2. **Extension words are namespaced:** `<namespace>/<word>`, lowercase `a-z0-9-`, for example `suikoi/koi`, `suikoi/lantern`, `eoc/custard`. The namespace is usually the game's slug (first come, as in [content.md](content.md)).
+2. **Extension words are namespaced:** `<namespace>/<word>`, lowercase `a-z0-9-`, for example `suikoi/koi`, `suikoi/lantern`, `eoc/custard`. The namespace is usually the game's slug. Like `game` itself, a namespace is a claim, not ownership ([content.md](content.md#envelope)).
 3. **Unknown words are never an error.** An engine that doesn't know a word:
    - for a thing: falls back to the thing's `like` (a core noun, see [world.md](world.md#things)), then to its description (an AI engine may interpret it, see [world.md](world.md#filling-gaps-ai)), then to a plain marker;
    - for a verb: doesn't offer it. Nothing else changes.

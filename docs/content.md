@@ -39,7 +39,7 @@ First user: Every One Counts publishes player-made runs and packs this way.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `schema` | yes | Exactly `continuum.content/0`. Readers check this first. |
-| `game` | yes | Slug of the game that **published** this record (lowercase, `a-z0-9-`). |
+| `game` | yes | Slug of the game that **published** this record (lowercase, `a-z0-9-`). A **claim**: nobody owns a name, and anyone can publish a record that says `suikoi`. Check who published it before treating it as that game's ([catalog publishers](catalog.md#publishers)). |
 | `kind` | yes | What it is, in the publishing game's terms (`run`, `pack`, `level`). Game-defined. |
 | `id` | yes | The item's ID inside that game. Unique per `game` + `kind`. |
 | `name` | yes | Display name. Plain text; readers escape it. |
@@ -151,7 +151,7 @@ A record is **untrusted input**. Anyone can store a blob that claims any `game`,
 1. Cap the size before parsing (Every One Counts uses 120 KB).
 2. Check `schema` is a version it knows; reject anything else.
 3. Re-check `body` against its own rules (limits, stat budgets, allowed values) as if a stranger typed it in. Never trust that the publishing game already checked it.
-4. Treat `author`, `origin` and `published` as labels, not proof.
+4. Treat `game`, `author`, `origin` and `published` as labels, not proof.
 5. Escape `name` and any text in `body` before showing it.
 6. Rate-limit loads by blob ID if loading is public.
 

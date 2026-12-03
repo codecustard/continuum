@@ -367,14 +367,15 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   };
   let liveN = 0;
   const liveP = fetch('https://graphql.testnet.sui.io/graphql', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: `{ events(first: 50, filter: {type: "${CONTENT_PKG}::content_ref::Published"}) { nodes { contents { json } } } }` }) })
+    body: JSON.stringify({ query: `{ events(first: 50, filter: {type: "${CONTENT_PKG}::content_ref::Published"}) { nodes { sender { address } contents { json } } } }` }) })
     .then((x) => x.json()).then((d) => {
       for (const n of d?.data?.events?.nodes ?? []) {
         const e = n.contents?.json; if (!e?.id || !e.blob_id) continue;
+        const from = n.sender?.address ?? '';
         liveN++;
         const known = recs.find((r) => r.ref === 'sui:' + e.id || (r.walrus ?? '').endsWith(e.blob_id));
         if (known) { known.listed = true; if (!known.parent && e.parent) known.parent = 'sui:' + e.parent; continue; }
-        recs.push({ ref: 'sui:' + e.id, walrus: 'walrus:' + e.blob_id, game: String(e.game), kind: String(e.kind), name: '', parent: e.parent ? 'sui:' + e.parent : null, listed: true, liveOnly: true });
+        recs.push({ ref: 'sui:' + e.id, walrus: 'walrus:' + e.blob_id, game: String(e.game), kind: String(e.kind), name: '', parent: e.parent ? 'sui:' + e.parent : null, listed: true, liveOnly: true, publisher: (H.publishers?.[String(e.game)]?.sui ?? []).includes(from) ? H.publishers[String(e.game)].publisher : null });
       }
     }).catch(() => {});
 
@@ -422,7 +423,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#dInfo').innerHTML = `
       <div class="use">
         <h2 id="dName">${esc(name)}</h2>
-        <p class="small">${esc(r.kind)} from ${esc(GAME[r.game] ?? r.game)} · by ${esc(rec?.origin?.author ?? r.author ?? '?')}${r.listed ? ' · <span class="live"><i></i>listed on Sui</span>' : ''}</p>
+        <p class="small">${esc(r.kind)} from ${esc(GAME[r.game] ?? r.game)} · by ${esc(rec?.origin?.author ?? r.author ?? '?')}${r.listed ? ' · <span class="live"><i></i>listed on Sui</span>' : ''}${r.publisher ? '' : ' · <b title="Anyone can publish under any game name; this one is not from a known publisher">unverified name</b>'}</p>
         ${rec?.body?.blurb || r.summary ? `<p>${esc(rec?.body?.blurb || r.summary)}</p>` : ''}
         <h3>Use it in your game</h3>
         <ul>${what(r, rec).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -453,7 +454,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#gpCount').innerHTML = `${items.length} thing${items.length === 1 ? '' : 's'} you can bring into your game · <span class="live"><i></i>${liveN} records listed live on Sui testnet</span>`;
     $('#gpItems').innerHTML = items.map((r) => `<article class="box w it" data-k="${recs.indexOf(r)}">
       <button class="pic" data-use="${recs.indexOf(r)}" aria-label="Use ${esc(r.name || 'this item')}">${pic(r) || '<span class="small">…</span>'}</button>
-      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : items.some((o) => o !== r && o.name === r.name && (o.parent === r.ref || o.parent === r.walrus)) ? ' · older version' : r.parent && items.some((o) => o.name === r.name && (o.ref === r.parent || o.walrus === r.parent)) ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}</p>
+      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : items.some((o) => o !== r && o.name === r.name && (o.parent === r.ref || o.parent === r.walrus)) ? ' · older version' : r.parent && items.some((o) => o.name === r.name && (o.ref === r.parent || o.walrus === r.parent)) ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}${r.publisher ? '' : ' · <b>unverified name</b>'}</p>
       <div data-body class="blurb">${esc(r.summary ?? '')}</div>
       <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`).join('') || '<p class="empty">Nothing published yet.</p>';
     for (const r of items) getRecord(r).then((rec) => {
