@@ -42,8 +42,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -99,8 +99,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -163,8 +163,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 33,
@@ -227,8 +227,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -291,8 +291,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -355,8 +355,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -419,8 +419,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -483,8 +483,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -549,8 +549,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -613,8 +613,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -679,8 +679,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -746,8 +746,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -811,8 +811,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,
@@ -876,8 +876,8 @@
               "components": {
                 "holdable": {},
                 "suikoi/koi": {
-                  "pattern": "kohaku",
-                  "generation": 1
+                  "generation": 1,
+                  "variety": "kohaku"
                 },
                 "size": {
                   "value": 28,

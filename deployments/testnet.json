@@ -28,14 +28,14 @@
     "pond": {
       "record": "packages/world/fixtures/pond.world.json",
       "blob_id": "cX0du7n7-XYGuFeRft5YZRZMDW-Y-8WiHGbAz0SS658",
-      "walrus_end_epoch": 651,
+      "walrus_end_epoch": 653,
       "content_ref": "0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80",
       "digest": "35utQH2NADcMUqSqHJcxL5L4Mn5nZ6fUQ6xnyp4FYcME"
     },
     "showa_takeout": {
       "record": "demo/portals/records/showa-takeout.json",
       "blob_id": "UaMCwp4_ETf5siIOkwxbv-0rhDx9M5uapUXyrhrAX3M",
-      "walrus_end_epoch": 651,
+      "walrus_end_epoch": 653,
       "content_ref": "0x665317f9b947b8f1266ca19d459a665676d319125e2b9980dc40071df7fdef54",
       "digest": "DMbfcxfWvmFtpko7jVmm2J9ieiwDeej2jQ1XFEXpVAvJ",
       "parent": "pond (remix via provenance::derive, verified)"
@@ -43,7 +43,7 @@
     "pond_v2": {
       "record": "packages/world/fixtures/pond.world.json (adds the savanna-gate portal)",
       "blob_id": "A290nod1GDv3FJ_Lz9QCaUd4m2r_ISaS2foZe3GV6S0",
-      "walrus_end_epoch": 651,
+      "walrus_end_epoch": 653,
       "content_ref": "0xbc52f1c7440d47a5a53e6add2e92fad875ad6defbe47607ada327e4621ae050b",
       "digest": "8kaVCQmX3ehygpcHWoVmCUdnLFdbCRZj9jaEdL4tuCyX",
       "parent": "pond v1 (remix via provenance::derive: the new version credits the old)"
@@ -51,7 +51,7 @@
     "savanna": {
       "record": "packages/world/fixtures/savanna.world.json",
       "blob_id": "eEdIHEMW2OJeaZK7Bq0Ne6NLJ7a04cFRd2HXjaeeXZI",
-      "walrus_end_epoch": 651,
+      "walrus_end_epoch": 653,
       "content_ref": "0x814bfea48fc6aba78e784d172495df3a669e738c4de5074b60771b712eb04037",
       "digest": "GaiXYW3rtf3tFnwGXqJ1ncCeFCFG4sf7H6vU1DCSm2ai"
     },
@@ -61,6 +61,19 @@
       "content_ref": "0x088b901d3f4fb91b52a31058a95ab4cd6961042a1efbd6c7978a2a78b6d4a48d",
       "digest": "4Ki2zCC4grUpMsLymNdMnigToQJcu41j8m8Qscwt6a7M",
       "parent": "pond v1"
+    },
+    "pond_v3": {
+      "record": "packages/world/fixtures/pond.world.json (koi variety; CC-BY-4.0; supersedes v2)",
+      "blob_id": "IveTHLb_wS6zNjaI9pzegWLIZxNKaTsoc1MCafMBBlY",
+      "walrus_end_epoch": 653,
+      "content_ref": null,
+      "note": "ContentRef (remix of pond v2) pending: needs testnet gas"
+    },
+    "savanna_v2": {
+      "record": "packages/world/fixtures/savanna.world.json (CC-BY-4.0; supersedes v1)",
+      "blob_id": "s_L4Ulx1Y2HB0f8nNkUMXtyfqULkDmhZk3VNrFQjbkY",
+      "walrus_end_epoch": 653,
+      "content_ref": null
     }
   }
 }

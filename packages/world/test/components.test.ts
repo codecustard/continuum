@@ -62,7 +62,7 @@ test('a take-out carries the caught thing\'s components, plus the rolled size as
   const w = load('fixtures/pond.world.json');
   const o = roll(w, 'pond-catch', 'seed-1'); // Showa, 22 cm (golden)
   const t = makeTakeout(w, o, { game: 'pixel-hop', author: 'ana', now: new Date('2026-12-01T00:00:00Z') });
-  assert.equal(t.body.thing.components?.['suikoi/koi']?.pattern, 'showa');
+  assert.equal(t.body.thing.components?.['suikoi/koi']?.variety, 'showa');
   assert.deepEqual(t.body.thing.components?.size, { value: 22, unit: 'cm' });
   assert.deepEqual(t.body.size, { value: 22, unit: 'cm' }); // still there for older readers
   assert.equal(checkTakeout(t, w).checked, true);
