@@ -31,7 +31,7 @@ An optional envelope field: a reference to the record's **head**, a pointer that
 A reader holding any version can follow `head` to the newest one. Records without `head` have no "latest"; their newest version is whatever a catalog has seen.
 
 ### 3. The head on Sui (`content::head`)
-A small object per record, created by the publisher and moved only by them:
+A small object per record, created by the publisher and moved only by whoever holds its capability:
 
 ```move
 public struct Head has key {
@@ -39,13 +39,15 @@ public struct Head has key {
     game: String,       // must match every version's game
     record_id: String,  // must match every version's id
     latest: String,     // reference to the newest version (walrus:… or sui:…)
-    publisher: address, // only this address can advance it
     version: u64,       // increments on every advance
 }
-public fun advance(head: &mut Head, latest: String, ctx: &TxContext)  // aborts unless the sender is the publisher
+public struct HeadCap has key, store { id: UID, head: ID }  // owned; whoever holds it can advance the head
+public fun advance(head: &mut Head, cap: &HeadCap, latest: String)  // aborts unless cap.head == object::id(head)
 ```
 
-- Shared, so any reader can resolve it; only the publisher can `advance` it. Every advance emits an event, so the full version history is on chain even after old blobs expire.
+- Shared, so any reader can resolve it; only the holder of its `HeadCap` can `advance` it. Every advance emits an event, so the full version history is on chain even after old blobs expire.
+- `advance` does not look inside the new record (it can't, on chain). Readers and catalogs check that the latest record has the head's `game` and `record_id` and supersedes an earlier version; a mismatch is ignored (readers keep the last good version) and flagged in the catalog.
+- The cap is an ordinary object: transfer it to hand the record to a new publisher (a game changes hands). Losing it freezes the head at its last version; the records stay readable.
 - Off Sui (proposal 0001's credit bindings), the same role can be played by any pointer that only the publisher can move; Sui is the reference.
 
 ### 4. Latest or pinned: who loads what
@@ -75,7 +77,7 @@ The catalog groups versions by `head` (or, without one, by `game` + `id` + `supe
 - **Mutable records:** gives up what makes credit and take-outs checkable: knowing exactly what was there.
 - **A version number field instead of a pointer:** says nothing about where the newest one is, and two publishers could both claim "v8".
 
-## Open questions
-1. Should `advance` refuse a `latest` whose record doesn't name this head (only checkable off chain), or leave that to readers?
-2. Can a head be handed to a new publisher (a game changes hands)? Transfer via a separate capability is the obvious way.
-3. Who renews old versions on Walrus, if anyone? Probably nobody by default; the head's event history is the record of what existed.
+## Decided
+1. **`advance` doesn't check the new record**; readers and catalogs do, and ignore or flag mismatches (above).
+2. **Heads change hands** by transferring the `HeadCap`.
+3. **Nobody renews old versions by default.** Creators and games renew what they care about; the head's events keep the record of what existed; the catalog marks versions whose storage has expired.
