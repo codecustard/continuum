@@ -70,6 +70,6 @@ New section `mapping` (cases generated from the reference): resolve a word throu
 - **One global block table in the spec**: what layout's `as` table already is; too coarse for real games and no room for style.
 - **Mappings inside each world record**: ties the look to the world; the point is the same world drawn many ways.
 
-## Open questions
-1. Should `to` allow a few blocks per word (a dock = planks + posts), or keep one id and leave shapes to the game?
-2. Should a world be able to *suggest* a mapping (by ref) without requiring it?
+## Settled questions
+1. **One id per word.** A mapping is a dictionary, not a builder: `water` → one block id (plus `or` alternatives). How a dock is made of planks and posts is the game's code, as today. Keeps mappings small and checkable.
+2. **A world may suggest mappings, never require them.** Optional `hints.mappings: ["walrus:…"]` on a world; a game may use one that targets it, or ignore them all. A world must still read correctly with none.
