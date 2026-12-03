@@ -243,7 +243,10 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" data-open="${lmi}">See it from above</button><a class="btn dark" href="${esc(W3('continuum-examples/world:lantern-mine'))}">Walk it in 3D</a></div>
     <div class="meta" style="font-weight:600"><span><b style="color:var(--ink)">${lm.places}</b> places</span><span><b style="color:var(--ink)">1</b> portal, to The pond</span><span>Finds you keep: copper, glow crystal, lantern opal</span></div>`;
 
-  const pic = (r) => r.img ? `<img alt="" src="${esc(r.img)}">` : r.svg ? r.svg : '';
+  const KOIPIC = { Kohaku: ['#fff', '#e0412b', '#fff'], Showa: ['#1c1c1c', '#e0412b', '#fff'], Sanke: ['#fff', '#e0412b', '#1c1c1c'], Ogon: ['#e8b93a', '#f6d77a', '#e8b93a'] };
+  const koiSvg = (name) => { const c = KOIPIC[Object.keys(KOIPIC).find((k) => String(name).startsWith(k))]; if (!c) return '';
+    return `<svg viewBox="0 0 200 120" width="200" height="120" aria-hidden="true"><rect width="200" height="120" fill="#5aa6d6"/><g transform="translate(100 60)"><path d="M-60 0 C-30 -30 30 -30 50 0 C30 30 -30 30 -60 0Z" fill="${c[0]}" stroke="#123" stroke-width="2"/><path d="M50 0 L78 -18 L72 0 L78 18Z" fill="${c[0]}" stroke="#123" stroke-width="2"/><ellipse cx="-10" cy="-6" rx="16" ry="9" fill="${c[1]}"/><ellipse cx="22" cy="5" rx="11" ry="7" fill="${c[2]}"/><circle cx="-44" cy="-4" r="3" fill="#123"/></g></svg>`; };
+  const pic = (r) => r.img ? `<img alt="" src="${esc(r.img)}">` : r.svg ? r.svg : r.kind === 'takeout' ? koiSvg(r.name) : '';
   const FILTERS = { all: ['All', () => true], free: ['Free to remix', (r) => r.reuse === 'free' || r.reuse === 'credit'], portal: ['Has portals', (r) => (r.links?.length ?? 0) > 0 || (r.doors?.length ?? 0) > 0], fish: ['Has fishing', (r) => (r.tables?.length ?? 0) > 0 || (r.words ?? []).includes('suikoi/koi')], outside: ['From outside games', (r) => r.game === 'hiili'] };
   let filter = 'all', q = '';
   const match = (r) => !q || [r.name, r.summary, GAME[r.game], r.game, ...(r.words ?? [])].join(' ').toLowerCase().includes(q);
@@ -367,6 +370,10 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       'Or a noticeboard: "This week in Every One Counts", with its waves.'];
     if (r.kind === 'world') return ['Build it with your own pieces: its places as areas, its things as your closest objects.', 'Block, voxel or tile game? Use the shared layout so it matches the drawing.', r.links?.length || r.doors?.length ? 'It has a door to another world: make it a portal.' : 'Add a door back to your world.'];
     if (r.kind === 'thing') return ['Show it in your world: a statue, a decoration, a prize.', r.thing?.model ? 'It has its own 3D model, so it can look exactly like the original.' : 'Draw it your own way from its words.'];
+    if (r.kind === 'takeout' && rec?.body?.thing?.is === 'suikoi/koi') return [
+      `A ${rec.body.thing.name ?? 'koi'}${rec.body.size ? `, ${rec.body.size.value} ${rec.body.size.unit}` : ''}: let a player bring it into your game as a pet, a trophy or a fish in your pond.`,
+      `Draw it from its words: ${String(rec.body.thing.description ?? 'a koi').replace(/^./, (c) => c.toLowerCase())}`,
+      'Check it was really caught at the pond before you trust it (the take-out checks re-roll it).'];
     if (r.kind === 'takeout') return ['Accept it when a player brings it from the other game.', 'Check it was really caught there before you trust it.'];
     return ['Load it and use what fits your game.'];
   };
@@ -424,11 +431,13 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       <div style="display:flex;gap:10px;flex-wrap:wrap">${play.map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
       <p class="small" id="gpCount">Loading what it has published…</p></div><div class="gpitems" id="gpItems"></div>`;
     await liveP;
-    const items = recs.filter((r) => r.game === g);
+    const mine = new Set(recs.filter((r) => r.game === g).flatMap((r) => [r.ref, r.walrus].filter(Boolean)));
+    // a game's page also shows what other games made from its records (e.g. koi caught at Suikoi's pond in Cozy Island)
+    const items = recs.filter((r) => r.game === g || (r.parent && mine.has(r.parent) && r.kind !== 'world'));
     $('#gpCount').innerHTML = `${items.length} thing${items.length === 1 ? '' : 's'} you can bring into your game · <span class="live"><i></i>${liveN} records listed live on Sui testnet</span>`;
     $('#gpItems').innerHTML = items.map((r) => `<article class="box w it" data-k="${recs.indexOf(r)}">
       <button class="pic" data-use="${recs.indexOf(r)}" aria-label="Use ${esc(r.name || 'this item')}">${pic(r) || '<span class="small">…</span>'}</button>
-      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(r.kind)}${r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}</p>
+      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : items.some((o) => o !== r && o.name === r.name && (o.parent === r.ref || o.parent === r.walrus)) ? ' · older version' : r.parent && items.some((o) => o.name === r.name && (o.ref === r.parent || o.walrus === r.parent)) ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}</p>
       <div data-body class="blurb">${esc(r.summary ?? '')}</div>
       <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`).join('') || '<p class="empty">Nothing published yet.</p>';
     for (const r of items) getRecord(r).then((rec) => {
