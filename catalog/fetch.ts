@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const here = (p: string) => new URL(p, import.meta.url);
 const AGG = process.env.WALRUS_AGGREGATOR ?? 'https://aggregator.walrus-testnet.walrus.space';
-const MAX = 256 * 1024;
+const MAX = 512 * 1024; // docs/content.md#limits
 const { records } = JSON.parse(readFileSync(here('sources.json'), 'utf8'));
 let bad = 0;
 for (const { walrus } of records) {

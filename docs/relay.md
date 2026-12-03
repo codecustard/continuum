@@ -25,7 +25,7 @@ Sui and Walrus are not real-time: only results that should last are written ther
 
 ## Relay witness
 
-A relay-picked seed comes with `witness: { by, at, sig, target, world }`: `by` is the relay's Ed25519 public key (raw, base64url, also sent in `welcome` as `relayKey`), `sig` is its signature (base64url) over these lines joined by `\n`:
+A relay-picked seed comes with `witness: { by, at, sig, target, world, verb }`: `by` is the relay's Ed25519 public key (raw, base64url, also sent in `welcome` as `relayKey`), `sig` is its signature (base64url) over these lines joined by `\n`:
 
 ```
 continuum.witness/0
@@ -36,6 +36,8 @@ continuum.witness/0
 <seed>
 <at, RFC 3339>
 ```
+
+`verb` is the verb the seed was picked for (the fourth signed line). A witness without `verb` is read as `fish` (older relays only signed catches).
 
 A take-out made from a relay seed copies the witness into `body.derive.witness`. Anyone can verify it (`verifyTakeoutWitness` in `packages/world`, WebCrypto): it proves *that relay* picked *that seed* for *that player*. Whether you trust the relay's key is your call, like an allowlist of portals.
 

@@ -87,7 +87,7 @@ int main(int argc, char** argv) {
   {
     using L = detail::Limits;
     std::map<std::string, size_t> mine{{"bytes", L::bytes}, {"slug", L::slug}, {"id", L::id}, {"author", L::author}, {"ref", L::ref}, {"hintText", L::hint_text},
-      {"palette", L::palette}, {"places", L::places}, {"thingsPerPlace", L::things_per_place}, {"exitsPerPlace", L::exits_per_place}, {"doors", L::doors},
+      {"palette", L::palette}, {"assets", L::assets}, {"assetName", L::asset_name}, {"places", L::places}, {"thingsPerPlace", L::things_per_place}, {"exitsPerPlace", L::exits_per_place}, {"doors", L::doors},
       {"entriesPerTable", L::entries_per_table}, {"description", L::description}, {"name", L::name}, {"components", L::components}, {"componentBytes", L::component_bytes}};
     auto doc = load("cases/caps.json");
     for (auto& c : doc["cases"].items()) res.push_back({c["name"].str(), mine.count(c["input"].str()) && mine[c["input"].str()] == (size_t)c["expect"].num()});

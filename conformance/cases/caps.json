@@ -39,6 +39,16 @@
       "expect": 16
     },
     {
+      "name": "assets",
+      "input": "assets",
+      "expect": 64
+    },
+    {
+      "name": "assetName",
+      "input": "assetName",
+      "expect": 128
+    },
+    {
       "name": "places",
       "input": "places",
       "expect": 256

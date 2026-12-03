@@ -245,7 +245,7 @@ struct Issue { std::string path, message; };
 struct Validation { bool ok = true; std::vector<Issue> errors, warnings; };
 
 namespace detail {
-struct Limits { static constexpr size_t bytes = 512 * 1024, slug = 64, id = 128, author = 128, ref = 256, hint_text = 200, palette = 16, places = 256, things_per_place = 256, exits_per_place = 32, doors = 64,
+struct Limits { static constexpr size_t bytes = 512 * 1024, slug = 64, id = 128, author = 128, ref = 256, hint_text = 200, palette = 16, assets = 64, asset_name = 128, places = 256, things_per_place = 256, exits_per_place = 32, doors = 64,
   entries_per_table = 64, description = 2000, name = 120, components = 32, component_bytes = 4096; };
 inline const std::regex& re(const char* p) { static std::map<std::string, std::regex> cache; auto it = cache.find(p); if (it == cache.end()) it = cache.emplace(p, std::regex(p)).first; return it->second; }
 inline bool match(const std::string& s, const char* p) { return std::regex_match(s, re(p)); }
@@ -257,7 +257,9 @@ const char* const WORD = "([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}";
 const char* const VOCAB = "continuum\\.vocab/[0-9]+";
 const char* const HEX = "#[0-9a-fA-F]{6}";
 const char* const MODEL_REF = "(walrus:[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024})";
-const char* const DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?)?";
+const char* const ASSET_NAME = "[A-Za-z0-9._/-]{1,128}";
+const char* const ASSET_REF = "((walrus:)?[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024}|[A-Za-z0-9._/-]{1,128})"; // last: a local file name before upload
+const char* const DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})"; // RFC 3339 date-time
 
 inline size_t len16(const std::string& s) { // UTF-16 code units, like String.length
   size_t n = 0;
@@ -410,7 +412,15 @@ struct V {
     if (auto a = r.get("assets")) {
       bool bad = !a->is_object(); for (auto& kv : a->fields()) if (!kv.second.is_string()) bad = true;
       if (bad) err("$.assets", "must be an object of file name -> blob id or URL");
-      else { has_assets = true; for (auto& kv : a->fields()) assets.insert(kv.first); }
+      else {
+        has_assets = true;
+        if (a->fields().size() > Limits::assets) err("$.assets", "more than 64 files");
+        for (auto& kv : a->fields()) {
+          assets.insert(kv.first);
+          if (!match(kv.first, ASSET_NAME) || kv.first.find("..") != std::string::npos) err("$.assets[\"" + kv.first.substr(0, 40) + "\"]", "file name must be 1 to 128 characters of A-Za-z0-9._/- (no \"..\")");
+          else if (!match(kv.second.s, ASSET_REF) || kv.second.s.find("..") != std::string::npos) err("$.assets[\"" + kv.first + "\"]", "must be a Walrus blob id or an https:// URL");
+        }
+      }
     }
   }
   void vocab(const json::Value& b) {

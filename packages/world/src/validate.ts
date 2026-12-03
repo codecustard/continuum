@@ -15,6 +15,8 @@ export const LIMITS = {
   ref: 256,
   hintText: 200,
   palette: 16,
+  assets: 64,
+  assetName: 128,
   places: 256,
   thingsPerPlace: 256,
   exitsPerPlace: 32,
@@ -34,6 +36,12 @@ const DIRS = new Set(['n', 'e', 's', 'w', 'up', 'down', 'in', 'out']);
 const SIZES = new Set(['small', 'medium', 'large']);
 const RATINGS = new Set(['everyone', 'teen', 'mature']);
 const HEX = /^#[0-9a-fA-F]{6}$/;
+// RFC 3339 date-time (docs/content.md#envelope): full date, time with seconds, and a zone
+// assets: file names a body uses → where the file is (docs/content.md#assets)
+const ASSET_NAME = /^(?!.*\.\.)[A-Za-z0-9._\/-]{1,128}$/;
+// a blob id, an https URL, or (before upload) a local file name the publisher will replace
+const ASSET_REF = /^((walrus:)?[A-Za-z0-9_-]{43}|https:\/\/\S{1,1024}|(?!.*\.\.)[A-Za-z0-9._\/-]{1,128})$/;
+const RFC3339 = /^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$/;
 
 type Ctx = { errors: Issue[]; warnings: Issue[]; newerVocab?: boolean; assets?: Set<string> };
 
@@ -170,7 +178,7 @@ function envelope(c: Ctx, r: any, kind: string) {
   str(c, r, 'name', '$', { required: true, max: LIMITS.name });
   str(c, r, 'published', '$', { required: true });
   if (r.license !== undefined && !isLicense(r.license)) err(c, '$.license', 'must be an SPDX license id (e.g. CC0-1.0, CC-BY-4.0) or LicenseRef-<name>');
-  if (typeof r.published === 'string' && Number.isNaN(Date.parse(r.published))) err(c, '$.published', 'must be an RFC 3339 date-time');
+  if (typeof r.published === 'string' && r.published && (!RFC3339.test(r.published) || Number.isNaN(Date.parse(r.published)))) err(c, '$.published', 'must be an RFC 3339 date-time, e.g. 2026-12-01T18:00:00Z');
   if (!isObj(r.origin)) err(c, '$.origin', 'required object {author, parent, game}');
   else {
     str(c, r.origin, 'author', '$.origin', { required: true, max: LIMITS.author });
@@ -187,7 +195,14 @@ function envelope(c: Ctx, r: any, kind: string) {
 
   if (r.assets !== undefined) {
     if (!isObj(r.assets) || Object.values(r.assets).some((v) => typeof v !== 'string')) err(c, '$.assets', 'must be an object of file name -> blob id or URL');
-    else c.assets = new Set(Object.keys(r.assets));
+    else {
+      c.assets = new Set(Object.keys(r.assets));
+      if (c.assets.size > LIMITS.assets) err(c, '$.assets', `more than ${LIMITS.assets} files`);
+      for (const [name, v] of Object.entries<string>(r.assets)) {
+        if (!ASSET_NAME.test(name)) err(c, `$.assets["${name.slice(0, 40)}"]`, `file name must be 1 to ${LIMITS.assetName} characters of A-Za-z0-9._/- (no "..")`);
+        else if (!ASSET_REF.test(v)) err(c, `$.assets["${name}"]`, 'must be a Walrus blob id (43 characters, optionally walrus:), an https:// URL, or before upload a local file name');
+      }
+    }
   }
 }
 

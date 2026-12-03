@@ -162,6 +162,9 @@ const badsig = clone(good); { const b = Buffer.from(badsig.body.derive.witness.s
 const otherplayer = clone(good); otherplayer.origin.author = 'p-someone-else';
 const wrongworld = clone(good); wrongworld.body.derive.from = wrongworld.origin.parent = 'some-game/world:elsewhere';
 const viaSui = clone(good); viaSui.body.derive.from = viaSui.origin.parent = 'sui:0xbc52000000000000000000000000000000000000000000000000000000050b';
+const withVerb = clone(good); withVerb.body.derive.witness.verb = 'fish';
+const otherVerb = clone(good); { const m = witnessMessage({ world: pondRef, handle, verb: 'use', target: 'pond', seed: s, at }); otherVerb.body.derive.witness = { ...otherVerb.body.derive.witness, verb: 'use', sig: sign(null, Buffer.from(m), priv).toString('base64url') }; }
+const verbMismatch = clone(good); verbMismatch.body.derive.witness.verb = 'use';
 const notTakeout = { schema: 'continuum.content/0', game: 'x', kind: 'run', id: 'r', name: 'r', origin: { author: 'a' }, body: {}, published: at };
 
 const tcases: any[] = [];
@@ -186,6 +189,9 @@ await add('sui: name for the world, listed as known', viaSui, { known_refs: [via
 await add('sui: name for the world, not known', viaSui);
 await add('trusted relay', good, { trusted: [relayKey] });
 await add('untrusted relay', good, { trusted: ['not-this-relay'] });
+await add('witness names its verb (fish)', withVerb);
+await add('witness for another verb, signed for it', otherVerb);
+await add('witness claims another verb than it was signed for', verbMismatch);
 await add('not a take-out', notTakeout);
 out('cases/takeout.json', {
   section: 'takeout', spec: SPEC + 'takeout.md',
