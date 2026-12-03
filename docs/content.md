@@ -183,7 +183,7 @@ One table for every reader and every port. Conformance section [`caps`](../confo
 | `hints.mood`, `hints.style` | 200 each; `hints.palette`: 16 colours |
 | Places per world · things per place · exits per place · doors · entries per table | 256 · 256 · 32 · 64 · 64 |
 | Components per thing · bytes of JSON per component | 32 · 4,096 |
-| `assets` | 64 files; names 1–128 of `A-Za-z0-9._/-` with no `..`; each value a Walrus blob id (43 characters, `walrus:` optional) or an `https://` URL |
+| `assets` | 64 files; names 1–128 of `A-Za-z0-9._/-` with no `..`; each value a Walrus blob id (43 characters, `walrus:` optional), an `https://` URL, or before upload the file's own name (a placeholder the publisher replaces) |
 
 Lengths are counted in UTF-16 code units (what JavaScript's `length` gives). A component's size is the UTF-8 bytes of its data written as compact JSON (no spaces, keys in the record's order, numbers as JavaScript writes them); ports whose JSON writer formats fractions differently may be off by a few bytes, so stay well under the cap when you publish. Games may cap their own bodies more tightly; Sui's ContentRef caps `author` at 66 bytes.
 

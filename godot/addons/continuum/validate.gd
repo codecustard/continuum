@@ -41,7 +41,7 @@ const P_VOCAB := "^continuum\\.vocab/[0-9]+$"
 const P_HEX := "^#[0-9a-fA-F]{6}$"
 const P_MODEL_REF := "^(walrus:[A-Za-z0-9_-]{43}|https://\\S{1,1024})$"
 const P_ASSET_NAME := "^[A-Za-z0-9._/-]{1,128}$"
-const P_ASSET_REF := "^((walrus:)?[A-Za-z0-9_-]{43}|https://\\S{1,1024})$"
+const P_ASSET_REF := "^((walrus:)?[A-Za-z0-9_-]{43}|https://\\S{1,1024}|[A-Za-z0-9._/-]{1,128})$"
 const P_DATE := "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
 
 enum Word { CORE, EXTENSION, UNKNOWN_CORE, MALFORMED }
@@ -691,7 +691,7 @@ func _envelope(r: Dictionary, kind: String) -> void:
 			for k in a:
 				if not _m(str(k), P_ASSET_NAME) or ".." in str(k):
 					_err("$.assets[\"%s\"]" % str(k).left(40), "file name must be 1 to 128 characters of A-Za-z0-9._/- (no \"..\")")
-				elif not _m(a[k], P_ASSET_REF):
+				elif not _m(a[k], P_ASSET_REF) or ".." in a[k]:
 					_err("$.assets[\"%s\"]" % k, "must be a Walrus blob id or an https:// URL")
 
 

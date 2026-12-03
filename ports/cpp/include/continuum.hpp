@@ -258,7 +258,7 @@ const char* const VOCAB = "continuum\\.vocab/[0-9]+";
 const char* const HEX = "#[0-9a-fA-F]{6}";
 const char* const MODEL_REF = "(walrus:[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024})";
 const char* const ASSET_NAME = "[A-Za-z0-9._/-]{1,128}";
-const char* const ASSET_REF = "((walrus:)?[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024})";
+const char* const ASSET_REF = "((walrus:)?[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024}|[A-Za-z0-9._/-]{1,128})"; // last: a local file name before upload
 const char* const DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})"; // RFC 3339 date-time
 
 inline size_t len16(const std::string& s) { // UTF-16 code units, like String.length
@@ -418,7 +418,7 @@ struct V {
         for (auto& kv : a->fields()) {
           assets.insert(kv.first);
           if (!match(kv.first, ASSET_NAME) || kv.first.find("..") != std::string::npos) err("$.assets[\"" + kv.first.substr(0, 40) + "\"]", "file name must be 1 to 128 characters of A-Za-z0-9._/- (no \"..\")");
-          else if (!match(kv.second.s, ASSET_REF)) err("$.assets[\"" + kv.first + "\"]", "must be a Walrus blob id or an https:// URL");
+          else if (!match(kv.second.s, ASSET_REF) || kv.second.s.find("..") != std::string::npos) err("$.assets[\"" + kv.first + "\"]", "must be a Walrus blob id or an https:// URL");
         }
       }
     }
