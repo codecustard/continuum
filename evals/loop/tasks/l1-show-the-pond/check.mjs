@@ -1,7 +1,7 @@
 // Grades l1: builds, the command builds something pond-like, and the game's build report passes expect --check.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, report, findFile } from '../../lib.mjs';
+import { run, report, findJson } from '../../lib.mjs';
 const [game, repo] = process.argv.slice(2);
 const { parseWorld, checkBuild } = await import(join(repo, 'packages/world/src/index.ts'));
 const r = report();
@@ -18,8 +18,9 @@ r.check('has lights: 3+ lanterns or torches', count(/ (lantern|torch)$/) >= 3, `
 r.check('has plants: 5+', count(/ (sapling|flower|tall_grass|lily_pad|reeds|oak_leaves|oak_log)$/) >= 5);
 r.check('has fish: 5+', count(/^entity .* fish/) >= 5, `${count(/^entity .* fish/)}`);
 
-const bj = findFile(game, 'build.json');
-r.check('wrote a build report', !!bj, 'no build.json under game/');
+// Any file name: the report is found by its "report" field (docs/expect.md).
+const bj = findJson(game, (j) => j?.report === 'continuum.build/0');
+r.check('wrote a build report', !!bj, 'no continuum.build/0 report under game/');
 if (bj) {
   const world = parseWorld(readFileSync(join(repo, 'conformance/worlds/pond.world.json'), 'utf8')).record;
   let rep; try { rep = JSON.parse(readFileSync(bj, 'utf8')); } catch (e) { rep = null; }
