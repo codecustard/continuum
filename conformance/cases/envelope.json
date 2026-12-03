@@ -14,6 +14,16 @@
       }
     },
     {
+      "name": "valid/parent-at-cap.json",
+      "input": {
+        "record": "worlds/envelope/valid-parent-at-cap.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
       "name": "valid/run.json",
       "input": {
         "record": "worlds/envelope/valid-run.json"
@@ -41,6 +51,16 @@
       "expect": {
         "ok": false,
         "first_error_path": "$.assets"
+      }
+    },
+    {
+      "name": "invalid/author-over-cap.json",
+      "input": {
+        "record": "worlds/envelope/invalid-author-over-cap.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.origin.author"
       }
     },
     {
@@ -184,9 +204,29 @@
       }
     },
     {
+      "name": "invalid/parent-empty.json",
+      "input": {
+        "record": "worlds/envelope/invalid-parent-empty.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.origin.parent"
+      }
+    },
+    {
       "name": "invalid/parent-number.json",
       "input": {
         "record": "worlds/envelope/invalid-parent-number.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.origin.parent"
+      }
+    },
+    {
+      "name": "invalid/parent-over-cap.json",
+      "input": {
+        "record": "worlds/envelope/invalid-parent-over-cap.json"
       },
       "expect": {
         "ok": false,

@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout.
+// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, chunk-validate, license, layout.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
@@ -83,6 +83,16 @@ int main(int argc, char** argv) {
     }
     report(section, res);
   };
+  res.clear();
+  {
+    using L = detail::Limits;
+    std::map<std::string, size_t> mine{{"bytes", L::bytes}, {"slug", L::slug}, {"id", L::id}, {"author", L::author}, {"ref", L::ref}, {"hintText", L::hint_text},
+      {"palette", L::palette}, {"places", L::places}, {"thingsPerPlace", L::things_per_place}, {"exitsPerPlace", L::exits_per_place}, {"doors", L::doors},
+      {"entriesPerTable", L::entries_per_table}, {"description", L::description}, {"name", L::name}, {"components", L::components}, {"componentBytes", L::component_bytes}};
+    auto doc = load("cases/caps.json");
+    for (auto& c : doc["cases"].items()) res.push_back({c["name"].str(), mine.count(c["input"].str()) && mine[c["input"].str()] == (size_t)c["expect"].num()});
+  }
+  report("caps", res);
   validate_section("envelope", "cases/envelope.json", [&](const json::Value& in) { return validate_envelope(load(in["record"].str())); });
   validate_section("world-validate", "cases/world-validate.json", [&](const json::Value& in) { return validate_world(load(in["world"].str())); });
   validate_section("thing-validate", "cases/thing-validate.json", [&](const json::Value& in) { return validate_thing_record(load(in["record"].str())); });

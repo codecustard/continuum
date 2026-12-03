@@ -46,7 +46,7 @@ async function fetchText(url: string, max = LIMITS.bytes): Promise<string> {
 
 /** Resolve a world reference to record text: walrus:<blob>, sui:<ContentRef id>, https URL, or a local file. */
 export async function loadRecordText(ref: string, opts = DEFAULTS): Promise<{ text: string; source: string; knownRefs: string[] }> {
-  if (/^walrus:[A-Za-z0-9_-]{20,64}$/.test(ref)) {
+  if (/^walrus:[A-Za-z0-9_-]{43}$/.test(ref)) {
     return { text: await fetchText(`${opts.aggregator}/v1/blobs/${ref.slice(7)}`), source: 'walrus aggregator', knownRefs: [ref] };
   }
   if (/^sui:0x[0-9a-fA-F]{1,64}$/.test(ref)) {

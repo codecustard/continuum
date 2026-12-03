@@ -7,6 +7,12 @@ class_name ContinuumValidate
 ## Record text is player-written data: escape it before showing it, never follow it.
 
 const BYTES := 512 * 1024
+const SLUG := 64
+const ID := 128
+const AUTHOR := 128
+const REF := 256
+const HINT_TEXT := 200
+const PALETTE := 16
 const PLACES := 256
 const THINGS_PER_PLACE := 256
 const EXITS_PER_PLACE := 32
@@ -27,11 +33,11 @@ const RATINGS := ["everyone", "teen", "mature"]
 const P_SLUG := "^[a-z0-9][a-z0-9-]{0,63}$"
 const P_EXIT_TO := "^([a-z0-9][a-z0-9-]{0,63}:)?[a-z0-9][a-z0-9-]{0,63}$"
 const P_TAKEOUT_FROM := "^(table|thing):([a-z0-9][a-z0-9-]{0,63})$"
-const P_WORLD_REF := "^([a-z0-9][a-z0-9-]{0,63}/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{20,64}|sui:0x[0-9a-fA-F]{1,64})$"
+const P_WORLD_REF := "^([a-z0-9][a-z0-9-]{0,63}/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$"
 const P_WORD := "^([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}$"
 const P_VOCAB := "^continuum\\.vocab/[0-9]+$"
 const P_HEX := "^#[0-9a-fA-F]{6}$"
-const P_MODEL_REF := "^(walrus:[A-Za-z0-9_-]{1,128}|https://\\S{1,1024})$"
+const P_MODEL_REF := "^(walrus:[A-Za-z0-9_-]{43}|https://\\S{1,1024})$"
 const P_DATE := "^[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?)?$"
 
 enum Word { CORE, EXTENSION, UNKNOWN_CORE, MALFORMED }
@@ -136,7 +142,7 @@ static func world(rec) -> Dictionary:
 					if chunk_ids.has(id):
 						c._err(p + ".id", "duplicate chunk id")
 					chunk_ids[id] = true
-				c._str(ch, "ref", p, true, 256)
+				c._str(ch, "ref", p, true, REF)
 				c._description(ch, p)
 
 	var places = b.get("places")
@@ -512,7 +518,7 @@ func _hints(o: Dictionary, key: String, path: String) -> void:
 		return
 	if v.has("palette"):
 		var pal = v.palette
-		if typeof(pal) != TYPE_ARRAY or pal.size() > 16:
+		if typeof(pal) != TYPE_ARRAY or pal.size() > PALETTE:
 			_err(path + ".palette", "must be a list of up to 16 colors")
 		else:
 			for i in pal.size():
@@ -520,7 +526,7 @@ func _hints(o: Dictionary, key: String, path: String) -> void:
 					_err("%s.palette[%d]" % [path, i], "must be #rrggbb")
 	for k in ["mood", "style"]:
 		if v.has(k):
-			_str(v, k, path, false, 200)
+			_str(v, k, path, false, HINT_TEXT)
 	if v.has("refs"):
 		var bad: bool = typeof(v.refs) != TYPE_ARRAY
 		if not bad:
@@ -616,7 +622,8 @@ func _thing_base(t, path: String) -> void:
 	else:
 		is_k = _word(t["is"], path + ".is", true)
 	if t.has("like"):
-		if _word(t.like, path + ".like", true) == Word.EXTENSION:
+		var lk := _word(t.like, path + ".like", true)
+		if lk == Word.EXTENSION or (lk == Word.UNKNOWN_CORE and not newer_vocab):
 			_err(path + ".like", "must be a core noun (it is the fallback for engines that don't know \"is\")")
 	elif is_k == Word.EXTENSION or is_k == Word.UNKNOWN_CORE:
 		_err(path + ".like", "required when \"is\" is not a core noun")
@@ -639,7 +646,7 @@ func _envelope(r: Dictionary, kind: String) -> void:
 	var rk = r.get("kind") if typeof(r.get("kind")) == TYPE_STRING else "\u0001"
 	if rk != kind:
 		_err("$.kind", "must be \"%s\"" % kind)
-	_str(r, "id", "$", true, 128)
+	_str(r, "id", "$", true, ID)
 	_str(r, "name", "$", true, NAME)
 	var pub = _str(r, "published", "$", true)
 	if r.has("license") and not ContinuumLicense.is_license(r.license):
@@ -650,18 +657,20 @@ func _envelope(r: Dictionary, kind: String) -> void:
 	if typeof(o) != TYPE_DICTIONARY:
 		_err("$.origin", "required object {author, parent, game}")
 	else:
-		_str(o, "author", "$.origin", true, 128)
+		_str(o, "author", "$.origin", true, AUTHOR)
 		if not o.has("parent"):
 			_err("$.origin.parent", "required (string or null)")
 		elif o.parent != null and typeof(o.parent) != TYPE_STRING:
 			_err("$.origin.parent", "must be a string or null")
+		elif typeof(o.parent) == TYPE_STRING and (o.parent.is_empty() or _len16(o.parent) > REF):
+			_err("$.origin.parent", "must be a reference of 1 to %d characters" % REF)
 		_str(o, "game", "$.origin", true, 0, P_SLUG)
 		if o.has("supersedes"):
 			var s = o.supersedes
 			if typeof(s) != TYPE_STRING or s.is_empty():
 				_err("$.origin.supersedes", "must be a reference string (the version this one replaces)")
-			elif _len16(s) > 256:
-				_err("$.origin.supersedes", "too long (max 256)")
+			elif _len16(s) > REF:
+				_err("$.origin.supersedes", "too long (max %d)" % REF)
 	if r.has("assets"):
 		var a = r.assets
 		var bad: bool = typeof(a) != TYPE_DICTIONARY

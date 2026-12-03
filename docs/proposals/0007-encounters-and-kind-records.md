@@ -31,14 +31,14 @@ Many games have "waves of foes, then a boss". `kind: "encounter"` says it in sha
     "blurb": "A horse-sized duck crashes the block party. Six waves, then the duck.",
     "waves": [
       { "name": "20 geese and 6 raccoons", "tip": "Raccoons get angry when hurt.",
-        "creatures": [ { "is": "eoc/goose", "like": "goose", "count": 20 },
-                       { "is": "eoc/raccoon", "like": "raccoon", "count": 6, "traits": ["enrages"] } ] },
+        "creatures": [ { "is": "eoc/goose", "like": "creature", "count": 20 },
+                       { "is": "eoc/raccoon", "like": "creature", "count": 6, "traits": ["enrages"] } ] },
       { "name": "a horse-sized duck",
-        "creatures": [ { "is": "eoc/duck", "like": "duck", "count": 1, "boss": true, "size": "huge" },
-                       { "is": "eoc/goose", "like": "goose", "count": 24 } ] }
+        "creatures": [ { "is": "eoc/duck", "like": "creature", "count": 1, "boss": true, "size": "huge" },
+                       { "is": "eoc/goose", "like": "creature", "count": 24 } ] }
     ],
-    "boss": { "is": "eoc/duck", "like": "duck", "name": "a horse-sized duck" },
-    "rewards": [ { "is": "eoc/relic-pizza", "like": "food" } ],
+    "boss": { "is": "eoc/duck", "like": "creature", "name": "a horse-sized duck" },
+    "rewards": [ { "is": "eoc/relic-pizza", "like": "item" } ],
     "goals": [ { "text": "Beat the boss without recruiting" } ],
     "components": { "eoc/week": { "v": 1, "challenges": ["norecruit"], "synergies": true } }
   }
@@ -67,9 +67,9 @@ For content no shared kind fits, a game publishes one **kind record** and points
     "describes": { "game": "every-one-counts", "kinds": ["encounter", "pack"] },
     "summary": "Wave battles: each week is six waves of silly foes, then a boss.",
     "words": {
-      "eoc/goose": { "like": "goose", "says": "the common foe; comes in crowds" },
-      "eoc/raccoon": { "like": "raccoon", "says": "gets angry when hurt", "traits": ["enrages"] },
-      "eoc/pinata": { "like": "pinata", "says": "bursts into smaller ones", "traits": ["splits"] }
+      "eoc/goose": { "like": "creature", "says": "the common foe; comes in crowds" },
+      "eoc/raccoon": { "like": "creature", "says": "gets angry when hurt", "traits": ["enrages"] },
+      "eoc/pinata": { "like": "creature", "says": "bursts into smaller ones", "traits": ["splits"] }
     },
     "fields": {
       "components.eoc/week.challenges": "ids of optional goals; texts are in body.goals"
@@ -96,7 +96,7 @@ A second example: **Suikoi**, whose koi show up in other games through the pond'
     "describes": { "game": "suikoi", "kinds": ["world", "takeout"] },
     "summary": "A koi pond game. Koi are caught, kept and bred; each has a pattern.",
     "words": {
-      "suikoi/koi": { "like": "fish", "says": "an ornamental carp, 15–60 cm", "traits": ["swims"] },
+      "suikoi/koi": { "like": "creature", "says": "an ornamental carp, 15–60 cm", "traits": ["swims"] },
       "suikoi/lantern": { "like": "light", "says": "a stone pond lantern" },
       "suikoi/lily": { "like": "plant", "says": "a lily pad on water" }
     },

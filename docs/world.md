@@ -99,7 +99,7 @@ Objects, creatures and characters in a place.
 | --- | --- | --- |
 | `id` | yes | Unique in the world. |
 | `is` | yes | A vocabulary word: core (`water`) or extension (`suikoi/koi`). |
-| `like` | if `is` isn't core | The closest core noun, for engines that don't know `is`. A `suikoi/koi` is `like: "creature"`. |
+| `like` | if `is` isn't core | The closest **core noun**, for engines that don't know `is`. A `suikoi/koi` is `like: "creature"`. Always a core noun, in every kind: never an extension word or an unknown bare word (under a newer vocabulary an unknown bare word is only a warning). |
 | `name` | no | Display name. |
 | `description` | yes | Plain words. Always required: it's what lets an engine (or its AI) draw something it has never seen. |
 | `at` | no | Position in the place. Absent: engine's choice. |

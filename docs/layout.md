@@ -21,7 +21,7 @@ Cells, seen from above: `x` grows right, `y` grows down. 1 cell = 1 block is a f
 
 - `places`: one square per place, in the order they were laid out.
 - `paths`: one per pair of places joined by an exit, from center to center (a straight line or one bend). Build a walkway along it.
-- `things`: one entry per thing (`count` gives several cells) and per door. `as` is what to build: a core noun, `door`, or `marker` (anything the vocabulary can't name: draw a sign or a placeholder block). `radius` is set for **area nouns** (`water`, `ground`): fill a disc of that radius around the cell, clipped to the place's square. That's what makes a pond a pond.
+- `things`: one entry per thing (`count` gives several cells) and per door. `as` is layout's **output only** (never a field in a record): what to build, a core noun, `door`, or `marker` (anything the vocabulary can't name: draw a sign or a placeholder block). `radius` is set for **area nouns** (`water`, `ground`): fill a disc of that radius around the cell, clipped to the place's square. That's what makes a pond a pond.
 
 ## Building it in a block game
 

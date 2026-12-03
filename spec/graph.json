@@ -9,7 +9,8 @@
         "docs/content.md#envelope",
         "docs/content.md#origin",
         "docs/content.md#references-parent",
-        "docs/content.md#reading-a-record"
+        "docs/content.md#reading-a-record",
+        "docs/content.md#limits"
       ],
       "code": [
         {
@@ -30,6 +31,7 @@
         "evals/agent/tasks/03-record"
       ],
       "conformance": [
+        "caps",
         "envelope"
       ],
       "depends_on": []
@@ -643,6 +645,7 @@
       "runner": "node conformance/runners/reference.ts",
       "runner_file": "conformance/runners/reference.ts",
       "sections": [
+        "caps",
         "envelope",
         "world-validate",
         "thing-validate",
@@ -673,6 +676,7 @@
       "runner": "godot --headless --path godot --script res://tests/conformance.gd",
       "runner_file": "godot/tests/conformance.gd",
       "sections": [
+        "caps",
         "envelope",
         "world-validate",
         "thing-validate",
@@ -726,6 +730,7 @@
       "runner": "cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance",
       "runner_file": "ports/cpp/tests/conformance.cpp",
       "sections": [
+        "caps",
         "envelope",
         "world-validate",
         "thing-validate",

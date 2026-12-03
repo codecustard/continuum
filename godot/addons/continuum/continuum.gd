@@ -25,7 +25,7 @@ var max_record_bytes := 1_000_000
 ## Per-request timeout in seconds.
 var timeout := 20.0
 
-var _blob_re := RegEx.create_from_string("^[A-Za-z0-9_-]{43,44}$")
+var _blob_re := RegEx.create_from_string("^[A-Za-z0-9_-]{43}$")
 var _addr_re := RegEx.create_from_string("^0x[0-9a-fA-F]{1,64}$")
 var _slug_re := RegEx.create_from_string("^[a-z0-9][a-z0-9-]*$")
 

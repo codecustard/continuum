@@ -24,6 +24,16 @@
       }
     },
     {
+      "name": "valid/link-walrus.world.json",
+      "input": {
+        "world": "worlds/validate/valid-link-walrus.world.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
       "name": "valid/minimal.world.json",
       "input": {
         "world": "worlds/validate/valid-minimal.world.json"
@@ -37,6 +47,16 @@
       "name": "valid/model.world.json",
       "input": {
         "world": "worlds/validate/valid-model.world.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
+      "name": "valid/name-at-cap.world.json",
+      "input": {
+        "world": "worlds/validate/valid-name-at-cap.world.json"
       },
       "expect": {
         "ok": true,
@@ -104,6 +124,26 @@
       }
     },
     {
+      "name": "invalid/component-too-big.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-component-too-big.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.places[0].things[0].components[\"tiny-room/blob\"]"
+      }
+    },
+    {
+      "name": "invalid/description-over-cap.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-description-over-cap.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.places[0].description"
+      }
+    },
+    {
       "name": "invalid/door-in-missing-place.world.json",
       "input": {
         "world": "worlds/validate/invalid-door-in-missing-place.world.json"
@@ -144,6 +184,26 @@
       }
     },
     {
+      "name": "invalid/like-unknown-word.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-like-unknown-word.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.places[0].things[0].like"
+      }
+    },
+    {
+      "name": "invalid/link-bad-blob-id.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-link-bad-blob-id.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.doors[0].link.world"
+      }
+    },
+    {
       "name": "invalid/missing-place-description.world.json",
       "input": {
         "world": "worlds/validate/invalid-missing-place-description.world.json"
@@ -164,6 +224,16 @@
       }
     },
     {
+      "name": "invalid/name-over-cap.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-name-over-cap.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.name"
+      }
+    },
+    {
       "name": "invalid/no-doors.world.json",
       "input": {
         "world": "worlds/validate/invalid-no-doors.world.json"
@@ -181,6 +251,16 @@
       "expect": {
         "ok": false,
         "first_error_path": "$.body.places[0].things[0].at.x"
+      }
+    },
+    {
+      "name": "invalid/too-many-components.world.json",
+      "input": {
+        "world": "worlds/validate/invalid-too-many-components.world.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.places[0].things[0].components"
       }
     },
     {

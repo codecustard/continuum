@@ -22,7 +22,7 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 
 | If they want to… | Use | Level ([conformance/README.md](conformance/README.md#levels-what-your-game-must-pass)) |
 | --- | --- | --- |
-| Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | **Reader** (`envelope`, `world-validate`, `thing-validate`); + Roller only if your game rolls the worlds' tables |
+| Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | **Reader** (`caps`, `envelope`, `world-validate`, `thing-validate`); + Roller only if your game rolls the worlds' tables |
 | Use another game's levels or runs (e.g. Every One Counts' wave-battle weeks) | Its game page in [docs/games/](docs/games/every-one-counts.md): what the record's body means and how to use it | `envelope` only: these bodies are game-defined |
 | Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | none (the skill runs the validator for you) |
 | Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | **Publisher** (Reader, run on what you publish; `license` if you set one) |
