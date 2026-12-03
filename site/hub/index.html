@@ -357,7 +357,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
         const e = n.contents?.json; if (!e?.id || !e.blob_id) continue;
         liveN++;
         const known = recs.find((r) => r.ref === 'sui:' + e.id || (r.walrus ?? '').endsWith(e.blob_id));
-        if (known) { known.listed = true; continue; }
+        if (known) { known.listed = true; if (!known.parent && e.parent) known.parent = 'sui:' + e.parent; continue; }
         recs.push({ ref: 'sui:' + e.id, walrus: 'walrus:' + e.blob_id, game: String(e.game), kind: String(e.kind), name: '', parent: e.parent ? 'sui:' + e.parent : null, listed: true, liveOnly: true });
       }
     }).catch(() => {});
