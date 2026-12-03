@@ -6,6 +6,7 @@ Checks that the standard is easy to use correctly, by people and by AI coding ag
 | --- | --- | --- |
 | [agent/](agent/) | Can an agent given only the docs integrate a game correctly? | `sui-move` (or `sui`), Python 3, `jsonschema` |
 | [docs-qa/](docs-qa/) | Can a newcomer answer the key questions from the docs alone? | Python 3 |
+| [loop/](loop/README.md) | Can an outside agent connect a real game (C++ block game: show the pond, share a sculpture), and what should we fix when it can't? | Node, Python 3, a C++17 compiler |
 
 A failure usually points at the docs or the API, not the agent. Fix those first.
 

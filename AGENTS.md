@@ -63,6 +63,7 @@ Only the last row needs Sui. Loading, publishing and rolls work from any engine,
 - [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
 - [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
 - [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md): a world from a description, validated, previewed, optionally published
+- [run-the-loop](.claude/skills/run-the-loop/SKILL.md): improve this repo from evidence: outside-style tasks run by fresh agents, graded, fixed, rerun ([evals/loop](evals/loop/README.md))
 
 **The library:** published records are listed in [catalog.json](https://codecustard.github.io/continuum/catalog.json) ([how](docs/catalog.md)). Look there before making something new; `reuse` says what you may copy or remix.
 

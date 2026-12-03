@@ -26,6 +26,8 @@ jobs:
         run: node spec/check.ts
       - name: Catalog matches the published records
         run: node catalog/build.ts --check
+      - name: Improve-loop checks pass on references and fail on an untouched game
+        run: python3 evals/loop/loop.py --reference && python3 evals/loop/loop.py --empty
   ports:
     runs-on: ubuntu-latest
     steps:
