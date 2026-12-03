@@ -6,8 +6,15 @@ import type { Issue, ValidationResult, WorldRecord } from './types.ts';
 import { componentKind, nounKind, verbKind } from './vocab.ts';
 import { isLicense } from './license.ts';
 
+// One caps table for every reader: docs/content.md#limits. Ports use the same numbers (conformance section `caps`).
 export const LIMITS = {
   bytes: 512 * 1024,
+  slug: 64,
+  id: 128,
+  author: 128,
+  ref: 256,
+  hintText: 200,
+  palette: 16,
   places: 256,
   thingsPerPlace: 256,
   exitsPerPlace: 32,
@@ -22,7 +29,7 @@ export const LIMITS = {
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const EXIT_TO = /^([a-z0-9][a-z0-9-]{0,63}:)?[a-z0-9][a-z0-9-]{0,63}$/;
 const TAKEOUT_FROM = /^(table|thing):([a-z0-9][a-z0-9-]{0,63})$/;
-export const WORLD_REF = /^([a-z0-9][a-z0-9-]{0,63}\/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{20,64}|sui:0x[0-9a-fA-F]{1,64})$/;
+export const WORLD_REF = /^([a-z0-9][a-z0-9-]{0,63}\/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/;
 const DIRS = new Set(['n', 'e', 's', 'w', 'up', 'down', 'in', 'out']);
 const SIZES = new Set(['small', 'medium', 'large']);
 const RATINGS = new Set(['everyone', 'teen', 'mature']);
@@ -72,10 +79,10 @@ function hints(c: Ctx, v: any, path: string) {
   if (v === undefined) return;
   if (!isObj(v)) return err(c, path, 'must be an object');
   if (v.palette !== undefined) {
-    if (!Array.isArray(v.palette) || v.palette.length > 16) err(c, `${path}.palette`, 'must be a list of up to 16 colors');
+    if (!Array.isArray(v.palette) || v.palette.length > LIMITS.palette) err(c, `${path}.palette`, `must be a list of up to ${LIMITS.palette} colors`);
     else v.palette.forEach((p: any, i: number) => { if (typeof p !== 'string' || !HEX.test(p)) err(c, `${path}.palette[${i}]`, 'must be #rrggbb'); });
   }
-  for (const k of ['mood', 'style']) if (v[k] !== undefined) str(c, v, k, path, { max: 200 });
+  for (const k of ['mood', 'style']) if (v[k] !== undefined) str(c, v, k, path, { max: LIMITS.hintText });
   if (v.refs !== undefined && (!Array.isArray(v.refs) || v.refs.some((r: any) => typeof r !== 'string'))) err(c, `${path}.refs`, 'must be a list of strings');
 }
 
@@ -117,7 +124,7 @@ function components(c: Ctx, v: any, path: string) {
 }
 
 // model: the thing's own 3D model and/or voxels, as files in the record's `assets` (or walrus:/https: refs).
-const MODEL_REF = /^(walrus:[A-Za-z0-9_-]{1,128}|https:\/\/\S{1,1024})$/;
+const MODEL_REF = /^(walrus:[A-Za-z0-9_-]{43}|https:\/\/\S{1,1024})$/;
 function modelComponent(c: Ctx, d: any, p: string) {
   if (d.glb === undefined && d.vox === undefined) return err(c, p, 'model needs glb or vox (or both)');
   for (const f of ['glb', 'vox']) {
@@ -134,7 +141,7 @@ function thingBase(c: Ctx, t: any, path: string) {
   const isKind = t.is === undefined ? (err(c, `${path}.is`, 'required'), 'malformed') : word(c, t.is, `${path}.is`, 'noun');
   if (t.like !== undefined) {
     const lk = word(c, t.like, `${path}.like`, 'noun');
-    if (lk === 'extension') err(c, `${path}.like`, 'must be a core noun (it is the fallback for engines that don\'t know "is")');
+    if (lk === 'extension' || (lk === 'unknown-core' && !c.newerVocab)) err(c, `${path}.like`, 'must be a core noun (it is the fallback for engines that don\'t know "is")');
   } else if (isKind === 'extension' || isKind === 'unknown-core') {
     err(c, `${path}.like`, `required when "is" (${t.is}) is not a core noun`);
   }
@@ -159,21 +166,22 @@ function envelope(c: Ctx, r: any, kind: string) {
   if (r.schema !== 'continuum.content/0') err(c, '$.schema', 'must be "continuum.content/0"');
   str(c, r, 'game', '$', { required: true, re: SLUG });
   if (r.kind !== kind) err(c, '$.kind', `must be "${kind}"`);
-  str(c, r, 'id', '$', { required: true, max: 128 });
+  str(c, r, 'id', '$', { required: true, max: LIMITS.id });
   str(c, r, 'name', '$', { required: true, max: LIMITS.name });
   str(c, r, 'published', '$', { required: true });
   if (r.license !== undefined && !isLicense(r.license)) err(c, '$.license', 'must be an SPDX license id (e.g. CC0-1.0, CC-BY-4.0) or LicenseRef-<name>');
   if (typeof r.published === 'string' && Number.isNaN(Date.parse(r.published))) err(c, '$.published', 'must be an RFC 3339 date-time');
   if (!isObj(r.origin)) err(c, '$.origin', 'required object {author, parent, game}');
   else {
-    str(c, r.origin, 'author', '$.origin', { required: true, max: 128 });
+    str(c, r.origin, 'author', '$.origin', { required: true, max: LIMITS.author });
     if (!('parent' in r.origin)) err(c, '$.origin.parent', 'required (string or null)');
     else if (r.origin.parent !== null && typeof r.origin.parent !== 'string') err(c, '$.origin.parent', 'must be a string or null');
+    else if (typeof r.origin.parent === 'string' && (!r.origin.parent || r.origin.parent.length > LIMITS.ref)) err(c, '$.origin.parent', `must be a reference of 1 to ${LIMITS.ref} characters`);
     str(c, r.origin, 'game', '$.origin', { required: true, re: SLUG });
     // optional: the exact version this record replaces (docs/content.md#versions)
     if (r.origin.supersedes !== undefined) {
       if (typeof r.origin.supersedes !== 'string' || !r.origin.supersedes) err(c, '$.origin.supersedes', 'must be a reference string (the version this one replaces)');
-      else if (r.origin.supersedes.length > 256) err(c, '$.origin.supersedes', 'too long (max 256)');
+      else if (r.origin.supersedes.length > LIMITS.ref) err(c, '$.origin.supersedes', `too long (max ${LIMITS.ref})`);
     }
   }
 
@@ -253,7 +261,7 @@ export function validateWorld(input: unknown): ValidationResult {
       if (!isObj(ch)) return err(c, p, 'must be an object');
       const id = str(c, ch, 'id', p, { required: true, re: SLUG });
       if (id) { if (chunkIds.has(id)) err(c, `${p}.id`, `duplicate chunk id "${id}"`); chunkIds.add(id); }
-      str(c, ch, 'ref', p, { required: true, max: 256 });
+      str(c, ch, 'ref', p, { required: true, max: LIMITS.ref });
       description(c, ch, p);
     });
   }

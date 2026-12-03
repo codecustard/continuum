@@ -10,7 +10,7 @@ Three levels. Pick the one your goal needs; everything else is an extension you 
 
 | Level | You can | Must pass |
 | --- | --- | --- |
-| **Reader** | load other games' records and show their worlds and things | `envelope`, `world-validate`, `thing-validate` |
+| **Reader** | load other games' records and show their worlds and things | `caps`, `envelope`, `world-validate`, `thing-validate` |
 | **Roller** | agree on shared outcomes and accept take-outs (a catch from someone else's pond) | Reader + `hash`, `roll`, `takeout` (the re-roll part) |
 | **Publisher** | put your own records out for other games | Reader (run it on what you publish) + `license` if you set one |
 
@@ -20,6 +20,7 @@ Three levels. Pick the one your goal needs; everything else is an extension you 
 
 | Section | File | You implement | Spec | Level |
 | --- | --- | --- | --- | --- |
+| `caps` | [cases/caps.json](cases/caps.json) | the limits table: size cap before parsing, lengths, counts | [content.md](../docs/content.md#limits) | Reader |
 | `envelope` | [cases/envelope.json](cases/envelope.json) | the envelope of any record, any kind (the body may be anything) | [content.md](../docs/content.md#envelope) | Reader |
 | `world-validate` | [cases/world-validate.json](cases/world-validate.json) | reading a world record safely | [world.md](../docs/world.md#reading-a-world-record-safely) | Reader |
 | `thing-validate` | [cases/thing-validate.json](cases/thing-validate.json) | reading a record of kind `thing` | [content.md](../docs/content.md#thing) | Reader |
@@ -53,15 +54,15 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 
 ## Who passes what
 
-| Implementation | Runner | envelope | world-validate | thing-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Python (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
-| Go (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
-| Rust (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
-| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| Implementation | Runner | caps | envelope | world-validate | thing-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Python (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
+| Go (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| Rust (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 

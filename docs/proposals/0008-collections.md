@@ -55,7 +55,7 @@ Instead of listing 10,000 refs, a collection record can describe a set that alre
       "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}",
       "artType": "image/svg+xml"
     },
-    "each": { "is": "creature/ghost", "as": "creature", "name": "Motoko Ghost #{n}" },
+    "each": { "is": "motoko-ghosts/ghost", "like": "creature", "name": "Motoko Ghost #{n}" },
     "layers": {
       "item-back": "back item", "body-back": "body", "body-front": "body",
       "eyes": "eyes", "item-front": "held item"
@@ -66,7 +66,7 @@ Instead of listing 10,000 refs, a collection record can describe a set that alre
 ```
 
 - **Item refs:** `icp-ext:<canister>/<index>` (EXT, the older ICP standard; `{tokenid}` is computed from canister and index), `icp-icrc7:<canister>/<token-id>` (ICRC-7, the current ICP standard), `sui-object:<0x id>` (a Sui object). A wrapped item ref can go anywhere a ref goes: in a world's things, a take-out, another collection.
-- **`each`** turns every item into a thing in shared words: what it `is` (a vocabulary word or a namespaced one), what it acts `as` in a world, and a name pattern. Readers build the thing from `each` plus the item's art; nothing is copied.
+- **`each`** turns every item into a thing in shared words: what it `is` (a vocabulary word or a namespaced one), the core noun it's `like`, and a name pattern. Readers build the thing from `each` plus the item's art; nothing is copied.
 - **`layers`** (optional) names the parts inside layered art, by layer id prefix. A game can draw only some parts: just the hat, just the held item.
 - **`art`** is a URL template; `{canister}`, `{index}`, `{n}` (index + 1) and `{tokenid}` are filled per item. Games fetch art from the chain's own HTTP gateway; nothing is re-hosted.
 - **Owner is optional and claimed.** A game may ask the chain who holds an item (EXT `bearer`, ICRC-7 `icrc7_owner_of`, Sui object owner) to unlock it for that player. Continuum doesn't require it, and cross-chain ownership counts as "claimed", not "verified" (0001).
@@ -92,7 +92,7 @@ All three are older ICP sets on the EXT standard (all four canisters answer `ext
 | Set | Canister | Items | Art | What a game gets | Art by |
 |---|---|---|---|---|---|
 | Motoko Ghosts | `oeee4-qaaaa-aaaak-qaaeq-cai` | 10,000 | layered SVG (back item, body, eyes, held item) | a ghost character; held items as separate things via `layers` | Jon Ball (Poked Studio), commissioned by DFINITY; governed by the Motoko DAO |
-| Party Hats | `gq5kt-4iaaa-aaaal-qdhuq-cai` | 10,000 | SVG with named layers (`Background__White_Bg`, `Glow__Blue_Gl`, `Phat__Yellow_Ph`, `Border__Grey_B`, `Emblem__Half_Heart_Em`) | a hat any character can wear: draw only the `Phat` + `Emblem` layers, `is: wearable/hat` | Runnico, for the Party project |
+| Party Hats | `gq5kt-4iaaa-aaaal-qdhuq-cai` | 10,000 | SVG with named layers (`Background__White_Bg`, `Glow__Blue_Gl`, `Phat__Yellow_Ph`, `Border__Grey_B`, `Emblem__Half_Heart_Em`) | a hat any character can wear: draw only the `Phat` + `Emblem` layers, `is: party-hats/hat`, `like: item` | Runnico, for the Party project |
 | PokedBots | `bzsui-sqaaa-aaaah-qce2a-cai` (gen 1) · `jv55j-riaaa-aaaal-abvnq-cai` (Mutant Army, gen 2) | 10,000 · 500 | gen 1: SVG pointing at an image in an asset canister; gen 2: 2480×3508 renders from Blender | a robot character; gen 2 comes from 3D models, so a `model` component is possible if the artist publishes them | Jon Ball (Poked Studio) |
 
 Party Hats show the point of `layers`: the trait names are the layer ids, so the record can say "the hat is the `Phat__*` layer" and any game can put that hat on its own character, a Motoko Ghost included.

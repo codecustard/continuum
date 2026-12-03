@@ -148,7 +148,7 @@ Maps each file path the body uses to the blob ID of that file.
 
 A record is **untrusted input**. Anyone can store a blob that claims any `game`, `author` or `parent`. A reader must:
 
-1. Cap the size before parsing (Every One Counts uses 120 KB).
+1. Cap the size before parsing: **512 KB** ([limits](#limits)). A game may set a stricter cap for its own kinds, but must load shared kinds (worlds, things) up to 512 KB.
 2. Check `schema` is a version it knows; reject anything else.
 3. Re-check `body` against its own rules (limits, stat budgets, allowed values) as if a stranger typed it in. Never trust that the publishing game already checked it.
 4. Treat `game`, `author`, `origin` and `published` as labels, not proof.
@@ -156,6 +156,33 @@ A record is **untrusted input**. Anyone can store a blob that claims any `game`,
 6. Rate-limit loads by blob ID if loading is public.
 
 What the blob ID does guarantee: the content is exactly what was stored (Walrus IDs are derived from the content). It says nothing about who stored it.
+
+## Limits
+
+One table for every reader and every port. Conformance section [`caps`](../conformance/cases/caps.json) lists the same numbers; `envelope`, `world-validate` and `thing-validate` test the edges.
+
+| What | Limit |
+| --- | --- |
+| Record size (UTF-8 bytes of the text, checked **before** parsing) | 512 KB (524,288) |
+| `game`, `kind`, ids of places, things, doors, tables, chunks; namespaces and words | 1–64 of `a-z0-9-`, starting with a letter or digit |
+| `id` | 128 |
+| `name` (record, place, thing) | 120 |
+| `origin.author` | 128 |
+| A reference (`parent`, `supersedes`, a chunk's `ref`) | 1–256 |
+| `description` | 2,000 |
+| `hints.mood`, `hints.style` | 200 each; `hints.palette`: 16 colours |
+| Places per world · things per place · exits per place · doors · entries per table | 256 · 256 · 32 · 64 · 64 |
+| Components per thing · bytes of JSON per component | 32 · 4,096 |
+
+Lengths are counted in UTF-16 code units (what JavaScript's `length` gives). Games may cap their own bodies more tightly; Sui's ContentRef caps `author` at 66 bytes.
+
+**Reference forms** in shared fields:
+
+| Form | Pattern |
+| --- | --- |
+| Walrus blob | `walrus:` + 43 characters of `A-Za-z0-9_-` (a 32-byte id in base64url) |
+| Sui object | `sui:0x` + 1–64 hex digits |
+| A world by name | `<game>/world:<id>` |
 
 ## Versioning
 

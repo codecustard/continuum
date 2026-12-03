@@ -6,7 +6,7 @@
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
-  fnv1a32, roll, describeOutcome, validateWorld, validateEnvelope, validateThingRecord, validateChunk, parseWorld, worldRef,
+  fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
 } from '../packages/world/src/index.ts';
 
@@ -103,6 +103,13 @@ out('cases/chunk-validate.json', {
   section: 'chunk-validate', spec: SPEC + 'world.md#big-worlds-chunks',
   description: 'validateChunk(chunk, main): is a chunk record valid for its main world record (input.world)? Match `ok`; matching `first_error_path` is optional.',
   cases: fixtureSection('chunk', 'chunk-validate', (r) => validateChunk(r, worlds.pond), { world: 'worlds/pond.world.json' }),
+});
+
+// ---- caps: the limits every reader applies (docs/content.md#limits) ----
+out('cases/caps.json', {
+  section: 'caps', spec: SPEC + 'content.md#limits',
+  description: 'The limits table. Use these numbers: check `bytes` (UTF-8 size of the record text) before parsing; lengths are in UTF-16 code units (JavaScript string length). Compare each `expect` to your constant.',
+  cases: Object.entries(LIMITS).map(([name, value]) => ({ name, input: name, expect: value })),
 });
 
 // ---- ed25519: RFC 8032 section 7.1 tests 1-3, plus tampering ----

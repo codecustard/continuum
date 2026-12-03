@@ -39,7 +39,8 @@ const clean = (s: unknown, max: number): string | null =>
 
 const WORD = /^([a-z0-9][a-z0-9-]{0,63}\/)?[a-z0-9][a-z0-9-]{0,63}$/;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const WORLD = /^[a-z0-9][a-z0-9-]{0,63}\/world:[a-z0-9][a-z0-9-]{0,127}$|^(walrus|sui):[A-Za-z0-9_\-x]{1,128}$/;
+// same as packages/world WORLD_REF (docs/content.md#limits)
+const WORLD = /^([a-z0-9][a-z0-9-]{0,63}\/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/;
 
 function pos(v: any): Pos | null {
   if (!v || typeof v !== 'object') return null;

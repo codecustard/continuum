@@ -34,7 +34,7 @@ A new record kind, `mapping`: a two-way dictionary between Continuum's vocabular
     },
     "from": {
       "hiili:lantern": "light",
-      "hiili:statue": { "is": "structure", "like": "statue" },
+      "hiili:statue": { "is": "hiili/statue", "like": "structure" },
       "hiili:koi": "suikoi/koi"
     }
   }

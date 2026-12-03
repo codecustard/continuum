@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, ed25519, witness-message, takeout, license.
+## Sections: hash, roll, caps, envelope, world-validate, thing-validate, chunk-validate, ed25519, witness-message, takeout, license.
 
 var kit := ""
 var fail := 0
@@ -33,6 +33,13 @@ func _initialize() -> void:
 	_report("roll", res)
 
 	var V = load("res://addons/continuum/validate.gd")
+	var mine := {"bytes": V.BYTES, "slug": V.SLUG, "id": V.ID, "author": V.AUTHOR, "ref": V.REF, "hintText": V.HINT_TEXT, "palette": V.PALETTE,
+		"places": V.PLACES, "thingsPerPlace": V.THINGS_PER_PLACE, "exitsPerPlace": V.EXITS_PER_PLACE, "doors": V.DOORS,
+		"entriesPerTable": V.ENTRIES_PER_TABLE, "description": V.DESCRIPTION, "name": V.NAME, "components": V.COMPONENTS, "componentBytes": V.COMPONENT_BYTES}
+	res = []
+	for c in _load("cases/caps.json").cases:
+		res.append(mine.get(c.input, -1) == int(c.expect))
+	_report("caps", res)
 	res = []
 	for c in _load("cases/envelope.json").cases:
 		res.append(V.envelope(_load(c.input.record)).ok == c.expect.ok)

@@ -245,18 +245,18 @@ struct Issue { std::string path, message; };
 struct Validation { bool ok = true; std::vector<Issue> errors, warnings; };
 
 namespace detail {
-struct Limits { static constexpr size_t bytes = 512 * 1024, places = 256, things_per_place = 256, exits_per_place = 32, doors = 64,
+struct Limits { static constexpr size_t bytes = 512 * 1024, slug = 64, id = 128, author = 128, ref = 256, hint_text = 200, palette = 16, places = 256, things_per_place = 256, exits_per_place = 32, doors = 64,
   entries_per_table = 64, description = 2000, name = 120, components = 32, component_bytes = 4096; };
 inline const std::regex& re(const char* p) { static std::map<std::string, std::regex> cache; auto it = cache.find(p); if (it == cache.end()) it = cache.emplace(p, std::regex(p)).first; return it->second; }
 inline bool match(const std::string& s, const char* p) { return std::regex_match(s, re(p)); }
 const char* const SLUG = "[a-z0-9][a-z0-9-]{0,63}";
 const char* const EXIT_TO = "([a-z0-9][a-z0-9-]{0,63}:)?[a-z0-9][a-z0-9-]{0,63}";
 const char* const TAKEOUT_FROM = "(table|thing):([a-z0-9][a-z0-9-]{0,63})";
-const char* const WORLD_REF = "([a-z0-9][a-z0-9-]{0,63}/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{20,64}|sui:0x[0-9a-fA-F]{1,64})";
+const char* const WORLD_REF = "([a-z0-9][a-z0-9-]{0,63}/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})";
 const char* const WORD = "([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}";
 const char* const VOCAB = "continuum\\.vocab/[0-9]+";
 const char* const HEX = "#[0-9a-fA-F]{6}";
-const char* const MODEL_REF = "(walrus:[A-Za-z0-9_-]{1,128}|https://[^\\s]{1,1024})";
+const char* const MODEL_REF = "(walrus:[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024})";
 const char* const DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?)?";
 
 inline size_t len16(const std::string& s) { // UTF-16 code units, like String.length
@@ -320,10 +320,10 @@ struct V {
     if (!v) return;
     if (!v->is_object()) { err(path, "must be an object"); return; }
     if (auto pal = v->get("palette")) {
-      if (!pal->is_array() || pal->items().size() > 16) err(path + ".palette", "must be a list of up to 16 colors");
+      if (!pal->is_array() || pal->items().size() > Limits::palette) err(path + ".palette", "must be a list of up to 16 colors");
       else for (size_t i = 0; i < pal->items().size(); i++) { auto& c = pal->items()[i]; if (!c.is_string() || !match(c.s, HEX)) err(path + ".palette[" + std::to_string(i) + "]", "must be #rrggbb"); }
     }
-    for (const char* k : {"mood", "style"}) if (v->get(k)) str(*v, k, path, false, 200);
+    for (const char* k : {"mood", "style"}) if (v->get(k)) str(*v, k, path, false, Limits::hint_text);
     if (auto refs = v->get("refs")) {
       bool bad = !refs->is_array(); for (auto& x : refs->items()) if (!x.is_string()) bad = true;
       if (bad) err(path + ".refs", "must be a list of strings");
@@ -373,7 +373,7 @@ struct V {
     if (!t.get("is")) err(path + ".is", "required"); else is = word(t.get("is"), path + ".is", true);
     if (auto like = t.get("like")) {
       Word lk = word(like, path + ".like", true);
-      if (lk == Word::Extension) err(path + ".like", "must be a core noun (it is the fallback for engines that don't know \"is\")");
+      if (lk == Word::Extension || (lk == Word::UnknownCore && !newer_vocab)) err(path + ".like", "must be a core noun (it is the fallback for engines that don't know \"is\")");
     } else if (is == Word::Extension || is == Word::UnknownCore) err(path + ".like", "required when \"is\" is not a core noun");
     str(t, "name", path, false, Limits::name);
     description(t, path);
@@ -388,7 +388,7 @@ struct V {
     if (r["schema"].str() != "continuum.content/0") err("$.schema", "must be \"continuum.content/0\"");
     str(r, "game", "$", true, 0, SLUG);
     if (r["kind"].str("\x01") != kind) err("$.kind", "must be \"" + kind + "\"");
-    str(r, "id", "$", true, 128);
+    str(r, "id", "$", true, Limits::id);
     str(r, "name", "$", true, Limits::name);
     auto pub = str(r, "published", "$", true);
     if (auto lic = r.get("license")) if (!is_license(*lic)) err("$.license", "must be an SPDX license id or LicenseRef-<name>");
@@ -396,14 +396,15 @@ struct V {
     auto o = r.get("origin");
     if (!o || !o->is_object()) err("$.origin", "required object {author, parent, game}");
     else {
-      str(*o, "author", "$.origin", true, 128);
+      str(*o, "author", "$.origin", true, Limits::author);
       auto par = o->get("parent");
       if (!par) err("$.origin.parent", "required (string or null)");
       else if (!par->is_null() && !par->is_string()) err("$.origin.parent", "must be a string or null");
+      else if (par->is_string() && (par->s.empty() || len16(par->s) > Limits::ref)) err("$.origin.parent", "must be a reference of 1 to 256 characters");
       str(*o, "game", "$.origin", true, 0, SLUG);
       if (auto sup = o->get("supersedes")) {
         if (!sup->is_string() || sup->s.empty()) err("$.origin.supersedes", "must be a reference string (the version this one replaces)");
-        else if (len16(sup->s) > 256) err("$.origin.supersedes", "too long (max 256)");
+        else if (len16(sup->s) > Limits::ref) err("$.origin.supersedes", "too long (max 256)");
       }
     }
     if (auto a = r.get("assets")) {
@@ -470,7 +471,7 @@ inline Validation validate_world(const json::Value& r) {
       auto& x = ch->items()[i]; std::string p = "$.body.chunks[" + std::to_string(i) + "]";
       if (!x.is_object()) { c.err(p, "must be an object"); continue; }
       if (auto id = c.str(x, "id", p, true, 0, SLUG)) { if (chunk_ids.count(*id)) c.err(p + ".id", "duplicate chunk id"); chunk_ids.insert(*id); }
-      c.str(x, "ref", p, true, 256);
+      c.str(x, "ref", p, true, Limits::ref);
       c.description(x, p);
     }
   }
