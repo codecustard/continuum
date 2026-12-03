@@ -20,15 +20,15 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 
 **Their goal comes first.** If they named one, that's the task: use the smallest Continuum pieces it needs (table below) and skip the rest. If they didn't, ask once what they'd want Continuum for, offering the table's goals as examples. No answer (or they say "just try it")? Do the default first test in step 4: show the pond.
 
-| If they want to… | Use | Pass these conformance sections |
+| If they want to… | Use | Level ([conformance/README.md](conformance/README.md#levels-what-your-game-must-pass)) |
 | --- | --- | --- |
-| Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | `world-validate` (+ `hash` and `roll` only if your game rolls the worlds' tables) |
-| Use another game's levels or runs (e.g. Every One Counts' wave-battle weeks) | Its game page in [docs/games/](docs/games/every-one-counts.md): what the record's body means and how to use it | none: these bodies are game-defined; check the envelope with `packages/world` |
-| Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | `world-validate` (the skill runs the validator for you) |
-| Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | `world-validate` for worlds; any record: `node packages/world/bin/validate.ts record.json` says `ok` (worlds and things) |
-| Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | `hash`, `roll` |
-| Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | `takeout`, `ed25519`, `witness-message` |
-| Play live with players from other games | The relay ([docs/relay.md](docs/relay.md)) | `witness-message`, `ed25519` |
+| Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | **Reader** (`envelope`, `world-validate`, `thing-validate`); + Roller only if your game rolls the worlds' tables |
+| Use another game's levels or runs (e.g. Every One Counts' wave-battle weeks) | Its game page in [docs/games/](docs/games/every-one-counts.md): what the record's body means and how to use it | `envelope` only: these bodies are game-defined |
+| Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | none (the skill runs the validator for you) |
+| Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | **Publisher** (Reader, run on what you publish; `license` if you set one) |
+| Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | **Roller** (`hash`, `roll`, `takeout`) |
+| Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | **Roller**; + `ed25519`, `witness-message` if you accept relay seeds |
+| Play live with players from other games | The relay ([docs/relay.md](docs/relay.md)) | extension: `witness-message`, `ed25519` |
 | Credit remixes so nobody can fake who made what | A ContentRef on Sui testnet ([docs/content.md](docs/content.md#on-chain-contentref-demo-testnet)) | none yet |
 | Something not listed | Read [docs/concepts.md](docs/concepts.md), map it to the closest row, and say what's missing. If the spec can't express it, that's a [proposal](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md). | |
 

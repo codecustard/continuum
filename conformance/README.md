@@ -4,20 +4,33 @@ Language-neutral test cases for Continuum. If your code passes them, other games
 
 The cases are plain JSON: an input, and the answer the reference implementation (`packages/world`) gives. There's nothing to install. Read a file, run your function, compare.
 
+## Levels: what your game must pass
+
+Three levels. Pick the one your goal needs; everything else is an extension you add only when you use it.
+
+| Level | You can | Must pass |
+| --- | --- | --- |
+| **Reader** | load other games' records and show their worlds and things | `envelope`, `world-validate`, `thing-validate` |
+| **Roller** | agree on shared outcomes and accept take-outs (a catch from someone else's pond) | Reader + `hash`, `roll`, `takeout` (the re-roll part) |
+| **Publisher** | put your own records out for other games | Reader (run it on what you publish) + `license` if you set one |
+
+**Extensions** (only if you use them): `ed25519` and `witness-message` (relay-signed seeds, checked in `takeout`'s witness part), `chunk-validate` (big worlds split into chunks; a Reader may skip chunks and show their doors closed), `layout` (block, voxel and tile games).
+
 ## Sections
 
-Implement the sections your game needs. The first six build on each other; `layout` and `license` stand alone.
-
-| Section | File | You implement | Spec | Needed for |
+| Section | File | You implement | Spec | Level |
 | --- | --- | --- | --- | --- |
-| `hash` | [cases/hash.json](cases/hash.json) | 32-bit FNV-1a over UTF-8 | [roll.md](../docs/roll.md) | everything below |
-| `roll` | [cases/roll.json](cases/roll.json) | `continuum.roll/0`: pick an outcome from a world's table | [roll.md](../docs/roll.md) | shared outcomes (catches, loot) |
-| `world-validate` | [cases/world-validate.json](cases/world-validate.json) | reading a world record safely | [world.md](../docs/world.md#reading-a-world-record-safely) | loading other people's worlds |
-| `ed25519` | [cases/ed25519.json](cases/ed25519.json) | Ed25519 verify (RFC 8032) | [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) | checking relay witnesses |
-| `witness-message` | [cases/witness-message.json](cases/witness-message.json) | the exact text a relay signs | [relay.md](../docs/relay.md) | checking relay witnesses |
-| `takeout` | [cases/takeout.json](cases/takeout.json) | check a take-out: re-roll it, verify its witness | [takeout.md](../docs/takeout.md) | accepting things from other worlds |
-| `layout` | [cases/layout.json](cases/layout.json) | lay a world out on a grid of cells | [layout.md](../docs/layout.md) | block, voxel and tile games |
-| `license` | [cases/license.json](cases/license.json) | is a `license` value well-formed, and what may others do with the record | [content.md](../docs/content.md#license) | reusing or remixing other people's records |
+| `envelope` | [cases/envelope.json](cases/envelope.json) | the envelope of any record, any kind (the body may be anything) | [content.md](../docs/content.md#envelope) | Reader |
+| `world-validate` | [cases/world-validate.json](cases/world-validate.json) | reading a world record safely | [world.md](../docs/world.md#reading-a-world-record-safely) | Reader |
+| `thing-validate` | [cases/thing-validate.json](cases/thing-validate.json) | reading a record of kind `thing` | [content.md](../docs/content.md#thing) | Reader |
+| `hash` | [cases/hash.json](cases/hash.json) | 32-bit FNV-1a over UTF-8 | [roll.md](../docs/roll.md) | Roller |
+| `roll` | [cases/roll.json](cases/roll.json) | `continuum.roll/0`: pick an outcome from a world's table | [roll.md](../docs/roll.md) | Roller |
+| `takeout` | [cases/takeout.json](cases/takeout.json) | check a take-out: re-roll it (and verify its witness, if you accept relay seeds) | [takeout.md](../docs/takeout.md) | Roller |
+| `license` | [cases/license.json](cases/license.json) | is a `license` value well-formed, and what may others do with the record | [content.md](../docs/content.md#license) | Publisher |
+| `ed25519` | [cases/ed25519.json](cases/ed25519.json) | Ed25519 verify (RFC 8032) | [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) | extension: relay seeds |
+| `witness-message` | [cases/witness-message.json](cases/witness-message.json) | the exact text a relay signs | [relay.md](../docs/relay.md) | extension: relay seeds |
+| `chunk-validate` | [cases/chunk-validate.json](cases/chunk-validate.json) | a chunk record against its main world | [world.md](../docs/world.md#big-worlds-chunks) | extension: chunks |
+| `layout` | [cases/layout.json](cases/layout.json) | lay a world out on a grid of cells | [layout.md](../docs/layout.md) | extension: grid games |
 
 Most languages have Ed25519 built in or in a standard library. Use it; the section is here so you can confirm the wiring.
 
@@ -40,15 +53,15 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 
 ## Who passes what
 
-| Implementation | Runner | hash | roll | world-validate | ed25519 | witness-message | takeout | license | layout |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | ✓ | – | – | – |
-| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | – |
-| Python (`ports/python`) | `python3 conformance/runners/python.py` | ✓ | ✓ | – | – | – | – | ✓ | – |
-| Go (`ports/go`) | `cd ports/go && go test ./...` | ✓ | ✓ | – | – | – | – | – | – |
-| Rust (`ports/rust`) | `cd ports/rust && cargo test` | ✓ | ✓ | – | – | – | – | – | – |
-| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | – | – | – | – | ✓ | ✓ |
+| Implementation | Runner | envelope | world-validate | thing-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Python (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
+| Go (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| Rust (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 

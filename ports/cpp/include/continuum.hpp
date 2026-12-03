@@ -1,9 +1,10 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
-// Conformance sections: hash, roll, license, layout (conformance/README.md).
-// Not here (use the reference or port them): world-validate, ed25519, witness-message, takeout.
+// Conformance sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout
+// (conformance/README.md). Not here (use the reference or port them): ed25519, witness-message, takeout.
 //
 //   #include "continuum.hpp"
 //   auto world = continuum::json::parse(text);          // any continuum.content/0 record
+//   auto ok    = continuum::validate_world(world);       // check before using (ok.ok, ok.errors)
 //   auto out   = continuum::roll(world, "pond-catch", "seed-1");
 //   auto map   = continuum::layout(world);              // places, paths, things on a grid
 //
@@ -14,8 +15,10 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <map>
 #include <memory>
+#include <regex>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -234,6 +237,433 @@ inline std::string reuse_of(const json::Value& v) {
   if (CREDIT.count(v.s)) return "credit";
   if (SA.count(v.s)) return "share-alike";
   return "ask";
+}
+
+// ---------------------------------------------------------------- validate (docs/content.md#envelope, docs/world.md)
+// Mirrors packages/world/src/validate.ts. Lengths count UTF-16 code units, like JavaScript.
+struct Issue { std::string path, message; };
+struct Validation { bool ok = true; std::vector<Issue> errors, warnings; };
+
+namespace detail {
+struct Limits { static constexpr size_t bytes = 512 * 1024, places = 256, things_per_place = 256, exits_per_place = 32, doors = 64,
+  entries_per_table = 64, description = 2000, name = 120, components = 32, component_bytes = 4096; };
+inline const std::regex& re(const char* p) { static std::map<std::string, std::regex> cache; auto it = cache.find(p); if (it == cache.end()) it = cache.emplace(p, std::regex(p)).first; return it->second; }
+inline bool match(const std::string& s, const char* p) { return std::regex_match(s, re(p)); }
+const char* const SLUG = "[a-z0-9][a-z0-9-]{0,63}";
+const char* const EXIT_TO = "([a-z0-9][a-z0-9-]{0,63}:)?[a-z0-9][a-z0-9-]{0,63}";
+const char* const TAKEOUT_FROM = "(table|thing):([a-z0-9][a-z0-9-]{0,63})";
+const char* const WORLD_REF = "([a-z0-9][a-z0-9-]{0,63}/world:[a-z0-9][a-z0-9-]{0,127}|walrus:[A-Za-z0-9_-]{20,64}|sui:0x[0-9a-fA-F]{1,64})";
+const char* const WORD = "([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}";
+const char* const VOCAB = "continuum\\.vocab/[0-9]+";
+const char* const HEX = "#[0-9a-fA-F]{6}";
+const char* const MODEL_REF = "(walrus:[A-Za-z0-9_-]{1,128}|https://[^\\s]{1,1024})";
+const char* const DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:?[0-9]{2})?)?";
+
+inline size_t len16(const std::string& s) { // UTF-16 code units, like String.length
+  size_t n = 0;
+  for (size_t i = 0; i < s.size(); i++) { unsigned char c = s[i]; if ((c & 0xC0) == 0x80) continue; n += (c >= 0xF0) ? 2 : 1; }
+  return n;
+}
+inline bool is_int(const json::Value& v) { return v.is_number() && std::isfinite(v.n) && std::floor(v.n) == v.n; }
+inline std::string num_text(double d) { // like JSON.stringify for finite numbers
+  if (std::floor(d) == d && std::fabs(d) < 1e21) { char b[32]; std::snprintf(b, sizeof b, "%.0f", d); return b; }
+  char b[40];
+  for (int p = 1; p <= 17; p++) { std::snprintf(b, sizeof b, "%.*g", p, d); if (std::stod(b) == d) break; }
+  return b;
+}
+inline void write(const json::Value& v, std::string& out) {
+  switch (v.type) {
+    case json::Value::Null: out += "null"; break;
+    case json::Value::Bool: out += v.b ? "true" : "false"; break;
+    case json::Value::Number: out += num_text(v.n); break;
+    case json::Value::String: { out += '"'; for (char c : v.s) { unsigned char u = c;
+        if (c == '"' || c == '\\') { out += '\\'; out += c; } else if (u < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", u); out += b; } else out += c; }
+      out += '"'; break; }
+    case json::Value::ArrayT: { out += '['; bool f = true; for (auto& x : v.items()) { if (!f) out += ','; f = false; write(x, out); } out += ']'; break; }
+    case json::Value::ObjectT: { out += '{'; bool f = true; for (auto& kv : v.fields()) { if (!f) out += ','; f = false; write(json::Value(kv.first), out); out += ':'; write(kv.second, out); } out += '}'; break; }
+  }
+}
+enum class Word { Core, Extension, UnknownCore, Malformed };
+inline Word word_kind(const json::Value* v, const std::set<std::string>& core) {
+  if (!v || !v->is_string() || !match(v->s, WORD)) return Word::Malformed;
+  if (v->s.find('/') != std::string::npos) return Word::Extension;
+  return core.count(v->s) ? Word::Core : Word::UnknownCore;
+}
+inline const std::set<std::string>& nouns() { static const std::set<std::string> s{"place", "exit", "door", "ground", "water", "path", "structure", "plant", "rock", "item", "creature", "npc", "container", "seat", "light", "sign"}; return s; }
+inline const std::set<std::string>& verbs() { static const std::set<std::string> s{"go", "look", "talk", "say", "give", "take", "drop", "use", "open", "sit", "fish", "fight", "trade", "wave", "enter"}; return s; }
+inline const std::set<std::string>& shared_components() { static const std::set<std::string> s{"size", "holdable", "owner", "model"}; return s; }
+
+struct V {
+  Validation r; bool newer_vocab = false; bool has_assets = false; std::set<std::string> assets;
+  void err(const std::string& p, const std::string& m) { r.errors.push_back({p, m}); r.ok = false; }
+  void warn(const std::string& p, const std::string& m) { r.warnings.push_back({p, m}); }
+  // a string field: returns pointer to the value if it is a non-empty string, else nullptr
+  const std::string* str(const json::Value& o, const std::string& key, const std::string& path, bool required = false, size_t max = 0, const char* pat = nullptr) {
+    auto v = o.get(key);
+    if (!v) { if (required) err(path + "." + key, "required"); return nullptr; }
+    if (!v->is_string() || v->s.empty()) { err(path + "." + key, "must be a non-empty string"); return nullptr; }
+    if (max && len16(v->s) > max) err(path + "." + key, "longer than " + std::to_string(max) + " characters");
+    if (pat && !match(v->s, pat)) err(path + "." + key, "doesn't match the allowed pattern");
+    return &v->s;
+  }
+  void description(const json::Value& o, const std::string& path) { str(o, "description", path, true, Limits::description); }
+  void pos(const json::Value* v, const std::string& path) {
+    if (!v) return;
+    if (!v->is_object()) { err(path, "must be an object {x, y}"); return; }
+    for (const char* k : {"x", "y", "z"}) {
+      auto n = v->get(k);
+      if (std::string(k) == "z" && !n) continue;
+      if (!n || !n->is_number() || !std::isfinite(n->n) || n->n < 0 || n->n > 1) err(path + "." + k, "must be a number from 0 to 1");
+    }
+  }
+  void hints(const json::Value* v, const std::string& path) {
+    if (!v) return;
+    if (!v->is_object()) { err(path, "must be an object"); return; }
+    if (auto pal = v->get("palette")) {
+      if (!pal->is_array() || pal->items().size() > 16) err(path + ".palette", "must be a list of up to 16 colors");
+      else for (size_t i = 0; i < pal->items().size(); i++) { auto& c = pal->items()[i]; if (!c.is_string() || !match(c.s, HEX)) err(path + ".palette[" + std::to_string(i) + "]", "must be #rrggbb"); }
+    }
+    for (const char* k : {"mood", "style"}) if (v->get(k)) str(*v, k, path, false, 200);
+    if (auto refs = v->get("refs")) {
+      bool bad = !refs->is_array(); for (auto& x : refs->items()) if (!x.is_string()) bad = true;
+      if (bad) err(path + ".refs", "must be a list of strings");
+    }
+  }
+  Word word(const json::Value* v, const std::string& path, bool noun) {
+    Word k = word_kind(v, noun ? nouns() : verbs());
+    if (k == Word::Malformed) err(path, "must be a word: \"core\" or \"namespace/word\" (a-z0-9-)");
+    else if (k == Word::UnknownCore) warn(path, "not a core word in this vocabulary version (treated as unknown, not an error)");
+    return k;
+  }
+  void model(const json::Value& d, const std::string& p) {
+    if (!d.get("glb") && !d.get("vox")) { err(p, "model needs glb or vox (or both)"); return; }
+    for (const char* f : {"glb", "vox"}) {
+      auto v = d.get(f); if (!v) continue;
+      if (!v->is_string() || v->s.empty() || len16(v->s) > 1024) { err(p + "." + f, "must be an asset name or a walrus:/https: reference"); continue; }
+      if (!match(v->s, MODEL_REF) && has_assets && !assets.count(v->s)) err(p + "." + f, "\"" + v->s + "\" is not in the record's assets");
+    }
+    if (d.get("vox")) { auto c = d.get("cell_m"); if (!(c && c->is_number() && c->n > 0 && c->n <= 10)) err(p + ".cell_m", "required with vox: the size of one voxel in metres (0 < cell_m <= 10)"); }
+    if (auto up = d.get("up")) if (!up->is_string() || (up->s != "y" && up->s != "z")) err(p + ".up", "must be \"y\" or \"z\"");
+  }
+  void components(const json::Value* v, const std::string& path) {
+    if (!v) return;
+    if (!v->is_object()) { err(path, "must be an object of component name -> data"); return; }
+    if (v->fields().size() > Limits::components) err(path, "more than " + std::to_string(Limits::components) + " components");
+    for (auto& kv : v->fields()) {
+      std::string p = path + "[\"" + kv.first + "\"]";
+      json::Value name(kv.first);
+      Word k = word_kind(&name, shared_components());
+      if (k == Word::Malformed) { err(p, "component name must be \"shared\" or \"namespace/name\" (a-z0-9-)"); continue; }
+      if (k == Word::UnknownCore) { if (newer_vocab) warn(p, "not a shared component in continuum.vocab/0"); else err(p, "not a shared component; a game's own components must be namespaced"); continue; }
+      auto& d = kv.second;
+      if (!d.is_object()) { err(p, "must be an object (plain data)"); continue; }
+      std::string out; write(d, out);
+      if (out.size() > Limits::component_bytes) err(p, "component data is " + std::to_string(out.size()) + " bytes, cap is " + std::to_string(Limits::component_bytes));
+      if (k == Word::Core) {
+        if (kv.first == "size") { auto val = d.get("value"); auto u = d.get("unit");
+          if (!val || !val->is_number() || !std::isfinite(val->n) || !u || !u->is_string() || u->s.empty()) err(p, "size must be {value: number, unit: string}"); }
+        if (kv.first == "owner") { auto h = d.get("handle"); if (!h || !h->is_string() || h->s.empty() || len16(h->s) > 128) err(p, "owner must be {handle: string}"); }
+        if (kv.first == "model") model(d, p);
+      }
+    }
+  }
+  void thing_base(const json::Value& t, const std::string& path) {
+    if (!t.is_object()) { err(path, "must be an object"); return; }
+    Word is = Word::Malformed;
+    if (!t.get("is")) err(path + ".is", "required"); else is = word(t.get("is"), path + ".is", true);
+    if (auto like = t.get("like")) {
+      Word lk = word(like, path + ".like", true);
+      if (lk == Word::Extension) err(path + ".like", "must be a core noun (it is the fallback for engines that don't know \"is\")");
+    } else if (is == Word::Extension || is == Word::UnknownCore) err(path + ".like", "required when \"is\" is not a core noun");
+    str(t, "name", path, false, Limits::name);
+    description(t, path);
+    if (auto vb = t.get("verbs")) {
+      if (!vb->is_array()) err(path + ".verbs", "must be a list");
+      else for (size_t i = 0; i < vb->items().size(); i++) word(&vb->items()[i], path + ".verbs[" + std::to_string(i) + "]", false);
+    }
+    hints(t.get("hints"), path + ".hints");
+    components(t.get("components"), path + ".components");
+  }
+  void envelope(const json::Value& r, const std::string& kind) {
+    if (r["schema"].str() != "continuum.content/0") err("$.schema", "must be \"continuum.content/0\"");
+    str(r, "game", "$", true, 0, SLUG);
+    if (r["kind"].str("\x01") != kind) err("$.kind", "must be \"" + kind + "\"");
+    str(r, "id", "$", true, 128);
+    str(r, "name", "$", true, Limits::name);
+    auto pub = str(r, "published", "$", true);
+    if (auto lic = r.get("license")) if (!is_license(*lic)) err("$.license", "must be an SPDX license id or LicenseRef-<name>");
+    if (pub && !match(*pub, DATE)) err("$.published", "must be an RFC 3339 date-time");
+    auto o = r.get("origin");
+    if (!o || !o->is_object()) err("$.origin", "required object {author, parent, game}");
+    else {
+      str(*o, "author", "$.origin", true, 128);
+      auto par = o->get("parent");
+      if (!par) err("$.origin.parent", "required (string or null)");
+      else if (!par->is_null() && !par->is_string()) err("$.origin.parent", "must be a string or null");
+      str(*o, "game", "$.origin", true, 0, SLUG);
+      if (auto sup = o->get("supersedes")) {
+        if (!sup->is_string() || sup->s.empty()) err("$.origin.supersedes", "must be a reference string (the version this one replaces)");
+        else if (len16(sup->s) > 256) err("$.origin.supersedes", "too long (max 256)");
+      }
+    }
+    if (auto a = r.get("assets")) {
+      bool bad = !a->is_object(); for (auto& kv : a->fields()) if (!kv.second.is_string()) bad = true;
+      if (bad) err("$.assets", "must be an object of file name -> blob id or URL");
+      else { has_assets = true; for (auto& kv : a->fields()) assets.insert(kv.first); }
+    }
+  }
+  void vocab(const json::Value& b) {
+    auto v = b.get("vocab");
+    if (!v || !v->is_string() || !match(v->s, VOCAB)) err("$.body.vocab", "must be like \"continuum.vocab/0\"");
+    else if (v->s != "continuum.vocab/0") { newer_vocab = true; warn("$.body.vocab", "written against a newer vocabulary; newer words are unknown words"); }
+  }
+  void rating(const json::Value& b) { auto r = b["rating"].str(); if (r != "everyone" && r != "teen" && r != "mature") err("$.body.rating", "must be everyone, teen or mature"); }
+};
+} // namespace detail
+
+/** Check only the envelope of any record (any kind). docs/content.md#envelope */
+inline Validation validate_envelope(const json::Value& r) {
+  detail::V c;
+  if (!r.is_object()) { c.err("$", "must be an object"); return c.r; }
+  auto k = r.get("kind");
+  if (!k || !k->is_string() || !detail::match(k->s, detail::SLUG)) c.err("$.kind", "required: a-z0-9-");
+  c.envelope(r, r["kind"].str("\x01"));
+  if (!r.get("body")) c.err("$.body", "required");
+  return c.r;
+}
+
+/** A record of kind "thing". docs/content.md#thing */
+inline Validation validate_thing_record(const json::Value& r) {
+  detail::V c;
+  if (!r.is_object()) { c.err("$", "must be an object"); return c.r; }
+  c.envelope(r, "thing");
+  auto& b = r["body"];
+  if (!b.is_object()) { c.err("$.body", "required object"); return c.r; }
+  c.vocab(b); c.rating(b);
+  auto t = b.get("thing");
+  if (!t || !t->is_object()) c.err("$.body.thing", "required object (a thing, as in a world)");
+  else {
+    c.thing_base(*t, "$.body.thing");
+    for (const char* k : {"at", "table", "count"}) if (t->get(k)) c.err(std::string("$.body.thing.") + k, "not allowed on a thing record (it has no place)");
+  }
+  return c.r;
+}
+
+/** A world record. docs/world.md#reading-a-world-record-safely */
+inline Validation validate_world(const json::Value& r) {
+  using namespace detail;
+  V c;
+  if (!r.is_object()) { c.err("$", "must be an object"); return c.r; }
+  c.envelope(r, "world");
+  auto& b = r["body"];
+  if (!b.is_object()) { c.err("$.body", "required object"); return c.r; }
+  if (b["world"].str() != "continuum.world/0") c.err("$.body.world", "must be \"continuum.world/0\"");
+  c.vocab(b);
+  c.description(b, "$.body");
+  c.rating(b);
+  c.hints(b.get("hints"), "$.body.hints");
+  std::set<std::string> place_ids, thing_ids, chunk_ids, table_ids;
+  std::vector<std::pair<std::string, std::string>> used_tables;
+  if (auto ch = b.get("chunks")) {
+    if (!ch->is_array()) c.err("$.body.chunks", "must be a list");
+    else for (size_t i = 0; i < ch->items().size(); i++) {
+      auto& x = ch->items()[i]; std::string p = "$.body.chunks[" + std::to_string(i) + "]";
+      if (!x.is_object()) { c.err(p, "must be an object"); continue; }
+      if (auto id = c.str(x, "id", p, true, 0, SLUG)) { if (chunk_ids.count(*id)) c.err(p + ".id", "duplicate chunk id"); chunk_ids.insert(*id); }
+      c.str(x, "ref", p, true, 256);
+      c.description(x, p);
+    }
+  }
+  auto pls = b.get("places");
+  if (!pls || !pls->is_array() || pls->items().empty()) c.err("$.body.places", "must be a non-empty list");
+  else {
+    auto& places = pls->items();
+    if (places.size() > Limits::places) c.err("$.body.places", "more than 256 places");
+    for (size_t i = 0; i < places.size(); i++) {
+      auto& pl = places[i]; std::string p = "$.body.places[" + std::to_string(i) + "]";
+      if (!pl.is_object()) { c.err(p, "must be an object"); continue; }
+      if (auto id = c.str(pl, "id", p, true, 0, SLUG)) { if (place_ids.count(*id)) c.err(p + ".id", "duplicate place id"); place_ids.insert(*id); }
+      c.str(pl, "name", p, true, Limits::name);
+      c.description(pl, p);
+      auto sz = pl["size"].str(); if (sz != "small" && sz != "medium" && sz != "large") c.err(p + ".size", "must be small, medium or large");
+      c.hints(pl.get("hints"), p + ".hints");
+      if (auto th = pl.get("things")) {
+        if (!th->is_array()) c.err(p + ".things", "must be a list");
+        else {
+          if (th->items().size() > Limits::things_per_place) c.err(p + ".things", "more than 256 things");
+          for (size_t j = 0; j < th->items().size(); j++) {
+            auto& t = th->items()[j]; std::string tp = p + ".things[" + std::to_string(j) + "]";
+            c.thing_base(t, tp);
+            if (!t.is_object()) continue;
+            if (auto tid = c.str(t, "id", tp, true, 0, SLUG)) { if (thing_ids.count(*tid)) c.err(tp + ".id", "duplicate thing id"); thing_ids.insert(*tid); }
+            c.pos(t.get("at"), tp + ".at");
+            if (auto n = t.get("count")) if (!is_int(*n) || n->n < 1 || n->n > 1000) c.err(tp + ".count", "must be an integer from 1 to 1000");
+            if (t.get("table")) if (auto tb = c.str(t, "table", tp, false, 0, SLUG)) used_tables.push_back({*tb, tp + ".table"});
+          }
+        }
+      }
+    }
+    for (size_t i = 0; i < places.size(); i++) {
+      auto& pl = places[i]; auto ex = pl.get("exits");
+      if (!pl.is_object() || !ex) continue;
+      std::string p = "$.body.places[" + std::to_string(i) + "].exits";
+      if (!ex->is_array()) { c.err(p, "must be a list"); continue; }
+      if (ex->items().size() > Limits::exits_per_place) c.err(p, "more than 32 exits");
+      for (size_t j = 0; j < ex->items().size(); j++) {
+        auto& e = ex->items()[j]; std::string ep = p + "[" + std::to_string(j) + "]";
+        if (!e.is_object()) { c.err(ep, "must be an object"); continue; }
+        if (auto to = c.str(e, "to", ep, true, 0, EXIT_TO)) {
+          auto colon = to->find(':');
+          if (colon != std::string::npos) { if (!chunk_ids.count(to->substr(0, colon))) c.err(ep + ".to", "chunk is not declared in body.chunks"); }
+          else if (!place_ids.count(*to)) c.err(ep + ".to", "no place \"" + *to + "\"");
+        }
+        if (auto d = e.get("dir")) { static const std::set<std::string> dirs{"n", "e", "s", "w", "up", "down", "in", "out"}; if (!d->is_string() || !dirs.count(d->s)) c.err(ep + ".dir", "must be n, e, s, w, up, down, in or out"); }
+        c.description(e, ep);
+      }
+    }
+  }
+  auto drs = b.get("doors");
+  if (!drs || !drs->is_array() || drs->items().empty()) c.err("$.body.doors", "must be a non-empty list (visitors need a way in)");
+  else {
+    if (drs->items().size() > Limits::doors) c.err("$.body.doors", "more than 64 doors");
+    std::set<std::string> door_ids;
+    for (size_t i = 0; i < drs->items().size(); i++) {
+      auto& d = drs->items()[i]; std::string p = "$.body.doors[" + std::to_string(i) + "]";
+      if (!d.is_object()) { c.err(p, "must be an object"); continue; }
+      if (auto id = c.str(d, "id", p, true, 0, SLUG)) { if (door_ids.count(*id)) c.err(p + ".id", "duplicate door id"); door_ids.insert(*id); }
+      if (auto pl = c.str(d, "place", p, true, 0, SLUG)) if (!place_ids.count(*pl)) c.err(p + ".place", "no place \"" + *pl + "\" (a door must be in the main record)");
+      c.pos(d.get("at"), p + ".at");
+      c.description(d, p);
+      if (auto l = d.get("link")) {
+        if (!l->is_object()) c.err(p + ".link", "must be an object {world, door}");
+        else {
+          c.str(*l, "world", p + ".link", true, 0, WORLD_REF);
+          c.str(*l, "door", p + ".link", true, 0, SLUG);
+          if (l->get("description")) c.str(*l, "description", p + ".link", false, Limits::description);
+        }
+      }
+    }
+  }
+  if (auto st = b.get("start")) if (!st->is_string() || !place_ids.count(st->s)) c.err("$.body.start", "no such place");
+  if (auto tbs = b.get("tables")) {
+    if (!tbs->is_object()) c.err("$.body.tables", "must be an object of tables by id");
+    else for (auto& kv : tbs->fields()) {
+      std::string p = "$.body.tables." + kv.first; auto& t = kv.second;
+      if (!match(kv.first, SLUG)) c.err(p, "table id must be a-z0-9-");
+      table_ids.insert(kv.first);
+      if (!t.is_object()) { c.err(p, "must be an object"); continue; }
+      if (t["roll"].str() != "continuum.roll/0") c.err(p + ".roll", "must be \"continuum.roll/0\"");
+      if (auto vb = t.get("verb")) c.word(vb, p + ".verb", false);
+      auto en = t.get("entries");
+      if (!en || !en->is_array() || en->items().empty()) { c.err(p + ".entries", "must be a non-empty list"); continue; }
+      if (en->items().size() > Limits::entries_per_table) c.err(p + ".entries", "more than 64 entries");
+      for (size_t i = 0; i < en->items().size(); i++) {
+        auto& e = en->items()[i]; std::string ep = p + ".entries[" + std::to_string(i) + "]";
+        if (!e.is_object()) { c.err(ep, "must be an object"); continue; }
+        auto w = e.get("weight"); if (!w || !is_int(*w) || w->n < 1 || w->n > 1000000) c.err(ep + ".weight", "must be an integer from 1 to 1000000");
+        bool has_thing = e.get("thing") != nullptr;
+        auto no = e.get("nothing"); bool nothing = no && no->type == json::Value::Bool && no->b;
+        if (nothing && has_thing) c.err(ep, "has both \"nothing\" and \"thing\"");
+        else if (!nothing && !has_thing) c.err(ep, "needs \"nothing\": true or a \"thing\"");
+        if (no && !nothing) c.err(ep + ".nothing", "must be true if present");
+        if (has_thing) c.thing_base(e["thing"], ep + ".thing");
+        if (e.get("description")) c.str(e, "description", ep, false, Limits::description);
+        if (auto sz = e.get("size")) {
+          if (!sz->is_object() || !is_int((*sz)["min"]) || !is_int((*sz)["max"]) || !(*sz)["unit"].is_string()) c.err(ep + ".size", "must be {min, max, unit} with integer min and max");
+          else if ((*sz)["min"].n > (*sz)["max"].n) c.err(ep + ".size", "min is greater than max");
+        }
+        if (auto vs = e.get("variants")) {
+          bool bad = !vs->is_array() || vs->items().empty();
+          for (auto& x : vs->items()) if (!x.is_string() || x.s.empty()) bad = true;
+          if (bad) c.err(ep + ".variants", "must be a non-empty list of names");
+        }
+      }
+    }
+  }
+  for (auto& u : used_tables) if (!table_ids.count(u.first)) c.err(u.second, "no table \"" + u.first + "\"");
+  if (auto to = b.get("takeout")) {
+    if (!to->is_array()) c.err("$.body.takeout", "must be a list");
+    else for (size_t i = 0; i < to->items().size(); i++) {
+      auto& t = to->items()[i]; std::string p = "$.body.takeout[" + std::to_string(i) + "]";
+      if (!t.is_object()) { c.err(p, "must be an object"); continue; }
+      if (auto from = c.str(t, "from", p, true)) {
+        std::smatch m;
+        if (!std::regex_match(*from, m, re(TAKEOUT_FROM))) c.err(p + ".from", "must be \"table:<id>\" or \"thing:<id>\"");
+        else if (m[1] == "table" && !table_ids.count(m[2])) c.err(p + ".from", "no such table");
+        else if (m[1] == "thing" && !thing_ids.count(m[2])) c.err(p + ".from", "no such thing");
+      }
+      c.description(t, p);
+    }
+  }
+  return c.r;
+}
+
+/** Parse + validate untrusted text, with the size cap before parsing. */
+inline Validation parse_world(const std::string& text, json::Value& out, size_t max_bytes = detail::Limits::bytes) {
+  Validation v;
+  if (text.size() > max_bytes) { v.ok = false; v.errors.push_back({"$", "record is " + std::to_string(text.size()) + " bytes, cap is " + std::to_string(max_bytes)}); return v; }
+  try { out = json::parse(text); } catch (std::exception& e) { v.ok = false; v.errors.push_back({"$", std::string("not JSON: ") + e.what()}); return v; }
+  return validate_world(out);
+}
+
+/** A chunk record against its main world record. docs/world.md#big-worlds-chunks */
+inline Validation validate_chunk(const json::Value& r, const json::Value& main) {
+  using namespace detail;
+  V c;
+  if (!r.is_object()) { c.err("$", "must be an object"); return c.r; }
+  if (r["schema"].str() != "continuum.content/0") c.err("$.schema", "must be \"continuum.content/0\"");
+  if (r["kind"].str() != "world") c.err("$.kind", "must be \"world\"");
+  if (r["game"].str("\x01") != main["game"].str()) c.err("$.game", "must be the world's game");
+  auto& b = r["body"];
+  if (!b.is_object()) { c.err("$.body", "required object"); return c.r; }
+  if (b["world"].str() != "continuum.world/0") c.err("$.body.world", "must be \"continuum.world/0\"");
+  auto chunk_id = c.str(b, "chunk", "$.body", true, 0, SLUG);
+  const json::Value* decl = nullptr;
+  std::set<std::string> chunk_ids;
+  for (auto& x : main["body"]["chunks"].items()) { chunk_ids.insert(x["id"].str()); if (chunk_id && x["id"].str() == *chunk_id) decl = &x; }
+  if (chunk_id && !decl) c.err("$.body.chunk", "the world declares no such chunk");
+  if (chunk_id && r["id"].str("\x01") != main["id"].str() + "#" + *chunk_id) c.err("$.id", "must be \"<world id>#<chunk>\"");
+  for (const char* k : {"doors", "tables", "takeout", "chunks"}) if (b.get(k)) c.err(std::string("$.body.") + k, "not allowed in a chunk (keep it in the main record)");
+  std::set<std::string> main_places, main_things, tables, mine;
+  for (auto& p : main["body"]["places"].items()) { main_places.insert(p["id"].str()); for (auto& t : p["things"].items()) main_things.insert(t["id"].str()); }
+  for (auto& kv : main["body"]["tables"].fields()) tables.insert(kv.first);
+  auto pls = b.get("places");
+  if (!pls || !pls->is_array() || pls->items().empty()) { c.err("$.body.places", "must be a non-empty list"); return c.r; }
+  auto& places = pls->items();
+  for (size_t i = 0; i < places.size(); i++) {
+    auto& pl = places[i]; std::string p = "$.body.places[" + std::to_string(i) + "]";
+    if (!pl.is_object()) { c.err(p, "must be an object"); continue; }
+    if (auto id = c.str(pl, "id", p, true, 0, SLUG)) {
+      if (main_places.count(*id) || mine.count(*id)) c.err(p + ".id", "place id is already used in this world");
+      if (decl && decl->get("places")) { bool in = false; for (auto& x : (*decl)["places"].items()) if (x.str() == *id) in = true; if (!in) c.warn(p + ".id", "not in the main record's list for this chunk"); }
+      mine.insert(*id);
+    }
+    c.str(pl, "name", p, true, Limits::name);
+    c.description(pl, p);
+    auto sz = pl["size"].str(); if (sz != "small" && sz != "medium" && sz != "large") c.err(p + ".size", "must be small, medium or large");
+    for (size_t j = 0; j < pl["things"].items().size(); j++) {
+      auto& t = pl["things"].items()[j]; std::string tp = p + ".things[" + std::to_string(j) + "]";
+      c.thing_base(t, tp);
+      if (!t.is_object()) continue;
+      if (auto tid = c.str(t, "id", tp, true, 0, SLUG)) if (main_things.count(*tid)) c.err(tp + ".id", "thing id is already used in this world");
+      c.pos(t.get("at"), tp + ".at");
+      if (auto tb = t.get("table")) if (!tb->is_string() || !tables.count(tb->s)) c.err(tp + ".table", "no such table in the main record");
+    }
+  }
+  for (size_t i = 0; i < places.size(); i++) {
+    for (size_t j = 0; j < places[i]["exits"].items().size(); j++) {
+      auto& e = places[i]["exits"].items()[j]; std::string ep = "$.body.places[" + std::to_string(i) + "].exits[" + std::to_string(j) + "]";
+      auto to = c.str(e, "to", ep, true, 0, EXIT_TO);
+      if (!to) continue;
+      auto colon = to->find(':');
+      if (colon != std::string::npos) {
+        std::string ch = to->substr(0, colon), pid = to->substr(colon + 1);
+        if (chunk_id && ch == *chunk_id ? !mine.count(pid) : !chunk_ids.count(ch)) c.err(ep + ".to", "can't resolve");
+      } else if (!main_places.count(*to) && !mine.count(*to)) c.err(ep + ".to", "no such place in the main record or this chunk");
+      c.description(e, ep);
+    }
+  }
+  return c.r;
 }
 
 // ---------------------------------------------------------------- layout (docs/layout.md, continuum.layout/0)

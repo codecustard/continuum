@@ -167,8 +167,9 @@ func remixes(id: String, max_pages := 10) -> Dictionary:
 
 # ---------------------------------------------------------------- records
 
-## Check a record's envelope (docs/content.md). Returns a list of problems; empty means valid.
-## The body is the publishing game's own format and isn't checked here.
+## Quick envelope check (docs/content.md). Returns a list of problems; empty means valid.
+## The body is the publishing game's own format and isn't checked here. For the full, conformance-tested
+## checks use ContinuumValidate (validate.gd): envelope(), world(), thing_record(), chunk().
 func validate_record(rec) -> PackedStringArray:
 	var errs := PackedStringArray()
 	if typeof(rec) != TYPE_DICTIONARY:

@@ -1,6 +1,6 @@
 # 0004: `kind: thing` records and the `model` component
 
-Status: accepted (2026-12-02) · Author: codecustard · Games that need it: Hiili (voxel MMO, sharing player sculptures); any game sharing single objects
+Status: accepted (2026-12-02); second implementation done 2026-12-03 (C++ header and Godot addon pass `thing-validate`) · Author: codecustard · Games that need it: Hiili (voxel MMO, sharing player sculptures); any game sharing single objects
 
 ## Problem
 The first outside game to publish (Hiili, via its developer's agent) shares players' sculptures. Its friction report named two gaps:

@@ -19,13 +19,19 @@
         {
           "file": "godot/addons/continuum/continuum.gd",
           "symbol": "validate_record"
+        },
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateEnvelope"
         }
       ],
       "tests": [
         "godot/tests/run_tests.gd",
         "evals/agent/tasks/03-record"
       ],
-      "conformance": [],
+      "conformance": [
+        "envelope"
+      ],
       "depends_on": []
     },
     {
@@ -75,6 +81,7 @@
         "packages/world/fixtures/invalid/bad-model.world.json"
       ],
       "conformance": [
+        "thing-validate",
         "world-validate"
       ],
       "depends_on": [
@@ -419,7 +426,9 @@
       "tests": [
         "packages/world/test/validate.test.ts"
       ],
-      "conformance": [],
+      "conformance": [
+        "chunk-validate"
+      ],
       "depends_on": [
         "world"
       ]
@@ -634,12 +643,15 @@
       "runner": "node conformance/runners/reference.ts",
       "runner_file": "conformance/runners/reference.ts",
       "sections": [
+        "envelope",
+        "world-validate",
+        "thing-validate",
+        "chunk-validate",
         "hash",
         "roll",
-        "world-validate",
+        "takeout",
         "ed25519",
         "witness-message",
-        "takeout",
         "license",
         "layout"
       ]
@@ -661,11 +673,15 @@
       "runner": "godot --headless --path godot --script res://tests/conformance.gd",
       "runner_file": "godot/tests/conformance.gd",
       "sections": [
+        "envelope",
+        "world-validate",
+        "thing-validate",
+        "chunk-validate",
         "hash",
         "roll",
+        "takeout",
         "ed25519",
         "witness-message",
-        "takeout",
         "license"
       ]
     },
@@ -710,6 +726,10 @@
       "runner": "cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance",
       "runner_file": "ports/cpp/tests/conformance.cpp",
       "sections": [
+        "envelope",
+        "world-validate",
+        "thing-validate",
+        "chunk-validate",
         "hash",
         "roll",
         "license",
