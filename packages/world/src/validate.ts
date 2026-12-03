@@ -170,6 +170,11 @@ function envelope(c: Ctx, r: any, kind: string) {
     if (!('parent' in r.origin)) err(c, '$.origin.parent', 'required (string or null)');
     else if (r.origin.parent !== null && typeof r.origin.parent !== 'string') err(c, '$.origin.parent', 'must be a string or null');
     str(c, r.origin, 'game', '$.origin', { required: true, re: SLUG });
+    // optional: the exact version this record replaces (docs/content.md#versions)
+    if (r.origin.supersedes !== undefined) {
+      if (typeof r.origin.supersedes !== 'string' || !r.origin.supersedes) err(c, '$.origin.supersedes', 'must be a reference string (the version this one replaces)');
+      else if (r.origin.supersedes.length > 256) err(c, '$.origin.supersedes', 'too long (max 256)');
+    }
   }
 
   if (r.assets !== undefined) {

@@ -17,6 +17,7 @@
       "world": "continuum-examples/world:sculpture-garden",
       "author": "0xccgg",
       "parent": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+      "supersedes": null,
       "published": "2026-12-02T09:30:00Z",
       "license": "CC0-1.0",
       "reuse": "free",
@@ -42,7 +43,9 @@
       "links": [
         "suikoi/world:the-pond"
       ],
-      "takeout": false
+      "takeout": false,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
@@ -55,6 +58,7 @@
       "id": "hiili-little-lighthouse",
       "author": "p-dfe0d1ca9dd9",
       "parent": "walrus:-zpjDHIIB3GX1nGRV1gsyF5riuS1fChmTyUq0zu6Lt8",
+      "supersedes": null,
       "published": "2026-12-02T09:10:00Z",
       "license": "CC0-1.0",
       "reuse": "free",
@@ -71,7 +75,9 @@
         "model",
         "size"
       ],
-      "model": true
+      "model": true,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "walrus:AIUl9j6c3uR5I5lI2tB3RPrqlGninNPLCtBm3K4JGFk",
@@ -85,6 +91,7 @@
       "world": "hiili/world:hiili",
       "author": "hiili",
       "parent": "walrus:AjXAuUw30B6bco21m97-GSCAMOvtq_Aer-tkmut3geU",
+      "supersedes": null,
       "published": "2026-12-02T09:04:17Z",
       "license": null,
       "reuse": "ask",
@@ -978,7 +985,9 @@
       "verbs": [],
       "tables": [],
       "links": [],
-      "takeout": false
+      "takeout": false,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "walrus:-zpjDHIIB3GX1nGRV1gsyF5riuS1fChmTyUq0zu6Lt8",
@@ -992,6 +1001,7 @@
       "world": "hiili/world:sculpture-9370aaac",
       "author": "p-dfe0d1ca9dd9",
       "parent": null,
+      "supersedes": null,
       "published": "2026-12-02T08:13:39Z",
       "license": "CC0-1.0",
       "reuse": "free",
@@ -1013,7 +1023,9 @@
       ],
       "tables": [],
       "links": [],
-      "takeout": false
+      "takeout": false,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "walrus:7ObMe79Xh5kZoi1gC6pcLpaeahRCSd1Ivqum78zPirI",
@@ -1027,6 +1039,7 @@
       "world": "continuum-examples/world:lantern-mine",
       "author": "0xccgg",
       "parent": null,
+      "supersedes": null,
       "published": "2026-12-02T02:00:00Z",
       "license": "CC-BY-4.0",
       "reuse": "credit",
@@ -1062,7 +1075,9 @@
       "links": [
         "suikoi/world:the-pond"
       ],
-      "takeout": true
+      "takeout": true,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80",
@@ -1076,6 +1091,7 @@
       "world": "suikoi/world:the-pond",
       "author": "0xccgg",
       "parent": null,
+      "supersedes": null,
       "published": "2026-12-01T08:00:00Z",
       "license": null,
       "reuse": "ask",
@@ -1105,7 +1121,9 @@
         "pond-catch"
       ],
       "links": [],
-      "takeout": true
+      "takeout": true,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0xbc52f1c7440d47a5a53e6add2e92fad875ad6defbe47607ada327e4621ae050b",
@@ -1119,6 +1137,7 @@
       "world": "suikoi/world:the-pond",
       "author": "0xccgg",
       "parent": null,
+      "supersedes": null,
       "published": "2026-12-01T08:00:00Z",
       "license": null,
       "reuse": "ask",
@@ -1150,7 +1169,9 @@
       "links": [
         "custard-savanna/world:the-savanna"
       ],
-      "takeout": true
+      "takeout": true,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0x814bfea48fc6aba78e784d172495df3a669e738c4de5074b60771b712eb04037",
@@ -1164,6 +1185,7 @@
       "world": "custard-savanna/world:the-savanna",
       "author": "0xccgg",
       "parent": null,
+      "supersedes": null,
       "published": "2026-12-01T07:00:00Z",
       "license": null,
       "reuse": "ask",
@@ -1194,7 +1216,9 @@
       "links": [
         "suikoi/world:the-pond"
       ],
-      "takeout": true
+      "takeout": true,
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0x088b901d3f4fb91b52a31058a95ab4cd6961042a1efbd6c7978a2a78b6d4a48d",
@@ -1207,6 +1231,7 @@
       "id": "t-28dcb37b",
       "author": "wallet-tester",
       "parent": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80",
+      "supersedes": null,
       "published": "2026-12-01T06:22:48.875Z",
       "license": null,
       "reuse": "ask",
@@ -1217,7 +1242,9 @@
         "suikoi/koi"
       ],
       "components": [],
-      "from": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80"
+      "from": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80",
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0x665317f9b947b8f1266ca19d459a665676d319125e2b9980dc40071df7fdef54",
@@ -1230,6 +1257,7 @@
       "id": "t-d0218658",
       "author": "0xccgg",
       "parent": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80",
+      "supersedes": null,
       "published": "2026-12-01T06:15:00.000Z",
       "license": null,
       "reuse": "ask",
@@ -1240,7 +1268,9 @@
         "suikoi/koi"
       ],
       "components": [],
-      "from": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80"
+      "from": "sui:0x3ccabbacb395002f1991d7c1bdd0ec9a1e49a2911da08611b5891a76b483ea80",
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0x8f274fcb5a5d79d2c88c381031fb481cf3cc978ab0667574fbbc01a6c01ee515",
@@ -1253,12 +1283,15 @@
       "id": "r-goose-rush",
       "author": "0xccgg",
       "parent": "sui:0x47e8725c9a53b2917922c3db5bfac3dfd6743e0889a54fb8c84f73bf2878e1c4",
+      "supersedes": null,
       "published": "2026-11-28T02:57:20Z",
       "license": null,
       "reuse": "ask",
       "bytes": 4011,
       "stored_until_epoch": null,
-      "summary": "Goose Rush: double every goose. Remixed from Block Party."
+      "summary": "Goose Rush: double every goose. Remixed from Block Party.",
+      "superseded_by": null,
+      "latest": true
     },
     {
       "ref": "sui:0x47e8725c9a53b2917922c3db5bfac3dfd6743e0889a54fb8c84f73bf2878e1c4",
@@ -1271,12 +1304,15 @@
       "id": "block-party",
       "author": "0xccgg",
       "parent": null,
+      "supersedes": null,
       "published": "2026-11-28T02:42:14Z",
       "license": null,
       "reuse": "ask",
       "bytes": 3946,
       "stored_until_epoch": null,
-      "summary": "A horse-sized duck crashes the block party. Six waves, then the duck."
+      "summary": "A horse-sized duck crashes the block party. Six waves, then the duck.",
+      "superseded_by": null,
+      "latest": true
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 Published Continuum records in one file, for games and agents: **https://codecustard.github.io/continuum/catalog.json**.
 
-Each entry summarizes one record: where to load it (`url`, `ref`, `walrus`, `sui`), what it is (`kind`, `game`, `name`, `summary`), who made it and from what (`author`, `parent`), what's in it (`words`, `components`, `verbs`, `tables`, `links`, `places`) and what you may do with it (`license`, `reuse`).
+Each entry summarizes one record: where to load it (`url`, `ref`, `walrus`, `sui`), what it is (`kind`, `game`, `name`, `summary`), who made it and from what (`author`, `parent`), which version it is (`supersedes`, `superseded_by`, `latest`: see [versions](content.md#versions)), what's in it (`words`, `components`, `verbs`, `tables`, `links`, `places`) and what you may do with it (`license`, `reuse`).
 
 ## Use it
 
