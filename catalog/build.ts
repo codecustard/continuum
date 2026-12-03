@@ -14,6 +14,8 @@ const uniq = <T,>(a: T[]) => [...new Set(a)].sort() as T[];
 
 type Source = { walrus: string; sui?: string; end_epoch?: number };
 const sources: { network: string; records: Source[] } = JSON.parse(readFileSync(here('sources.json'), 'utf8'));
+// `game` is a claim; publishers.json says who we know publishes for each game (docs/catalog.md#publishers)
+const publishers: Record<string, { publisher: string; sui: string[]; authors?: string[] }> = JSON.parse(readFileSync(here('publishers.json'), 'utf8')).games;
 
 function envelopeErrors(r: any): string[] {
   const e: string[] = [];
@@ -79,6 +81,7 @@ const records = sources.records.map((s) => {
     id: r.id,
     ...(r.kind === 'world' ? { world: worldRef(r) } : {}),
     author: cap(r.origin?.author, 128),
+    publisher: publishers[r.game]?.publisher ?? null,
     parent: r.origin?.parent ?? null,
     supersedes: typeof r.origin?.supersedes === 'string' ? r.origin.supersedes : null,
     published: r.published,

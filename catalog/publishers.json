@@ -1,0 +1,12 @@
+{
+  "about": "A record's `game` is a claim: anyone can publish under any name. This hand-kept list says who we know publishes for each game, so the catalog and hub can tell a known publisher from an unverified name. To be added, open a PR with your game's slug and the Sui addresses (or author handles) you publish from. See docs/catalog.md#publishers.",
+  "games": {
+    "suikoi": { "publisher": "codecustard", "sui": ["0x3d4f3a241aeff91a9b663d29433162adc833323acdeaab12e65dbf018bf66365", "0x326e400b45eb63cc678c04ee9a2d0ebf213b4b9c3d411d9f00f83c62dbb69f98"] },
+    "custard-savanna": { "publisher": "codecustard", "sui": ["0x326e400b45eb63cc678c04ee9a2d0ebf213b4b9c3d411d9f00f83c62dbb69f98"] },
+    "portals-2d": { "publisher": "codecustard", "sui": ["0x326e400b45eb63cc678c04ee9a2d0ebf213b4b9c3d411d9f00f83c62dbb69f98"] },
+    "continuum-demo": { "publisher": "codecustard", "sui": ["0xf687fd9e00cdae8ad2e0259bb2fbdfe6a3db8b655b24f5cf4b4eaf5423c41da3", "0x3d4f3a241aeff91a9b663d29433162adc833323acdeaab12e65dbf018bf66365"] },
+    "continuum-examples": { "publisher": "codecustard", "sui": [] },
+    "every-one-counts": { "publisher": "codecustard", "sui": ["0xf687fd9e00cdae8ad2e0259bb2fbdfe6a3db8b655b24f5cf4b4eaf5423c41da3"] },
+    "hiili": { "publisher": "Tonto (Hiili)", "sui": [], "authors": ["p-dfe0d1ca9dd9", "hiili"] }
+  }
+}
