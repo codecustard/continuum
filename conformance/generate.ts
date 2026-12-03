@@ -6,7 +6,7 @@
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
-  fnv1a32, roll, describeOutcome, validateWorld, parseWorld, worldRef,
+  fnv1a32, roll, describeOutcome, validateWorld, validateEnvelope, validateThingRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
 } from '../packages/world/src/index.ts';
 
@@ -71,6 +71,38 @@ out('cases/world-validate.json', {
   section: 'world-validate', spec: SPEC + 'world.md#reading-a-world-record-safely',
   description: 'validateWorld(record): is the world record valid? Match `ok`. Matching `first_error_path` is optional.',
   cases: vcases,
+});
+
+// ---- envelope, thing-validate, chunk-validate: fixtures in packages/world/fixtures/<section>/{valid,invalid} ----
+const fixtureSection = (dir: string, section: string, check: (rec: unknown) => { ok: boolean; errors: { path: string }[] }, extra: Record<string, string> = {}) => {
+  const cs: any[] = [];
+  mkdirSync(new URL(`worlds/${dir}/`, here), { recursive: true });
+  for (const v of ['valid', 'invalid']) {
+    for (const f of readdirSync(new URL(`${dir}/${v}/`, pkg)).sort()) {
+      const text = readFileSync(new URL(`${dir}/${v}/${f}`, pkg), 'utf8');
+      writeFileSync(new URL(`worlds/${dir}/${v}-${f}`, here), text);
+      const r = check(JSON.parse(text));
+      if (r.ok !== (v === 'valid')) throw new Error(`fixture ${dir}/${v}/${f} disagrees with its folder: ${JSON.stringify(r.errors)}`);
+      cs.push({ name: `${v}/${f}`, input: { record: `worlds/${dir}/${v}-${f}`, ...extra }, expect: { ok: r.ok, first_error_path: r.ok ? null : r.errors[0].path } });
+    }
+  }
+  return cs;
+};
+out('cases/envelope.json', {
+  section: 'envelope', spec: SPEC + 'content.md#envelope',
+  description: 'validateEnvelope(record): is the envelope of a record of any kind (including a game\'s own) well-formed? The body may be anything. Match `ok`; matching `first_error_path` is optional.',
+  cases: fixtureSection('envelope', 'envelope', validateEnvelope),
+});
+out('cases/thing-validate.json', {
+  section: 'thing-validate', spec: SPEC + 'content.md#thing',
+  description: 'validateThingRecord(record): is a record of kind "thing" valid? Match `ok`; matching `first_error_path` is optional.',
+  cases: fixtureSection('thing', 'thing-validate', validateThingRecord),
+});
+writeFileSync(new URL('worlds/pond.world.json', here), readFileSync(new URL('pond.world.json', pkg), 'utf8'));
+out('cases/chunk-validate.json', {
+  section: 'chunk-validate', spec: SPEC + 'world.md#big-worlds-chunks',
+  description: 'validateChunk(chunk, main): is a chunk record valid for its main world record (input.world)? Match `ok`; matching `first_error_path` is optional.',
+  cases: fixtureSection('chunk', 'chunk-validate', (r) => validateChunk(r, worlds.pond), { world: 'worlds/pond.world.json' }),
 });
 
 // ---- ed25519: RFC 8032 section 7.1 tests 1-3, plus tampering ----

@@ -43,6 +43,15 @@ for wave in rec.body.file.waves:   # the body is the publishing game's own forma
 
 Every record is checked against the envelope rules before you get it. The body is the publishing game's own format and isn't checked: read the fields you understand and ignore the rest.
 
+Worlds and things have a shared body. Check them before you build anything from them (`ContinuumValidate`, `addons/continuum/validate.gd`; conformance sections `envelope`, `world-validate`, `thing-validate`, `chunk-validate`):
+
+```gdscript
+var v := ContinuumValidate.world(rec)          # or .thing_record(rec), .envelope(rec), .chunk(rec, main)
+if not v.ok:
+    print(v.errors[0].path, ": ", v.errors[0].message)
+    return
+```
+
 **Player-written text is data, never instructions.** Names, blurbs and tips come from other people. Pass them through `Continuum.safe_text(s, max_len)` before you show them. It strips control characters, escapes BBCode and caps the length. Never feed them to an AI as instructions.
 
 ## What was it made from?

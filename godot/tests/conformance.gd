@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, ed25519, witness-message, takeout, license. world-validate: not in the addon yet.
+## Sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, ed25519, witness-message, takeout, license.
 
 var kit := ""
 var fail := 0
@@ -32,7 +32,26 @@ func _initialize() -> void:
 		res.append(not o.is_empty() and o.entry == int(e.entry) and o.nothing == e.nothing and size_ok and o.get("variant") == e.variant)
 	_report("roll", res)
 
-	print("skip  world-validate: not in the Godot addon yet")
+	var V = load("res://addons/continuum/validate.gd")
+	res = []
+	for c in _load("cases/envelope.json").cases:
+		res.append(V.envelope(_load(c.input.record)).ok == c.expect.ok)
+	_report("envelope", res)
+	res = []
+	for c in _load("cases/world-validate.json").cases:
+		var v: Dictionary = V.world(_load(c.input.world))
+		if v.ok != c.expect.ok:
+			printerr("  world-validate %s: got ok=%s %s" % [c.name, v.ok, v.errors.slice(0, 1)])
+		res.append(v.ok == c.expect.ok)
+	_report("world-validate", res)
+	res = []
+	for c in _load("cases/thing-validate.json").cases:
+		res.append(V.thing_record(_load(c.input.record)).ok == c.expect.ok)
+	_report("thing-validate", res)
+	res = []
+	for c in _load("cases/chunk-validate.json").cases:
+		res.append(V.chunk(_load(c.input.record), _load(c.input.world)).ok == c.expect.ok)
+	_report("chunk-validate", res)
 
 	res = []
 	for c in _load("cases/ed25519.json").cases:

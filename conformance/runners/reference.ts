@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, validateWorld, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, validateWorld, validateEnvelope, validateThingRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -24,7 +24,10 @@ report('roll', load('cases/roll.json').cases.map((c: any) => {
   const o = roll(load(c.input.world), c.input.table, c.input.seed);
   return o.entry === c.expect.entry && !!o.nothing === c.expect.nothing && (o.size?.value ?? null) === c.expect.size && (o.variant ?? null) === c.expect.variant;
 }));
+report('envelope', load('cases/envelope.json').cases.map((c: any) => validateEnvelope(load(c.input.record)).ok === c.expect.ok));
 report('world-validate', load('cases/world-validate.json').cases.map((c: any) => validateWorld(load(c.input.world)).ok === c.expect.ok));
+report('thing-validate', load('cases/thing-validate.json').cases.map((c: any) => validateThingRecord(load(c.input.record)).ok === c.expect.ok));
+report('chunk-validate', load('cases/chunk-validate.json').cases.map((c: any) => validateChunk(load(c.input.record), load(c.input.world)).ok === c.expect.ok));
 report('ed25519', load('cases/ed25519.json').cases.map((c: any) => ed(c.input.pub, c.input.msg, c.input.sig) === c.expect));
 report('witness-message', load('cases/witness-message.json').cases.map((c: any) => witnessMessage(c.input) === c.expect));
 // packages/relay signs with its own copy; it must build the same bytes.

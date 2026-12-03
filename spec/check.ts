@@ -53,7 +53,7 @@ for (const i of g.implementations) {
 
 // The conformance README's "who passes what" table is generated from the graph.
 // `node spec/check.ts --fix` rewrites it.
-const ORDER = ["hash", "roll", "world-validate", "ed25519", "witness-message", "takeout", "license", "layout"];
+const ORDER = ["envelope", "world-validate", "thing-validate", "hash", "roll", "takeout", "ed25519", "witness-message", "license", "chunk-validate", "layout"];
 const cols = [...ORDER.filter((s) => disk.includes(s)), ...disk.filter((s) => !ORDER.includes(s))];
 const table = [
   `| Implementation | Runner | ${cols.join(" | ")} |`,

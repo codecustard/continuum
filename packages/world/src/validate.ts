@@ -183,6 +183,18 @@ function envelope(c: Ctx, r: any, kind: string) {
   }
 }
 
+/** Check only the envelope of any record (any kind, including a game's own): the part every reader needs. docs/content.md#envelope */
+export function validateEnvelope(input: unknown): ValidationResult {
+  const c: Ctx = { errors: [], warnings: [] };
+  const done = (): ValidationResult => ({ ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings });
+  if (!isObj(input)) { err(c, '$', 'must be an object'); return done(); }
+  const r = input as any;
+  if (typeof r.kind !== 'string' || !SLUG.test(r.kind)) err(c, '$.kind', 'required: a-z0-9- (what it is, e.g. world, thing, run)');
+  envelope(c, r, r.kind);
+  if (r.body === undefined) err(c, '$.body', 'required');
+  return done();
+}
+
 /** A record of kind "thing": one object on its own (a sculpture, an item, a creature), for any game to show. docs/content.md#thing */
 export function validateThingRecord(input: unknown): ValidationResult {
   const c: Ctx = { errors: [], warnings: [] };

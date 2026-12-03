@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, license, layout.
+// Runs the conformance kit against continuum.hpp: sections hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
@@ -72,6 +72,21 @@ int main(int argc, char** argv) {
     res.push_back({c["name"].str(), ok});
   }
   report("roll", res);
+
+  auto validate_section = [&](const std::string& section, const std::string& file, auto fn) {
+    res.clear();
+    auto doc = load(file);
+    for (auto& c : doc["cases"].items()) {
+      bool ok = false;
+      try { ok = fn(c["input"]).ok == c["expect"]["ok"].b; } catch (std::exception& ex) { ok = false; }
+      res.push_back({c["name"].str(), ok});
+    }
+    report(section, res);
+  };
+  validate_section("envelope", "cases/envelope.json", [&](const json::Value& in) { return validate_envelope(load(in["record"].str())); });
+  validate_section("world-validate", "cases/world-validate.json", [&](const json::Value& in) { return validate_world(load(in["world"].str())); });
+  validate_section("thing-validate", "cases/thing-validate.json", [&](const json::Value& in) { return validate_thing_record(load(in["record"].str())); });
+  validate_section("chunk-validate", "cases/chunk-validate.json", [&](const json::Value& in) { return validate_chunk(load(in["record"].str()), load(in["world"].str())); });
 
   res.clear();
   auto doc_license = load("cases/license.json");
