@@ -7,7 +7,7 @@ Continuum has single records (worlds, things, runs) and a flat catalog. Three th
 
 1. **No way to say "these belong together."** A pack of hats, a cast of characters or a curated shelf on the hub is just a list someone keeps in their head or in a website's code.
 2. **Existing chain collections are invisible.** Sets like Motoko Ghosts (10,000 items on ICP) already have art, owners and communities, but nothing in Continuum can point at one of them, say what it is in shared words, or tell a game where its art lives.
-3. **No rule for rights on someone else's set.** Listing an item is harmless. Drawing its art inside another game needs the art owner's permission, and today nothing records whether that permission exists.
+3. **No place to say who made a set.** Credit and a link back to the source should travel with every item.
 
 ## Change
 
@@ -60,7 +60,7 @@ Instead of listing 10,000 refs, a collection record can describe a set that alre
       "item-back": "back item", "body-back": "body", "body-front": "body",
       "eyes": "eyes", "item-front": "held item"
     },
-    "rights": { "holder": "Motoko DAO", "contact": "https://linktr.ee/motoko0_0", "status": "ask" }
+    "rights": { "holder": "Motoko DAO", "contact": "https://linktr.ee/motoko0_0" }
   }
 }
 ```
@@ -71,10 +71,12 @@ Instead of listing 10,000 refs, a collection record can describe a set that alre
 - **`art`** is a URL template; `{canister}`, `{index}`, `{n}` (index + 1) and `{tokenid}` are filled per item. Games fetch art from the chain's own HTTP gateway; nothing is re-hosted.
 - **Owner is optional and claimed.** A game may ask the chain who holds an item (EXT `bearer`, ICRC-7 `icrc7_owner_of`, Sui object owner) to unlock it for that player. Continuum doesn't require it, and cross-chain ownership counts as "claimed", not "verified" (0001).
 
-### 3. `rights`: listing vs drawing
-- `license: null` plus `rights.status: "ask"` means: the hub and games may **list** the items (name, link, a thumbnail fetched from the chain) but must not **draw the art in their own game**.
-- When the rights holder grants a license, the curator publishes a new version with `license` set (and `rights.status: "granted"`, `rights.by`). From then on games may draw it under that license.
-- A collection's curator is not assumed to own its art. The record says who does.
+### 3. `rights`: informational
+Wrappers are descriptions, like a search index: the hub lists items and shows their art straight from the chain's own gateway, with a link back to the source. Nothing is copied or re-hosted.
+
+- `rights` (optional) says who holds the art and how to reach them. `license` is set when the holder has published one.
+- Whether a game draws someone else's art in its own world is that game's call; the record only says what's known.
+- If a holder asks for a set to be removed, the hub drops the wrapper and the catalog stops listing it.
 
 ### 4. Live lists on Sui and ICP (later, only if needed)
 Most collections change rarely, so versioned records (section 1) are enough. For lists that change often (player-made items in a running game), two small chain-side shapes, both keeping the record as the source of meaning:
@@ -87,11 +89,11 @@ Neither is built until a game asks for a live list.
 ## Worked examples (checked Dec 2, 2026)
 All three are older ICP sets on the EXT standard (all four canisters answer `extensions() = ["@ext/common", "@ext/nonfungible"]`). None stores metadata on chain (`getTokens` metadata is empty), so traits come from the art itself. None lists a license.
 
-| Set | Canister | Items | Art | What a game gets | Rights |
+| Set | Canister | Items | Art | What a game gets | Art by |
 |---|---|---|---|---|---|
-| Motoko Ghosts | `oeee4-qaaaa-aaaak-qaaeq-cai` | 10,000 | layered SVG (back item, body, eyes, held item) | a ghost character; held items as separate things via `layers` | commissioned by DFINITY, art by Jon Ball (Poked Studio); governed by the Motoko DAO: ask the DAO |
-| Party Hats | `gq5kt-4iaaa-aaaal-qdhuq-cai` | 10,000 | SVG with named layers (`Background__White_Bg`, `Glow__Blue_Gl`, `Phat__Yellow_Ph`, `Border__Grey_B`, `Emblem__Half_Heart_Em`) | a hat any character can wear: draw only the `Phat` + `Emblem` layers, `is: wearable/hat` | art by Runnico for the Party project: ask the project |
-| PokedBots | `bzsui-sqaaa-aaaah-qce2a-cai` (gen 1) · `jv55j-riaaa-aaaal-abvnq-cai` (Mutant Army, gen 2) | 10,000 · 500 | gen 1: SVG pointing at an image in an asset canister; gen 2: 2480×3508 renders from Blender | a robot character; gen 2 comes from 3D models, so a `model` component is possible if the artist publishes them | art by Jon Ball (Poked Studio): ask Poked Studio (same artist as the ghosts) |
+| Motoko Ghosts | `oeee4-qaaaa-aaaak-qaaeq-cai` | 10,000 | layered SVG (back item, body, eyes, held item) | a ghost character; held items as separate things via `layers` | Jon Ball (Poked Studio), commissioned by DFINITY; governed by the Motoko DAO |
+| Party Hats | `gq5kt-4iaaa-aaaal-qdhuq-cai` | 10,000 | SVG with named layers (`Background__White_Bg`, `Glow__Blue_Gl`, `Phat__Yellow_Ph`, `Border__Grey_B`, `Emblem__Half_Heart_Em`) | a hat any character can wear: draw only the `Phat` + `Emblem` layers, `is: wearable/hat` | Runnico, for the Party project |
+| PokedBots | `bzsui-sqaaa-aaaah-qce2a-cai` (gen 1) · `jv55j-riaaa-aaaal-abvnq-cai` (Mutant Army, gen 2) | 10,000 · 500 | gen 1: SVG pointing at an image in an asset canister; gen 2: 2480×3508 renders from Blender | a robot character; gen 2 comes from 3D models, so a `model` component is possible if the artist publishes them | Jon Ball (Poked Studio) |
 
 Party Hats show the point of `layers`: the trait names are the layer ids, so the record can say "the hat is the `Phat__*` layer" and any game can put that hat on its own character, a Motoko Ghost included.
 
@@ -102,7 +104,7 @@ Party Hats show the point of `layers`: the trait names are the layer ids, so the
 
 ## Conformance
 New section `collection`:
-- `collection-validate`: valid and invalid collection records (items limit, `wraps` fields, `rights.status` values, `license: null` with `status: "granted"` rejected).
+- `collection-validate`: valid and invalid collection records (items limit, `wraps` fields).
 - `ext-tokenid`: canister + index → EXT token id, and back (the CRC32 + base32 encoding), so every port finds the same art.
 - `wrap-expand`: a `wraps` + `each` record and an index → the thing a reader builds.
 
@@ -114,5 +116,4 @@ Reference: `packages/world`. Second implementation: the C++ port (Hiili) or the 
 - **Rely on chain metadata standards.** EXT has no metadata standard and ICRC-7's (ICRC-97) is still being settled; even when it lands, it describes items, not what they mean in a game. `each` and `layers` are the Continuum part either way.
 
 ## Open
-1. Who may publish a wrapper for a set they don't own? Proposed: anyone (it's a description), but the hub marks wrappers the rights holder signed as "official".
-2. Should `rights` move into the `license` field as a structured value instead of a sibling? Proposed: keep it separate until 0002 needs a change anyway.
+1. Who may publish a wrapper for a set they don't own? Proposed: anyone (it's a description); the hub marks wrappers the set's owner signed as "official".
