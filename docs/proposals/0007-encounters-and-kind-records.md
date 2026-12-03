@@ -1,6 +1,6 @@
 # 0007: Encounters and kind records (records that explain themselves)
 
-Status: draft · Author: codecustard · Games that need it: Every One Counts (runs), Hiili (wants to show other games' content), any wave, arena or tower-defense game
+Status: draft · Author: codecustard · Games that need it: Every One Counts (runs), Suikoi (koi), Hiili (wants to show other games' content), any wave, arena or tower-defense game
 
 ## Problem
 Worlds work in every engine because their body is written in shared words. Most other content isn't: an Every One Counts run's `body` is its own private format. To let Hiili use one, we wrote a guide into this repo (`docs/games/every-one-counts.md`). That doesn't scale and isn't a protocol:
@@ -80,8 +80,46 @@ For content no shared kind fits, a game publishes one **kind record** and points
 }
 ```
 
+A second example: **Suikoi**, whose koi show up in other games through the pond's catch table and take-outs. Its kind record says what a koi is and how to draw one, so no game hard-codes Suikoi:
+
+```json
+{
+  "schema": "continuum.content/0",
+  "game": "suikoi",
+  "kind": "kind",
+  "id": "koi",
+  "name": "Suikoi koi",
+  "origin": { "author": "0xccgg", "parent": null, "game": "suikoi" },
+  "license": "CC0-1.0",
+  "published": "2026-12-03T00:00:00Z",
+  "body": {
+    "describes": { "game": "suikoi", "kinds": ["world", "takeout"] },
+    "summary": "A koi pond game. Koi are caught, kept and bred; each has a pattern.",
+    "words": {
+      "suikoi/koi": { "like": "fish", "says": "an ornamental carp, 15–60 cm", "traits": ["swims"] },
+      "suikoi/lantern": { "like": "light", "says": "a stone pond lantern" },
+      "suikoi/lily": { "like": "plant", "says": "a lily pad on water" }
+    },
+    "components": {
+      "suikoi/koi": {
+        "pattern": { "says": "the koi's colouring", "values": {
+          "kohaku": "white with red patches", "sanke": "white with red and black patches",
+          "showa": "black with red and white patches", "ogon": "solid metallic gold" } },
+        "generation": "how many times it was bred (1 = wild)",
+        "school": "true when the thing is a group of koi, not one"
+      }
+    },
+    "play": "https://codecustard.github.io/continuum/portals/",
+    "example": "walrus:UaMCwp4_ETf5siIOkwxbv-0rhDx9M5uapUXyrhrAX3M"
+  }
+}
+```
+
+`components` describes a game's namespaced components the way `words` describes its nouns: field by field, with plain values (`values` lists the allowed ones and what each looks like). A game that doesn't know Suikoi can still draw a Showa koi correctly from this alone.
+
 - `words`: every namespaced word the game uses, with a plain `like`, a one-line `says` and shared `traits`. This replaces the hand-written foes table.
-- `fields`: plain-language meaning of any game-only field a reader might care about.
+- `fields`: plain-language meaning of any other game-only field a reader might care about.
+- `components`: each namespaced component the game uses, field by field (`says`, and `values` for fixed choices).
 - `play`: a link template the hub can show ("Play in Every One Counts").
 - It's data, versioned like any record (proposal 0005), and the game owns it. The hub renders it as the game's "how to use our stuff" panel; agents read it instead of a doc page.
 
