@@ -29,8 +29,8 @@ a{color:light-dark(#1C5F8C,#7cc0ee)}p{margin:0;max-width:66ch}
 header{background:var(--forest);color:#F4F8EF;position:sticky;top:0;z-index:5}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding-block:12px}
 .logo{display:flex;align-items:center;gap:10px;font:700 24px Fredoka;color:#F4F8EF;text-decoration:none}
-header nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}header nav a{color:#F4F8EF;text-decoration:none}
-.search{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:#F4F8EF;color:#17302A;border-radius:999px;padding:0 16px;min-height:44px}
+header nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:700}header nav a{color:#F4F8EF;text-decoration:none}
+.search{flex:1 1 160px;display:flex;align-items:center;gap:8px;background:#F4F8EF;color:#17302A;border-radius:999px;padding:0 16px;min-height:44px}
 .search input{border:0;background:transparent;outline:none;flex:1;font:16px Nunito;color:#17302A}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:14px;border:0;font:800 16px Nunito;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
 .btn.koi{background:var(--koi);color:#1B0F0A;border-radius:999px}.btn.dark{background:var(--forest);color:#fff}
@@ -65,7 +65,12 @@ textarea{border:0;border-radius:14px;padding:12px 14px;font:16px/1.4 Nunito;colo
 .t{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;width:100%}
 .t .sw{width:52px;height:52px;flex:none;border-radius:14px;display:grid;place-items:center;overflow:hidden}.t .sw img{width:100%;height:100%;object-fit:cover}
 .run .row{flex-direction:column}.run .waves{margin:6px 0 0;padding-left:20px;font-size:14.5px}.run .waves li{margin:2px 0}
-.games{padding:24px 28px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:center}
+.gcard{display:grid;gap:8px;padding:18px 20px;text-decoration:none;color:inherit}
+.gcard .gt{display:flex;align-items:center;gap:12px}.gcard .gi{width:44px;height:44px;border-radius:12px;color:#fff;font:600 20px Fredoka;display:flex;align-items:center;justify-content:center;flex:none}
+.gcard h3{margin:0}.crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FCE9D8}.crew img,.crew span{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.char{display:grid;gap:2px;padding:10px}.char .ca{background:#FCE9D8;border-radius:12px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}.char img{width:90%;height:90%;object-fit:contain}
+.gpsec{display:grid;gap:14px;margin-top:28px}
+.foeart{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.foeart img,.w .pic .foeart img{position:static;width:52px;height:52px;object-fit:contain;background:#EEF0F5;border-radius:10px}
 .dev{background:var(--forest);color:#E7F2E4;border-radius:28px;padding:clamp(22px,3vw,36px);display:grid;gap:28px}
 .dev a{color:#9fd3f5}.dev .soft{color:#AFC6B6}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
@@ -115,7 +120,7 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
-  <nav aria-label="Main"><a href="#worlds">Worlds</a><a href="#things">Things</a><a href="#sets">Collections</a><a href="#runs">Runs</a><a href="#games">Games</a><a href="#dev">For developers</a></nav>
+  <nav aria-label="Main"><a href="#games">Games</a><a href="#worlds">Worlds</a><a href="#things">Things</a><a href="#chars">Characters</a><a href="#runs">Runs</a><a href="#sets">Collections</a><a href="#dev">Developers</a></nav>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A6159" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="position:absolute;left:-9999px">Search</span><input id="q" type="search" placeholder="Search worlds, things and games"></label>
   <a class="btn koi" href="#make">Make a world</a>
 </div></header>
@@ -144,6 +149,17 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
   </aside>
 </section>
 
+<section id="games" aria-labelledby="gH">
+  <div class="head"><h2 id="gH">Games</h2><p class="small">Newest first. A game gets a page here as soon as it publishes its first record.</p></div>
+  <div class="grid gcards" id="gameCards"></div>
+  <div class="chips" id="readers" style="margin-top:14px"></div>
+</section>
+
+<section id="chars" aria-labelledby="cH" hidden>
+  <div class="head"><h2 id="cH">Characters</h2><p class="small">Packs of playable characters. Bring a whole crew into your game.</p></div>
+  <div class="grid" id="packList"></div>
+</section>
+
 <section id="worlds" aria-labelledby="wH">
   <div class="head"><h2 id="wH">Worlds</h2><div class="chips" role="group" aria-label="Filter" id="filters"></div></div>
   <div class="grid" id="grid"></div>
@@ -164,13 +180,7 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
   <div class="grid" id="runList"></div>
 </section>
 
-<section id="games" class="box games" aria-labelledby="gH">
-  <div style="flex:1 1 320px">
-    <h2 id="gH" style="margin-bottom:6px">Games in the commons</h2>
-    <p class="small" style="font-weight:400;font-size:16px">Each one publishes records, reads them, or both, and draws them its own way. Open a game to see what you can bring into yours.</p>
-  </div>
-  <div class="chips" id="gamesList" style="flex:1 1 420px"></div>
-</section>
+
 
 <section id="dev" class="dev" aria-labelledby="dH">
   <div class="two">
@@ -205,7 +215,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const short = (r) => r && r.length > 22 ? r.slice(0, 14) + '…' + r.slice(-6) : r;
 const REUSE = { free: 'Free to remix', credit: 'Free to remix with credit', 'share-alike': 'Remix, share alike', ask: 'Ask the author before remixing' };
-const GAME = { suikoi: 'Suikoi', 'custard-savanna': 'Custard savanna', 'continuum-examples': 'Continuum examples', hiili: 'Hiili', 'portals-2d': 'Cozy Island', 'continuum-demo': 'Continuum demo', 'every-one-counts': 'Every One Counts' };
+const GAME = {}; // filled from hub.json (catalog/games.json names, else the game's slug)
 const W3 = (w) => `../portals/3d.html?world=${encodeURIComponent(w)}`;
 const PLAY = {
   'The pond': [['Play in 3 games', '../portals/']],
@@ -244,6 +254,8 @@ drawTabs();
 
 fetch('hub.json').then((r) => r.json()).then((H) => {
   const recs = H.records;
+  const GI = Object.fromEntries((H.games ?? []).map((g) => [g.game, g]));
+  for (const g of H.games ?? []) GAME[g.game] = g.name;
   const seen = new Set();
   const worlds = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'world' && !r.chunk_of && !(r.game === 'hiili' && r.name === 'Little lighthouse'))
     .filter(({ r }) => (seen.has(r.name) ? false : (seen.add(r.name), true)));
@@ -272,7 +284,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#grid').innerHTML = (list.length ? list.map(({ r, i }) => `
       <article class="box w">
         <button class="pic" data-open="${i}" aria-label="Open ${esc(r.name)}">${pic(r)}</button>
-        <div class="in"><h3>${esc(r.name)}</h3><p class="small">from ${esc(GAME[r.game] ?? r.game)}${r.game === 'hiili' ? ' · outside game' : ''}</p>
+        <div class="in"><h3>${esc(r.name)}</h3><p class="small">from ${esc(GAME[r.game] ?? r.game)}${GI[r.game]?.outside ? ' · outside game' : ''}</p>
           <p class="blurb">${esc(r.summary)}</p><p class="small">${esc(REUSE[r.reuse] ?? r.reuse)}</p>
           <div class="row">${(PLAY[r.name] ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('') || '<span class="btn" aria-disabled="true">Play link soon</span>'}<button class="btn line" data-open="${i}">Details</button></div>
         </div></article>`).join('') : '<p class="empty">Nothing matches. Try another word.</p>') +
@@ -298,17 +310,29 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#runList').innerHTML = list.map(({ r, i }) => `
       <article class="box w run"><div class="in">
         <h3>${esc(r.name)}</h3><p class="small">from ${esc(GAME[r.game] ?? r.game)}${r.parent ? ' · a remix' : ''} · boss: ${esc(r.run.boss)}</p>
-        <ol class="waves">${r.run.waves.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
+        ${r.run.foes?.length ? `<div class="foeart">${r.run.foes.slice(0, 6).map((x) => `<img alt="${esc(x.name)}" title="${esc(x.name)}" src="${esc(x.art)}" loading="lazy">`).join('')}</div>` : ''}<ol class="waves">${r.run.waves.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
         <div class="row">${PLAYRUN(r).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}<button class="btn line" data-open="${i}">Details</button></div>
       </div></article>`).join('') || '<p class="empty">Nothing matches.</p>';
   };
   drawRuns();
   $('#q').addEventListener('input', drawRuns);
 
-  const games = Object.entries(recs.reduce((m, r) => ((m[r.game] ??= []).push(r.kind), m), {}));
-  const readers = ['Pixel Hop (side-scroller)', 'the 3D view', 'Godot addon', 'Plotblock (C++ test game)'];
-  $('#gamesList').innerHTML = games.map(([g, k]) => `<a class="chip" style="text-decoration:none" href="#game-${esc(g)}">${esc(GAME[g] ?? g)} · ${k.length} published${g === 'hiili' ? ' · outside' : ''}</a>`).join('') +
-    readers.map((g) => `<span class="chip" style="cursor:default;border-style:dashed">${esc(g)} · reads</span>`).join('');
+  const KIND = { pack: ['pack', 'packs'], run: ['run', 'runs'], world: ['world', 'worlds'], thing: ['thing', 'things'], takeout: ['take-out', 'take-outs'] };
+  const countLine = (c) => Object.entries(c).map(([k, n]) => `${n} ${(KIND[k] ?? [k, k + 's'])[n === 1 ? 0 : 1]}`).join(' · ');
+  const HUES = ['#F2643A', '#2E8BC0', '#C98A2B', '#5B6B7A', '#3C7A4E', '#8A5BB8', '#B8475B'];
+  const hue = (g) => HUES[[...g].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
+  const day = (t) => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  $('#gameCards').innerHTML = (H.games ?? []).map((g) => `<a class="box gcard" href="#game-${esc(g.game)}">
+      <div class="gt"><span class="gi" style="background:${hue(g.game)}" aria-hidden="true">${esc(g.name.slice(0, 1).toUpperCase())}</span>
+      <div><h3>${esc(g.name)}</h3><p class="small">${g.publisher ? 'by ' + esc(g.publisher) : '<b title="Anyone can publish under any game name; this one is not from a known publisher">unverified name</b>'}${g.outside ? ' · outside game' : ''}</p></div></div>
+      <b>${esc(countLine(g.counts))}</b><span class="small">Last published ${esc(day(g.last))}</span></a>`).join('');
+  $('#readers').innerHTML = (H.readers ?? []).map((g) => `<span class="chip" style="cursor:default;border-style:dashed">${esc(g)} · reads</span>`).join('');
+  const crewPics = (r, n) => r.pack.characters.slice(0, n).map((c) => c.art ? `<img alt="${esc(c.name)}" src="${esc(c.art)}" loading="lazy">` : '<span></span>').join('');
+  const packs = recs.filter((r) => r.kind === 'pack' && r.pack && r.latest);
+  $('#chars').hidden = !packs.length;
+  $('#packList').innerHTML = packs.map((r) => `<article class="box w"><div class="crew">${crewPics(r, 4)}</div>
+      <div class="in"><h3>${esc(r.name)}</h3><p class="small">${r.pack.characters.length} characters · from ${esc(GAME[r.game] ?? r.game)}${r.license ? ' · ' + esc(r.license) : ''}</p>
+      <p>${esc(r.pack.blurb)}</p><div class="row"><a class="btn" href="#game-${esc(r.game)}">See the crew</a><button class="btn line" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`).join('');
 
   const byRef = new Map(recs.map((r) => [r.ref, r]).concat(recs.filter((r) => r.walrus).map((r) => [r.walrus, r])));
   const open = (i) => {
@@ -347,15 +371,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   // ---------- game pages: live listing from Sui, records from Walrus, "use it in your game" ----------
   const CONTENT_PKG = '0xceadf57865927408659b8e0acb543bda5f754e10a5a271c63b15af6a82641aa3';
   const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
-  const GAMEINFO = {
-    'every-one-counts': ['A wave-battle game. Each week is a run: six waves of silly foes, then a boss. Players build their own runs in its Workshop.', [['Play Every One Counts', 'https://ones.suikoi.life']]],
-    hiili: ['A big voxel world of digging, building, crafting and sculpting, made by Tonto. Players share their sculptures.', []],
-    suikoi: ['A koi pond game. Its pond is the commons\' home world, with a door to the savanna.', [['Play the pond in 3 games', '../portals/']]],
-    'custard-savanna': ['A 3D savanna scene with a watering hole and a path back to the pond.', [['Walk it in 3D', '../portals/savanna/']]],
-    'portals-2d': ['Cozy Island, a top-down hangout around the pond. Players catch koi and keep them.', [['Play', '../portals/']]],
-    'continuum-examples': ['Example worlds and things made to show what records can hold.', []],
-    'continuum-demo': ['A demo game that remixes Every One Counts runs to show credit carried across games.', [['See the remix chain', '../demo/']]],
-  };
+
   const FOES = { goose: 'goose', raccoon: 'raccoon (angry when hurt)', toddler: 'toddler (huge crowds)', pinata: 'piñata (bursts into smaller ones)', goat: 'billy goat (charges in a line)', mothergoose: 'mother goose, boss (calls more geese)', kaiju: 'tiny kaiju, boss (fire in a line)', firework: 'firework (explodes)', duck: 'horse-sized duck, boss' };
   const REPO = 'github.com/codecustard/continuum';
   const recCache = new Map();
@@ -392,6 +408,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       `Draw it from its words: ${String(rec.body.thing.description ?? 'a koi').replace(/^./, (c) => c.toLowerCase())}`,
       'Check it was really caught at the pond before you trust it (the take-out checks re-roll it).'];
     if (r.kind === 'takeout') return ['Accept it when a player brings it from the other game.', 'Check it was really caught there before you trust it.'];
+    if (r.kind === 'pack') return ['Make its characters playable in your game, with their own art.', 'Or use them as visitors, NPCs or statues.', 'Credit the artist wherever you show them.'];
     return ['Load it and use what fits your game.'];
   };
   const promptFor = (r, rec) => {
@@ -403,6 +420,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       world: `load the world "${name}" (${ref}) and build it in my game with my own pieces, then check it with the expect tool.`,
       thing: `load "${name}" (${ref}) and show it in my game${r.thing?.model ? ', using its 3D model' : ''}.`,
       takeout: `accept "${name}" (${ref}) when a player brings it, after checking it with the take-out checks.`,
+      pack: `load the character pack "${name}" (${ref}) and make its characters playable or visible in my game, with their art (the record's assets map each art reference to a Walrus blob).`,
     }[r.kind] ?? `load ${ref} and use it in my game.`;
     return `Add Continuum to this game: ${REPO}. My goal: ${task} Credit "${name}" by ${by}${r.license ? ` (${r.license})` : ''}.`;
   };
@@ -443,26 +461,38 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
 
   const gamePage = async (g) => {
     $('#top').hidden = true; const gp = $('#gp'); gp.hidden = false; window.scrollTo(0, 0);
-    const [desc, play] = GAMEINFO[g] ?? ['A game in the commons.', []];
+    const gi = GI[g] ?? { name: g, about: '', play: [], counts: {} };
+    const desc = gi.about || 'A game in the commons.', play = gi.play ?? [];
     gp.innerHTML = `<div class="gphead"><a class="back" href="#">← All games</a><h1>${esc(GAME[g] ?? g)}</h1><p class="lead">${esc(desc)}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">${play.map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
-      <p class="small" id="gpCount">Loading what it has published…</p></div><div class="gpitems" id="gpItems"></div>`;
+      <p class="small" id="gpCount">Loading what it has published…</p></div><div id="gpItems"></div>`;
     await liveP;
     const mine = new Set(recs.filter((r) => r.game === g).flatMap((r) => [r.ref, r.walrus].filter(Boolean)));
     // a game's page also shows what other games made from its records (e.g. koi caught at Suikoi's pond in Cozy Island)
     const items = recs.filter((r) => r.game === g || (r.parent && mine.has(r.parent) && r.kind !== 'world'));
     $('#gpCount').innerHTML = `${items.length} thing${items.length === 1 ? '' : 's'} you can bring into your game · <span class="live"><i></i>${liveN} records listed live on Sui testnet</span>`;
-    $('#gpItems').innerHTML = items.map((r) => `<article class="box w it" data-k="${recs.indexOf(r)}">
+    const card = (r) => `<article class="box w it" data-k="${recs.indexOf(r)}">
       <button class="pic" data-use="${recs.indexOf(r)}" aria-label="Use ${esc(r.name || 'this item')}">${pic(r) || '<span class="small">…</span>'}</button>
-      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : items.some((o) => o !== r && o.name === r.name && (o.parent === r.ref || o.parent === r.walrus)) ? ' · older version' : r.parent && items.some((o) => o.name === r.name && (o.ref === r.parent || o.walrus === r.parent)) ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}${r.publisher ? '' : ' · <b>unverified name</b>'}</p>
+      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(KIND[r.kind]?.[0] ?? r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : !r.latest ? ' · older version' : r.supersedes ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}${r.publisher ? '' : ' · <b>unverified name</b>'}</p>
       <div data-body class="blurb">${esc(r.summary ?? '')}</div>
-      <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`).join('') || '<p class="empty">Nothing published yet.</p>';
+      <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`;
+    const packSec = (r) => `<div class="gpsec"><div class="head"><h3>${esc(r.name)}</h3><p class="small">${r.pack.characters.length} characters${r.license ? ' · ' + esc(r.license) : ''} · by ${esc(r.author)}</p></div>
+      <p>${esc(r.pack.blurb)}</p>
+      <div class="chars">${r.pack.characters.map((c) => `<div class="box char"><div class="ca">${c.art ? `<img alt="" src="${esc(c.art)}" loading="lazy">` : ''}</div><b>${esc(c.name)}</b><span class="small">${esc(c.ability)}</span></div>`).join('')}</div>
+      <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div>`;
+    const ORDER = ['pack', 'run', 'world', 'thing', 'takeout'];
+    const kinds = [...new Set(items.map((r) => r.kind))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
+    const TITLE = { pack: 'Characters', run: 'Runs', world: 'Worlds', thing: 'Things', takeout: 'Taken home' };
+    $('#gpItems').innerHTML = kinds.map((k) => {
+      const ks = items.filter((r) => r.kind === k).sort((a, b) => (b.latest - a.latest) || (a.published < b.published ? 1 : -1));
+      return `<section class="gpsec" aria-label="${esc(TITLE[k] ?? k)}"><h2>${esc(TITLE[k] ?? k)}</h2>${k === 'pack' ? ks.filter((r) => r.pack).map(packSec).join('') : `<div class="gpitems">${ks.map(card).join('')}</div>`}</section>`;
+    }).join('') || '<p class="empty">Nothing published yet.</p>';
     for (const r of items) getRecord(r).then((rec) => {
       const el = document.querySelector(`[data-k="${recs.indexOf(r)}"]`); if (!el || !rec) return;
       if (!r.name) { r.name = rec.name ?? ''; el.querySelector('[data-name]').textContent = r.name || '(unnamed)'; }
       if (r.kind === 'run' && rec.body?.file?.waves) {
         el.querySelector('[data-body]').innerHTML = `<ol class="waves">${runWaves(rec)}</ol>`;
-        el.querySelector('.pic').innerHTML = `<span style="font:600 20px Fredoka;color:#17302A;padding:12px;text-align:center">Boss: ${esc(rec.body.file.boss?.name ?? '?')}</span>`;
+        el.querySelector('.pic').innerHTML = r.run?.foes?.length ? `<div class="foeart" style="justify-content:center;padding:10px">${r.run.foes.slice(0, 6).map((x) => `<img alt="${esc(x.name)}" src="${esc(x.art)}">`).join('')}</div>` : `<span style="font:600 20px Fredoka;color:#17302A;padding:12px;text-align:center">Boss: ${esc(rec.body.file.boss?.name ?? '?')}</span>`;
       }
     });
   };
@@ -530,7 +560,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       ...(wear ? ['Wear it: keep the Hat and Emblem layers and put them on any character\'s head.'] : []),
       'Credit the artist and link the source wherever you show it.',
     ];
-    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum, proposal 0008 collections).\nRef: ${ref}\nArt: ${art}\nIt is ${s.each.is} (closest core noun: ${s.each.like})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}.`;
+    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum).\nRef: ${ref}\nArt: ${art}\nIt is ${s.each.is} (closest core noun: ${s.each.like})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}.`;
     $('#dPic').innerHTML = `<img alt="${esc(name)}" src="${esc(art)}" style="background:#fff">`;
     $('#dInfo').innerHTML = `<div class="use">
       <h2 id="dName">${esc(name)}</h2>

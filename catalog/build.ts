@@ -54,6 +54,10 @@ function facets(r: any) {
     const t = b.thing ?? {};
     return { summary: cap(t.description ?? r.name, 280), words: uniq([t.is].filter(Boolean)), components: uniq(Object.keys(t.components ?? {})), from: b.derive?.from ?? null };
   }
+  if (r.kind === 'pack') {
+    const cs = Array.isArray(b.characters) ? b.characters : [];
+    return { summary: cap(b.blurb ?? r.name, 280), characters: cs.length };
+  }
   return { summary: cap(b.description ?? b.blurb ?? r.name, 280) };
 }
 

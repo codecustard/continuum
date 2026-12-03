@@ -31,3 +31,7 @@ A record's `game` is a claim: anyone can publish under any name, on Walrus or as
 - To add your game: open a PR adding its slug, a publisher name, and the Sui addresses or author handles you publish from.
 
 An owned name on chain comes later, when a second outside publisher exists.
+
+## Game pages
+
+The [hub](https://codecustard.github.io/continuum/hub/) groups records by their `game`. Every game in the catalog gets a page listing what it published, by kind: characters (packs), runs, worlds, things, take-outs. A game's first listed record gives it a page with no code change. [`catalog/games.json`](../catalog/games.json) only adds an optional display name, one line about the game and play links; without an entry the page uses the game's slug. Character and foe pictures come from the record's `assets` (art reference → Walrus blob id).
