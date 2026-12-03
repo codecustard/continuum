@@ -1,0 +1,42 @@
+{
+  "note": "Sets the hub indexes (proposal 0008). Art is shown from each chain's own gateway; nothing is re-hosted. Counts and canisters checked Dec 2, 2026.",
+  "sets": [
+    {
+      "id": "motoko-ghosts", "name": "Motoko Ghosts", "chain": "icp", "standard": "ext",
+      "canister": "oeee4-qaaaa-aaaak-qaaeq-cai", "count": 10000,
+      "summary": "10,000 ghosts, the mascot of the Motoko language, given out in 2021.",
+      "artBy": "Jon Ball (Poked Studio), commissioned by DFINITY", "source": "https://www.motokoghosts.com/",
+      "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}", "thumb": "https://{canister}.raw.icp0.io/?tokenid={tokenid}", "artType": "image/svg+xml",
+      "each": { "is": "creature/ghost", "as": "creature", "name": "Motoko Ghost #{n}" },
+      "layers": { "item-back": "Back item", "body-back": "Body", "body-front": "Body front", "eyes": "Eyes", "item-front": "Held item" },
+      "traitLayers": { "body-back": "Body", "eyes": "Eyes", "item-front": "Held item" }
+    },
+    {
+      "id": "party-hats", "name": "Party Hats", "chain": "icp", "standard": "ext",
+      "canister": "gq5kt-4iaaa-aaaal-qdhuq-cai", "count": 10000,
+      "summary": "10,000 party hats. Each hat is its own layer, so any character can wear one.",
+      "artBy": "Runnico", "source": "https://partyhats.xyz",
+      "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}", "thumb": "https://{canister}.raw.icp0.io/?tokenid={tokenid}", "artType": "image/svg+xml",
+      "each": { "is": "wearable/hat", "as": "thing", "name": "Party Hat #{n}" },
+      "layers": { "Background": "Background", "Glow": "Glow", "Phat": "Hat", "Border": "Border", "Emblem": "Emblem" },
+      "traitLayers": { "Phat": "Hat", "Emblem": "Emblem", "Glow": "Glow" },
+      "wear": ["Phat", "Emblem"]
+    },
+    {
+      "id": "pokedbots", "name": "PokedBots", "chain": "icp", "standard": "ext",
+      "canister": "bzsui-sqaaa-aaaah-qce2a-cai", "count": 10000,
+      "summary": "10,000 mutant robots from 500 years in the future.",
+      "artBy": "Jon Ball (Poked Studio)", "source": "https://www.pokedstudiobotsnft.co.uk",
+      "art": "https://3oimn-rqaaa-aaaab-qhfha-cai.raw.icp0.io/{n}", "thumb": "https://{canister}.raw.icp0.io/?tokenid={tokenid}&type=thumbnail", "artType": "image/webp",
+      "each": { "is": "creature/robot", "as": "creature", "name": "PokedBot #{n}" }
+    },
+    {
+      "id": "pokedbots-mutant-army", "name": "PokedBots Mutant Army", "chain": "icp", "standard": "ext",
+      "canister": "jv55j-riaaa-aaaal-abvnq-cai", "count": 500,
+      "summary": "500 second-generation PokedBots, rendered from 3D models.",
+      "artBy": "Jon Ball (Poked Studio)", "source": "http://www.pokedbots.com/",
+      "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}", "thumb": "https://{canister}.raw.icp0.io/?tokenid={tokenid}", "artType": "image/jpeg",
+      "each": { "is": "creature/robot", "as": "creature", "name": "Mutant #{n}" }
+    }
+  ]
+}
