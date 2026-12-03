@@ -8,6 +8,7 @@ import { startRelay, type Relay } from '@continuum/relay';
 import { createServer } from '../src/server.ts';
 
 const POND = fileURLToPath(new URL('../../world/fixtures/pond.world.json', import.meta.url));
+const NO_LICENSE = fileURLToPath(new URL('../../world/fixtures/valid/minimal.world.json', import.meta.url));
 const golden = JSON.parse(readFileSync(new URL('../../world/test/golden/pond-catch.json', import.meta.url), 'utf8'));
 let client: Client;
 let relay: Relay;
@@ -113,7 +114,9 @@ test('get_record: any kind, with license and reuse', async () => {
   assert.equal(r.json.reuse, 'credit');
   assert.equal(r.json.summary.ref, 'continuum-examples/world:lantern-mine');
   const pond = await call('get_record', { ref: POND });
-  assert.equal(pond.json.reuse, 'ask');
+  assert.equal(pond.json.reuse, 'credit');
+  const none = await call('get_record', { ref: NO_LICENSE });
+  assert.equal(none.json.reuse, 'ask');
 });
 
 test('fits: native, like and markers', async () => {
@@ -134,7 +137,7 @@ test('remix: credits the original, applies changes, refuses ask', async () => {
   assert.equal(r.json.record.game, 'frost-mine');
   assert.equal(r.json.record.body.description, 'The same mine, frozen over.');
   assert.equal(r.json.record.body.places.length, 4);
-  const no = await call('remix', { ref: POND, game: 'x', author: 'p' });
+  const no = await call('remix', { ref: NO_LICENSE, game: 'x', author: 'p' });
   assert.equal(no.error, true);
   assert.match(no.text, /ask the author/);
 });

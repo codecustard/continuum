@@ -26,8 +26,8 @@
       "components": {
         "holdable": {},
         "suikoi/koi": {
-          "pattern": "kohaku",
-          "generation": 1
+          "generation": 1,
+          "variety": "kohaku"
         },
         "size": {
           "value": 28,
