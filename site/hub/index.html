@@ -216,7 +216,7 @@ const PLAY = {
 };
 const PROMPT = 'Add Continuum to this game: github.com/codecustard/continuum. My goal: ';
 const SNIP = {
-  'Agent prompt': `${PROMPT}show worlds from other games in mine (start with the pond).\n\n# or\n${PROMPT}let players share what they build so other games can show it.`,
+  'Agent prompt': `${PROMPT}show one object from another game in mine, and share one of ours.\n\n# or\n${PROMPT}show worlds from other games in mine (start with the pond).\n\n# or\n${PROMPT}let players share what they build so other games can show it.`,
   'C++': `#include "continuum.hpp"   // ports/cpp, one header\nauto world = continuum::json::parse(read_file("pond.world.json"));\nauto map = continuum::layout(world);\nfor (auto& t : map.things)\n  for (auto& c : t.cells)\n    build(t.as, c.x, c.y, t.radius);  // water disc, planks, lantern…`,
   'TypeScript': `import { parseWorld, layoutWorld } from '@continuum/world';\nconst { record, errors } = parseWorld(text);   // never trust a stranger's record\nif (!record) throw new Error(errors[0].message);\nconst map = layoutWorld(record);              // same cells in every engine`,
   'Godot': `var ref := "walrus:7ObMe79Xh5kZoi1gC6pcLpaeahRCSd1Ivqum78zPirI"\nvar rec = await Continuum.load_ref(ref)       # godot/addons/continuum\nfor place in rec.body.places:\n    build_room(place)`,
