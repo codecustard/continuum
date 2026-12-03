@@ -80,6 +80,7 @@ const records = sources.records.map((s) => {
     ...(r.kind === 'world' ? { world: worldRef(r) } : {}),
     author: cap(r.origin?.author, 128),
     parent: r.origin?.parent ?? null,
+    supersedes: typeof r.origin?.supersedes === 'string' ? r.origin.supersedes : null,
     published: r.published,
     license: r.license ?? null,
     reuse: reuseOf(r.license),
@@ -88,6 +89,13 @@ const records = sources.records.map((s) => {
     ...facets(r),
   };
 }).filter(Boolean) as any[];
+
+// versions (docs/content.md#versions): a record is superseded when a listed record with the same game, kind and id names it in origin.supersedes
+for (const r of records) {
+  const newer = records.find((o) => o.supersedes && (o.supersedes === r.walrus || o.supersedes === r.sui) && o.game === r.game && o.kind === r.kind && o.id === r.id);
+  r.superseded_by = newer ? newer.ref : null;
+  r.latest = !newer;
+}
 
 if (errors.length) { console.error('catalog: ' + errors.join('\n catalog: ')); process.exit(1); }
 

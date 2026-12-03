@@ -29,6 +29,32 @@
       "depends_on": []
     },
     {
+      "id": "versions",
+      "name": "Versions (origin.supersedes)",
+      "summary": "A new version of a record sets origin.supersedes to the exact version it replaces; parent means made from. References pin exact versions; a catalog finds the latest from the supersedes chain.",
+      "docs": [
+        "docs/content.md#versions",
+        "docs/proposals/0005-versions-and-latest.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateWorld"
+        }
+      ],
+      "tests": [
+        "packages/world/fixtures/valid/supersedes.world.json",
+        "packages/world/fixtures/invalid/bad-supersedes.world.json",
+        "catalog/build.ts"
+      ],
+      "conformance": [
+        "world-validate"
+      ],
+      "depends_on": [
+        "content-record"
+      ]
+    },
+    {
       "id": "thing-record",
       "name": "Thing record (kind: thing) and the model component",
       "summary": "One object shared on its own (body.thing, no place); its own glTF/voxel shape in the shared `model` component.",
@@ -60,7 +86,7 @@
     {
       "id": "license",
       "name": "License (envelope `license`)",
-      "summary": "Optional SPDX id or LicenseRef-… on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
+      "summary": "Optional SPDX id or LicenseRef-\u2026 on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
       "docs": [
         "docs/content.md#license",
         "docs/proposals/0002-license.md"

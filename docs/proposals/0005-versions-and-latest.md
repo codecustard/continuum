@@ -1,6 +1,6 @@
 # 0005: Versions of a record, and "latest"
 
-Status: draft · Author: codecustard · Games that need it: Hiili (republishes its world as it changes); any game whose content updates
+Status: accepted, trimmed (2026-12-03): section 1 (`supersedes`) and section 4 (pin or follow) only; sections 2–3 (`head`, the Sui object) and the catalog's head grouping are **parked**: no game needs them yet · Author: codecustard · Games that need it: Hiili (republishes its world as it changes); any game whose content updates
 
 ## Problem
 A published record never changes; to update it you publish a new one. That part works like git commits. Two things are missing:

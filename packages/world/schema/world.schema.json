@@ -17,6 +17,7 @@
       "properties": {
         "author": { "type": "string", "minLength": 1, "maxLength": 128 },
         "parent": { "type": ["string", "null"], "maxLength": 256 },
+        "supersedes": { "type": "string", "minLength": 1, "maxLength": 256 },
         "game": { "$ref": "#/$defs/slug" }
       }
     },

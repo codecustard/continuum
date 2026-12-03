@@ -87,7 +87,8 @@ Same shape as Every One Counts' `origin` (`shared/origin.ts`):
 | Field | Meaning |
 | --- | --- |
 | `author` | Who made it: a **pseudonymous handle** (Every One Counts uses `p-` + 12 hex, derived from the player ID with a server secret), the studio's name, or a Sui address **only if the player signed with that wallet**. Never a raw player or guest ID: records are public and permanent. Not verified. No server? Derive the handle with a random salt kept on the device (not from the name alone, which anyone could guess). |
-| `parent` | What it was remixed or built from, as a reference (below), or `null` for an original. |
+| `parent` | What it was **made from** (remixed, built on, caught in), as a reference (below), or `null` for an original. Never the previous version of the same record: that's `supersedes`. |
+| `supersedes` | Optional. The exact version this record replaces ([versions](#versions)). |
 | `game` | The game where it was **made**. Usually the same as the envelope's `game`; differs when one game republishes another game's content. |
 
 ### References (`parent`)
@@ -105,6 +106,16 @@ One string, in one of these forms:
 The first form is what Every One Counts writes today. For anything that crosses games, prefer `walrus:` (another record) or `sui:` (an on-chain object): those can be fetched without knowing the other game's internals. `game/kind:id` only names the item; the reader has to know how to find it.
 
 A reference is a claim by the author or publisher. The parent may not exist, may be unreachable, or may say something different. Readers show it as "says it's a remix of …", and only treat it as fact when they can check it.
+
+## Versions
+
+A published record never changes. To update one, publish a new record with the same `game`, `kind` and `id`, and set `origin.supersedes` to the reference of the version it replaces. Keep the same `parent`: a remix of the pond stays a remix of the pond in every version.
+
+- `parent` = made from. `supersedes` = replaces. Readers can tell a new version from a remix.
+- A version with a different `game`, `kind` or `id` from the one it supersedes is a claim a reader can't follow: show it as its own record.
+- **Pin or follow:** take-outs, remixes, `parent` and `supersedes` always point at an exact version. Something you just look at (a visit, a hub page) may show the newest version a catalog knows.
+- **Latest** is found by a catalog, from the `supersedes` chain. There's no on-chain pointer yet ([proposal 0005](proposals/0005-versions-and-latest.md), parked part).
+- Older records that used `parent` for a previous version stay valid; they read as built from it.
 
 ## `license`
 
