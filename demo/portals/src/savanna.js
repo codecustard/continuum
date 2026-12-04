@@ -26,14 +26,15 @@ const rect = (x0, z0, sx, sz, flip = false) => flip
   ? { toXZ: (a) => [x0 - sx * a.y, z0 + sz * a.x], fromXZ: (x, z) => ({ x: (z - z0) / sz, y: (x0 - x) / sx }) }
   : { toXZ: (a) => [x0 + sx * a.x, z0 + sz * a.y], fromXZ: (x, z) => ({ x: (x - x0) / sx, y: (z - z0) / sz }) };
 const inRect = (r, x, z) => { const a = r.fromXZ(x, z); return a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1; };
-const DOCK_AREA = rect(-3.3, -12, 8, 14, true);
+const DOCK_AREA = rect(0.7, -10, 12, 10, true);
 const nearPond = (x, z) => Math.hypot((x - POND.x) * 0.85, z - POND.z) < 12.5;
 const LAYOUTS = {
   // Visiting the pond: its dock is the savanna's dock (y=0 at the water end), its pond is the
   // savanna's pond, and the rest of the savanna reads as the pond's path.
   // The dock place is the whole spot around the dock (as every engine draws it), not just the planks:
-  // 8 m from the water end inland, 14 m across, so the planks sit in the middle (x ≈ 0.41–0.59) like they do
-  // in the top-down and side views, and players spread out the same way in all three.
+  // from 4 m out in the pond past the dock's end to 1.5 m behind its land end, 10 m across. The planks then
+  // cover y ≈ 0.33–0.88 and x ≈ 0.38–0.62, the same part of the place the top-down view draws them in,
+  // and the far third is pond water, as it is there.
   'suikoi/world:the-pond': {
     regions: { dock: DOCK_AREA, pond: rect(16, -18, 22, 22, true), path: rect(-10, -12, 14, 14, true) },
     placeOf: (x, z) => (inRect(DOCK_AREA, x, z) ? 'dock' : nearPond(x, z) ? 'pond' : 'path'),
@@ -53,7 +54,7 @@ const generic = rect(-20, -20, 40, 40);
 const regionOf = (place) => layout.regions[place] ?? generic;
 function toWorld(place, at, lift = 0) {
   const [x, z] = regionOf(place).toXZ(at);
-  return new T.Vector3(x, ground(x, z) + lift, z);
+  return new T.Vector3(x, Math.max(ground(x, z), WATER) + lift, z); // someone standing in the pond floats on it
 }
 function fromWorld(x, z) {
   const place = layout.placeOf(x, z);
@@ -61,7 +62,7 @@ function fromWorld(x, z) {
   return { place, at: { x: +clamp01(a.x).toFixed(3), y: +clamp01(a.y).toFixed(3) } };
 }
 // Start where the session says (a door, after stepping through a portal).
-if (MODE.pitch && session.ref === 'suikoi/world:the-pond' && !session.arrivedAt) { session.place = 'dock'; session.at = { x: 0.36, y: 0.72 }; } // pitch: start on the dock, by the water
+if (MODE.pitch && session.ref === 'suikoi/world:the-pond' && !session.arrivedAt) { session.place = 'dock'; session.at = { x: 0.45, y: 0.45 }; } // pitch: start on the dock, by the water
 { const w0 = toWorld(session.place, session.at); if (MODE.pitch) window.__dbg.set(w0.x, w0.z, -1.6, 0.62, 12); else window.__dbg.set(w0.x, w0.z); } // pitch: look over the dock at the pond
 
 // ---- gap filling: same interpreter, this engine's own translations ------------------------
