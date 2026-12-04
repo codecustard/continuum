@@ -154,7 +154,7 @@ A door can lead somewhere: `link` names another world and a door there.
 
 ### Positions
 
-`at` is normalized 0–1 and **seen from above**: `x` across, `y` from far to near, optional `z` for height. It spans the **whole place** as your engine draws it (the dock place is the spot around the dock, not just its planks), so players placed by different engines land in the same part of it. Top-down and 3D engines use it directly. Side-scrollers and other views map it loosely (e.g. `x` along the ground, `y` ignored or used for depth); positions are facts about where, not about how a view lays them out.
+`at` is normalized 0–1 and **seen from above**: `x` across, `y` from far to near, optional `z` for height. It spans the **whole place** as your engine draws it (the dock place is the spot around the dock, not just its planks), so players placed by different engines land in the same part of it. Top-down and 3D engines use it directly. Side-scrollers and other views map it loosely: run along the place's own long way (exits north/south → along `y`, else along `x`) and use the other axis for depth; positions are facts about where, not about how a view lays them out.
 
 ### Hints (presentation only)
 

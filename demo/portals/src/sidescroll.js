@@ -1,10 +1,12 @@
 // Engine: "Pixel Hop", a side-scrolling platformer. A completely different kind of game from
 // the cozy top-down plaza and the 3D savanna, reading the same world records.
 //
-// Its reading of a world: every place is a level you run through left to right. Normalized x is
-// where you are along the level; it has no depth, so y stays whatever it was (a fact it keeps but
-// doesn't draw, except to nudge other players up or down a little). West/east exits are the level's
-// edges; north/south exits and portals are doors you enter with Up. Fishing is a timing minigame:
+// Its reading of a world: every place is a level you run through, along the place's own long way:
+// a place whose exits run north–south (the dock: pond to the north, path to the south) is run
+// south (left) to north (right), so normalized y is where you are along the level; otherwise west
+// to east along x. The other axis is depth: kept, not drawn (it only nudges other players up or
+// down a little). The exits on that axis are the level's edges; the rest, and portals, are doors
+// you enter with Up. Fishing is a timing minigame:
 // the game decides whether you hook something, the world's table decides what it is.
 
 import { boot, mountPanel, travel, MODE } from './ui.js';
@@ -39,6 +41,12 @@ const sw = () => STAGE[session.currentPlace.size] ?? 520;
 const C = { sky1: '#6ec3ff', sky2: '#c4ecff', hill: '#55b36b', hill2: '#3f9a57', dirt: '#a8683a', dirt2: '#8a5129', grass: '#7ed957', water: '#3a86ff', water2: '#8ecbff', wood: '#b9794a', wood2: '#7d4b2a', ink: '#1d1d2b', white: '#fff8e7' };
 
 const px = (x) => Math.round(x);
+// Which way a place runs: 'y' when its exits go north/south and none go east/west.
+const axisOf = (place) => { const d = (place.exits ?? []).map((e) => e.dir); return d.some((x) => x === 'n' || x === 's') && !d.some((x) => x === 'e' || x === 'w') ? 'y' : 'x'; };
+const EDGES = { x: { left: 'w', right: 'e' }, y: { left: 's', right: 'n' } };
+// Normalized position -> 0..1 along the level, and back.
+const along = (at, axis) => axis === 'y' ? 1 - (at?.y ?? 0.5) : (at?.x ?? 0.5);
+const depth = (at, axis) => axis === 'y' ? (at?.x ?? 0.5) : (at?.y ?? 0.5);
 function rect(x, y, w, h, c) { g.fillStyle = c; g.fillRect(px(x), px(y), w, h); }
 
 // ---- the level, built from the current place ---------------------------------------------------
@@ -49,30 +57,36 @@ function buildLevel() {
   const items = [];
   const doors = [];
   const pools = [];
+  const axis = axisOf(place);
   for (const t of place.things ?? []) {
     const n = t.count ?? 1;
     for (let i = 0; i < n; i++) {
       const jitter = n > 1 ? ((i * 37) % 11 - 5) / 60 + (i - (n - 1) / 2) * 0.07 : 0;
-      const x = Math.min(0.97, Math.max(0.03, (t.at?.x ?? 0.5) + jitter)) * W;
+      const x = Math.min(0.97, Math.max(0.03, along(t.at, axis) + jitter)) * W;
       const kind = t.is.includes('/') ? t.like ?? 'item' : t.is;
       if (kind === 'water') pools.push({ x, w: /\b(spring|small|puddle)\b/i.test(t.description) ? 36 : place.size === 'small' ? 120 : 200, t });
       else items.push({ x, kind, t, i });
     }
   }
   for (const e of place.exits ?? []) {
-    if (e.dir === 'e' || e.dir === 'w') continue; // the level's edges
-    const x = { n: 0.22, up: 0.22, in: 0.22, s: 0.78, down: 0.78, out: 0.78 }[e.dir] ?? 0.5;
+    if (e.dir === EDGES[axis].left || e.dir === EDGES[axis].right) continue; // the level's edges
+    const x = { n: 0.22, w: 0.22, up: 0.22, in: 0.22, s: 0.78, e: 0.78, down: 0.78, out: 0.78 }[e.dir] ?? 0.5;
     doors.push({ x: x * W, exit: e, label: session.placeById(e.to.split(':').pop())?.name ?? (e.to.includes(':') ? 'the woods' : e.to) });
   }
   for (const d of session.world.body.doors.filter((d) => d.place === place.id && d.link)) {
-    doors.push({ x: (d.at?.x ?? 0.5) * W, portal: d, label: d.link.description ?? d.link.world });
+    doors.push({ x: along(d.at, axis) * W, portal: d, label: d.link.description ?? d.link.world });
   }
-  level = { W, items, doors, pools, place };
+  // A dock or pier reaches out over the water: stretch it from where it stands to the water's middle.
+  for (const it of items) {
+    const pool = it.kind === 'structure' && /\b(dock|pier|jetty|boardwalk)\b/i.test(`${it.t.name ?? ''} ${it.t.description ?? ''}`) ? pools[0] : null;
+    if (pool) { it.from = Math.min(it.x, pool.x); it.to = Math.max(it.x, pool.x); }
+  }
+  level = { W, items, doors, pools, place, axis };
 }
 
 // ---- player ---------------------------------------------------------------------------------------
 const me = { x: 0, y: FLOOR, vy: 0, face: 1, run: 0, onGround: true };
-function placeMe() { me.x = session.at.x * sw(); me.y = FLOOR; me.vy = 0; }
+function placeMe() { me.x = along(session.at, level.axis) * sw(); me.y = FLOOR; me.vy = 0; }
 buildLevel();
 placeMe();
 session.on('place', () => { buildLevel(); placeMe(); });
@@ -132,13 +146,16 @@ function step(dt) {
   if (me.y >= FLOOR) { me.y = FLOOR; me.vy = 0; me.onGround = true; }
   // Level edges are the west/east exits.
   if (me.x < 0 || me.x > level.W) {
-    const dir = me.x < 0 ? 'w' : 'e';
+    const dir = me.x < 0 ? EDGES[level.axis].left : EDGES[level.axis].right;
     const exit = level.place.exits?.find((e) => e.dir === dir);
     me.x = Math.min(level.W, Math.max(0, me.x));
     if (exit) { session.go(exit); return; }
   }
-  const x = +(me.x / level.W).toFixed(3);
-  if (x !== session.at.x && performance.now() - lastSent > 100) { session.at = { x, y: session.at.y }; session.sendMove(); lastSent = performance.now(); }
+  const a = +(me.x / level.W).toFixed(3);
+  if (a !== +along(session.at, level.axis).toFixed(3) && performance.now() - lastSent > 100) {
+    session.at = level.axis === 'y' ? { x: session.at.x, y: +(1 - a).toFixed(3) } : { x: a, y: session.at.y };
+    session.sendMove(); lastSent = performance.now();
+  }
 }
 
 // Remote players are drawn where the facts say, smoothed for display.
@@ -167,7 +184,7 @@ function drawBackground(camX, t) {
 
 function drawThing(it, camX, t) {
   const x = it.x - camX;
-  if (x < -40 || x > LW + 40) return;
+  if ((it.to === undefined ? x : it.to - camX) < -40 || (it.from === undefined ? x : it.from - camX) > LW + 40) return;
   const y = FLOOR;
   switch (it.kind) {
     case 'plant':
@@ -180,7 +197,15 @@ function drawThing(it, camX, t) {
     case 'seat': rect(x - 8, y - 6, 16, 2, C.wood); rect(x - 7, y - 4, 2, 4, C.wood2); rect(x + 5, y - 4, 2, 4, C.wood2); return;
     case 'sign': rect(x - 1, y - 14, 2, 14, C.wood2); rect(x - 7, y - 18, 14, 8, '#f1e3c4'); rect(x - 5, y - 15, 10, 1, C.ink); return;
     case 'npc': sprite(x, y, ['#adb5bd', '#f0c040'], 0, 1); return;
-    case 'structure': rect(x - 30, y - 6, 60, 4, C.wood); for (let k = -28; k < 30; k += 12) rect(x + k, y - 2, 2, 8, C.wood2); return;
+    case 'structure': {
+      if (it.from !== undefined) { // a dock: planks from the shore out over the water, posts down into it
+        const a = it.from - camX - 6, w = it.to - it.from + 12;
+        rect(a, y - 6, w, 4, C.wood); rect(a, y - 2, w, 1, C.wood2);
+        for (let k = 2; k < w - 1; k += 14) rect(a + k, y - 2, 2, 14, C.wood2);
+        return;
+      }
+      rect(x - 30, y - 6, 60, 4, C.wood); for (let k = -28; k < 30; k += 12) rect(x + k, y - 2, 2, 8, C.wood2); return;
+    }
     case 'creature': {
       const p = level.pools.find((p) => Math.abs(p.x - it.x) < p.w);
       if (p) { // a fish leaping out of the water every few seconds
@@ -242,12 +267,12 @@ function draw(t) {
   // others
   for (const p of session.players.values()) {
     if (p.place !== session.place || !p.at) continue;
-    const s = shown.get(p.id) ?? { x: p.at.x * level.W, run: 0, face: 1 };
-    const tx = p.at.x * level.W;
+    const s = shown.get(p.id) ?? { x: along(p.at, level.axis) * level.W, run: 0, face: 1 };
+    const tx = along(p.at, level.axis) * level.W;
     const dx = tx - s.x;
     s.x += dx * 0.2; s.run = Math.abs(dx) > 0.5 ? s.run + 0.4 : 0; if (Math.abs(dx) > 0.5) s.face = Math.sign(dx);
     shown.set(p.id, s);
-    sprite(s.x - camX, FLOOR - Math.round((0.5 - (p.at.y ?? 0.5)) * 8), p.look?.colors, s.run, s.face);
+    sprite(s.x - camX, FLOOR - Math.round((0.5 - depth(p.at, level.axis)) * 8), p.look?.colors, s.run, s.face);
   }
   sprite(me.x - camX, me.y, LOOK.colors, me.run, me.face);
   // minigame bar
@@ -265,8 +290,9 @@ function draw(t) {
   hiLabel(level.place.name, canvas.width / 2, 24, '#fff', 'rgba(29,29,43,.75)');
   for (const d of level.doors) hiLabel(d.portal ? `✦ ${d.label}  [↑]` : `${d.label}  [↑]`, (d.x - camX) * S, (FLOOR - 26) * S, d.portal ? '#5f3dc4' : '#1d1d2b');
   const edge = (dir) => level.place.exits?.find((e) => e.dir === dir);
-  if (edge('w') && camX < 4) hiLabel(`← ${session.placeById(edge('w').to.split(':').pop())?.name ?? 'the woods'}`, 70, (FLOOR - 50) * S);
-  if (edge('e') && camX > level.W - LW - 4) hiLabel(`${session.placeById(edge('e').to.split(':').pop())?.name ?? '…'} →`, canvas.width - 70, (FLOOR - 50) * S);
+  const L = edge(EDGES[level.axis].left), R = edge(EDGES[level.axis].right);
+  if (L && camX < 4) hiLabel(`← ${session.placeById(L.to.split(':').pop())?.name ?? 'the woods'}`, 70, (FLOOR - 50) * S);
+  if (R && camX > level.W - LW - 4) hiLabel(`${session.placeById(R.to.split(':').pop())?.name ?? '…'} →`, canvas.width - 70, (FLOOR - 50) * S);
   // Name tags: stack the ones that would overlap (players standing together).
   const tags = [{ x: me.x, text: `${session.handle} (you)`, color: '#c92a2a', id: 'me', y: me.y }];
   for (const p of session.players.values()) {
