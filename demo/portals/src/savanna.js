@@ -25,13 +25,18 @@ const rect = (x0, z0, sx, sz, flip = false) => flip
   // flip: normalized y runs along -x (used where "near/far" points along the savanna's x axis)
   ? { toXZ: (a) => [x0 - sx * a.y, z0 + sz * a.x], fromXZ: (x, z) => ({ x: (z - z0) / sz, y: (x0 - x) / sx }) }
   : { toXZ: (a) => [x0 + sx * a.x, z0 + sz * a.y], fromXZ: (x, z) => ({ x: (x - x0) / sx, y: (z - z0) / sz }) };
+const inRect = (r, x, z) => { const a = r.fromXZ(x, z); return a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1; };
+const DOCK_AREA = rect(-3.3, -12, 8, 14, true);
 const nearPond = (x, z) => Math.hypot((x - POND.x) * 0.85, z - POND.z) < 12.5;
 const LAYOUTS = {
   // Visiting the pond: its dock is the savanna's dock (y=0 at the water end), its pond is the
   // savanna's pond, and the rest of the savanna reads as the pond's path.
+  // The dock place is the whole spot around the dock (as every engine draws it), not just the planks:
+  // 8 m from the water end inland, 14 m across, so the planks sit in the middle (x ≈ 0.41–0.59) like they do
+  // in the top-down and side views, and players spread out the same way in all three.
   'suikoi/world:the-pond': {
-    regions: { dock: rect(-3.3, -6.2, 6.5, 2.4, true), pond: rect(16, -18, 22, 22, true), path: rect(-10, -12, 14, 14, true) },
-    placeOf: (x, z) => (inDock(x, z) ? 'dock' : nearPond(x, z) ? 'pond' : 'path'),
+    regions: { dock: DOCK_AREA, pond: rect(16, -18, 22, 22, true), path: rect(-10, -12, 14, 14, true) },
+    placeOf: (x, z) => (inRect(DOCK_AREA, x, z) ? 'dock' : nearPond(x, z) ? 'pond' : 'path'),
     native: false,
   },
   // At home: the savanna's own world. Everything in it is already in the scene.
