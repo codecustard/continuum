@@ -85,7 +85,7 @@ function buildLevel() {
     const pool = it.kind === 'structure' && /\b(dock|pier|jetty|boardwalk)\b/i.test(`${it.t.name ?? ''} ${it.t.description ?? ''}`) ? pools[0] : null;
     if (!pool) continue;
     const toward = pool.x > it.x ? 1 : -1;
-    const end = pool.x - toward * (pool.w / 2 - 8);
+    const end = pool.x - toward * (pool.w / 2); // ends right at the water's edge
     const start = Math.min(W, Math.max(0, 2 * it.x - end));
     it.from = Math.min(start, end); it.to = Math.max(start, end);
   }
@@ -246,6 +246,17 @@ function sprite(x, y, colors, run, face) {
   rect(x - 3, y - 3, 2, 3 - leg, C.ink); rect(x + 1, y - 3, 2, 2 + leg, C.ink); // legs
 }
 
+// Standing out in the water, past the dock's end (the top-down and 3D views show players there too):
+// sink a little and draw the water over the feet.
+function inWater(x) {
+  if (!level.pools.some((p) => Math.abs(x - p.x) < p.w / 2)) return false;
+  return !level.items.some((it) => it.from !== undefined && x >= it.from - 4 && x <= it.to + 4);
+}
+function wade(x, camX, t) {
+  rect(x - camX - 7, FLOOR - 1, 14, 3, C.water);
+  rect(x - camX - 5 + ((t / 150) % 4), FLOOR - 1, 3, 1, C.water2);
+}
+
 // A fishing rod and line, cast toward the way you face; the bobber bobs.
 function rod(x, y, face, t) {
   const tipX = x + face * 10, tipY = y - 18, bx = x + face * 34, by = FLOOR + 6 + Math.round(Math.sin(t / 140));
@@ -295,12 +306,15 @@ function draw(t) {
     const dx = tx - s.x;
     s.x += dx * 0.2; s.run = Math.abs(dx) > 0.5 ? s.run + 0.4 : 0; if (Math.abs(dx) > 0.5) s.face = Math.sign(dx);
     shown.set(p.id, s);
-    const sy = FLOOR - Math.round((0.5 - depth(p.at, level.axis)) * 8) - Math.round(ACT.lift(p.id) * 26);
+    const sy = FLOOR - Math.round((0.5 - depth(p.at, level.axis)) * 8) - Math.round(ACT.lift(p.id) * 26) + (inWater(s.x) ? 3 : 0);
     sprite(s.x - camX, sy, p.look?.colors, s.run, s.face);
     if (ACT.casting(p.id)) rod(s.x - camX, sy, s.face, t);
     if (ACT.carrying(p.id)) pixelKoi(s.x - camX, sy - 22, ACT.carrying(p.id).thing, t);
+    if (inWater(s.x) && !ACT.lift(p.id)) wade(s.x, camX, t);
   }
-  sprite(me.x - camX, me.y, LOOK.colors, me.run, me.face);
+  const meWet = inWater(me.x) && me.onGround;
+  sprite(me.x - camX, me.y + (meWet ? 3 : 0), LOOK.colors, me.run, me.face);
+  if (meWet) wade(me.x, camX, t);
   if (minigame) rod(me.x - camX, me.y, me.face, t);
   if (ACT.carrying('me')) pixelKoi(me.x - camX, me.y - 22, ACT.carrying('me').thing, t);
   // minigame bar
