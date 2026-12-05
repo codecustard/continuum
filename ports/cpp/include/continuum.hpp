@@ -1,6 +1,6 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
 // Conformance sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout
-// (conformance/README.md). Not here (use the reference or port them): ed25519, witness-message, takeout.
+// (conformance/README.md). Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
 //
 //   #include "continuum.hpp"
 //   auto world = continuum::json::parse(text);          // any continuum.content/0 record
@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <regex>
@@ -27,7 +28,7 @@
 
 namespace continuum {
 
-// ---------------------------------------------------------------- json (minimal reader; no writer yet)
+// ---------------------------------------------------------------- json (minimal reader; json::stringify is under "write")
 namespace json {
 struct Value;
 using Object = std::vector<std::pair<std::string, Value>>; // keeps key order
@@ -802,6 +803,177 @@ inline Layout layout(const json::Value& world) {
   for (auto& id : order) { const Rect& r = rects[id]; L.places.push_back(r); x0 = std::min(x0, r.x); y0 = std::min(y0, r.y); x1 = std::max(x1, r.x + r.w); y1 = std::max(y1, r.y + r.h); }
   L.bounds = Rect{"", x0, y0, x1 - x0, y1 - y0};
   return L;
+}
+
+// ---------------------------------------------------------------- write (publishing: JSON, thing records, model files)
+// For the Publisher level: build a record, check it with validate_thing_record, write it with json::stringify.
+// Voxel games: put a sculpture in a VoxelGrid and get the `model` component's files from write_vox and write_glb.
+namespace json {
+/** Compact JSON, keys in insertion order (what the size caps measure). Finite numbers only. */
+inline std::string stringify(const Value& v) { std::string out; continuum::detail::write(v, out); return out; }
+} // namespace json
+
+/** An RFC 3339 UTC time with seconds, for `published`: rfc3339_utc(std::time(nullptr)). */
+inline std::string rfc3339_utc(long long unix_seconds) {
+  long long s = unix_seconds, days = s / 86400, rem = s % 86400;
+  if (rem < 0) { rem += 86400; days--; }
+  // civil_from_days (Howard Hinnant)
+  long long z = days + 719468, era = (z >= 0 ? z : z - 146096) / 146097, doe = z - era * 146097;
+  long long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365, y = yoe + era * 400, doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  long long mp = (5 * doy + 2) / 153, d = doy - (153 * mp + 2) / 5 + 1, m = mp + (mp < 10 ? 3 : -9);
+  if (m <= 2) y++;
+  char b[64];
+  std::snprintf(b, sizeof b, "%04lld-%02lld-%02lldT%02lld:%02lld:%02lldZ", y, m, d, rem / 3600, rem / 60 % 60, rem % 60);
+  return b;
+}
+
+/** What a `thing` record needs. Optional fields stay out of the record when empty. docs/content.md#thing */
+struct ThingSpec {
+  std::string game, id, name, author, published, license;
+  std::string parent;                       // "" = an original (null)
+  std::string supersedes;                   // "" = first version
+  std::string is, like, description;        // like: a core noun (docs/vocabulary.md)
+  std::string rating = "everyone";
+  std::vector<std::string> palette;         // hints.palette, "#rrggbb", at most 16
+  std::string style;                        // hints.style
+  json::Object components;                  // size, model, your own `<game>/...`
+  std::vector<std::pair<std::string, std::string>> assets; // file name -> blob id (or the file name before upload)
+};
+/** Builds the record. Check it with validate_thing_record before publishing. */
+inline json::Value make_thing_record(const ThingSpec& s) {
+  using json::Value; using json::Object;
+  Object origin{{"author", s.author}, {"parent", s.parent.empty() ? Value() : Value(s.parent)}};
+  if (!s.supersedes.empty()) origin.push_back({"supersedes", s.supersedes});
+  origin.push_back({"game", s.game});
+  Object thing{{"id", "thing"}, {"is", s.is}, {"like", s.like}, {"name", s.name}, {"description", s.description}};
+  if (!s.palette.empty() || !s.style.empty()) {
+    Object hints;
+    if (!s.palette.empty()) { json::Array p; for (auto& c : s.palette) p.push_back(c); hints.push_back({"palette", p}); }
+    if (!s.style.empty()) hints.push_back({"style", s.style});
+    thing.push_back({"hints", hints});
+  }
+  if (!s.components.empty()) thing.push_back({"components", s.components});
+  Object r{{"schema", "continuum.content/0"}, {"game", s.game}, {"kind", "thing"}, {"id", s.id}, {"name", s.name},
+           {"origin", origin}, {"published", s.published}};
+  if (!s.license.empty()) r.push_back({"license", s.license});
+  if (!s.assets.empty()) { Object a; for (auto& kv : s.assets) a.push_back({kv.first, kv.second}); r.push_back({"assets", a}); }
+  r.push_back({"body", Object{{"vocab", "continuum.vocab/0"}, {"rating", s.rating}, {"thing", thing}}});
+  return r;
+}
+
+/** A block of voxels, Y up. cells[(y * sz + z) * sx + x]: 0 empty, else 1..255, a colour palette[c - 1] as 0xRRGGBB. */
+struct VoxelGrid {
+  int sx = 0, sy = 0, sz = 0;
+  std::vector<uint8_t> cells;
+  std::vector<uint32_t> palette;
+  uint8_t at(int x, int y, int z) const {
+    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return 0;
+    return cells[(size_t(y) * sz + z) * sx + x];
+  }
+  bool valid() const {
+    if (sx <= 0 || sy <= 0 || sz <= 0 || sx > 256 || sy > 256 || sz > 256 || palette.size() > 255) return false;
+    if (cells.size() != size_t(sx) * sy * sz) return false;
+    for (auto c : cells) if (c > palette.size()) return false;
+    return true;
+  }
+};
+namespace detail {
+inline void put32(std::string& o, uint32_t v) { for (int i = 0; i < 4; i++) o += char((v >> (8 * i)) & 0xff); }
+inline void putf(std::string& o, float f) { uint32_t u; std::memcpy(&u, &f, 4); put32(o, u); }
+inline std::string hex_color(uint32_t rgb) { char b[8]; std::snprintf(b, sizeof b, "#%06x", rgb & 0xffffff); return b; }
+inline float srgb_to_linear(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }
+} // namespace detail
+inline std::string hex_color(uint32_t rgb) { return detail::hex_color(rgb); }
+
+/** MagicaVoxel .vox (version 150), written Z up as docs/vocabulary.md says: (x, y, z) -> (x, sz - 1 - z, y).
+ *  The `model` component then says "up": "z". Empty string if the grid isn't valid. */
+inline std::string write_vox(const VoxelGrid& g) {
+  if (!g.valid()) return "";
+  std::string xyzi;
+  uint32_t n = 0;
+  for (int y = 0; y < g.sy; y++) for (int z = 0; z < g.sz; z++) for (int x = 0; x < g.sx; x++) {
+    uint8_t c = g.at(x, y, z);
+    if (!c) continue;
+    xyzi += char(x); xyzi += char(g.sz - 1 - z); xyzi += char(y); xyzi += char(c);
+    n++;
+  }
+  auto chunk = [](const char* id, const std::string& content) {
+    std::string o(id, 4); detail::put32(o, uint32_t(content.size())); detail::put32(o, 0); return o + content;
+  };
+  std::string size; detail::put32(size, uint32_t(g.sx)); detail::put32(size, uint32_t(g.sz)); detail::put32(size, uint32_t(g.sy));
+  std::string ix; detail::put32(ix, n); ix += xyzi;
+  std::string rgba; // entry i is colour index i + 1
+  for (int i = 0; i < 256; i++) {
+    uint32_t c = i < int(g.palette.size()) ? g.palette[i] : 0;
+    rgba += char((c >> 16) & 0xff); rgba += char((c >> 8) & 0xff); rgba += char(c & 0xff); rgba += char(i < int(g.palette.size()) ? 255 : 0);
+  }
+  std::string children = chunk("SIZE", size) + chunk("XYZI", ix) + chunk("RGBA", rgba);
+  std::string main("MAIN", 4); detail::put32(main, 0); detail::put32(main, uint32_t(children.size()));
+  std::string out("VOX ", 4); detail::put32(out, 150);
+  return out + main + children;
+}
+
+/** glTF 2.0 binary: one mesh of the grid's outside faces, vertex colours (linear), metres, Y up, origin at the
+ *  middle of the bottom. cell_m: metres per voxel. Empty string if the grid isn't valid or has no voxels. */
+inline std::string write_glb(const VoxelGrid& g, float cell_m) {
+  if (!g.valid() || !(cell_m > 0)) return "";
+  std::vector<float> pos, nrm, col; std::vector<uint32_t> idx;
+  static const int dirs[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+  float lo[3] = {1e30f, 1e30f, 1e30f}, hi[3] = {-1e30f, -1e30f, -1e30f};
+  const float ox = g.sx * 0.5f, oz = g.sz * 0.5f;
+  for (int y = 0; y < g.sy; y++) for (int z = 0; z < g.sz; z++) for (int x = 0; x < g.sx; x++) {
+    uint8_t c = g.at(x, y, z);
+    if (!c) continue;
+    uint32_t rgb = g.palette[c - 1];
+    float cr = detail::srgb_to_linear(((rgb >> 16) & 0xff) / 255.f), cg = detail::srgb_to_linear(((rgb >> 8) & 0xff) / 255.f), cb = detail::srgb_to_linear((rgb & 0xff) / 255.f);
+    for (auto& d : dirs) {
+      if (g.at(x + d[0], y + d[1], z + d[2])) continue;
+      // the face's four corners, counter-clockwise seen from outside
+      int axis = d[0] ? 0 : d[1] ? 1 : 2, sign = d[0] + d[1] + d[2];
+      int u = (axis + 1) % 3, v = (axis + 2) % 3;
+      if (sign < 0) std::swap(u, v);
+      float base[3] = {float(x), float(y), float(z)};
+      if (sign > 0) base[axis] += 1;
+      uint32_t first = uint32_t(pos.size() / 3);
+      for (int k = 0; k < 4; k++) {
+        float p[3] = {base[0], base[1], base[2]};
+        if (k == 1 || k == 2) p[u] += 1;
+        if (k == 2 || k == 3) p[v] += 1;
+        float w[3] = {(p[0] - ox) * cell_m, p[1] * cell_m, (p[2] - oz) * cell_m};
+        for (int i = 0; i < 3; i++) { pos.push_back(w[i]); lo[i] = std::min(lo[i], w[i]); hi[i] = std::max(hi[i], w[i]); nrm.push_back(float(d[i])); }
+        col.push_back(cr); col.push_back(cg); col.push_back(cb);
+      }
+      for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) idx.push_back(first + k);
+    }
+  }
+  if (idx.empty()) return "";
+  std::string bin;
+  for (float f : pos) detail::putf(bin, f);
+  size_t nrm_off = bin.size(); for (float f : nrm) detail::putf(bin, f);
+  size_t col_off = bin.size(); for (float f : col) detail::putf(bin, f);
+  size_t idx_off = bin.size(); for (uint32_t i : idx) detail::put32(bin, i);
+  size_t verts = pos.size() / 3;
+  using json::Value; using json::Object; using json::Array;
+  auto view = [&](size_t off, size_t len, int target) { return Value(Object{{"buffer", 0}, {"byteOffset", (long long)off}, {"byteLength", (long long)len}, {"target", target}}); };
+  auto acc = [&](int v, int type, size_t count, const char* t) { return Object{{"bufferView", v}, {"componentType", type}, {"count", (long long)count}, {"type", t}}; };
+  Object posacc = acc(0, 5126, verts, "VEC3");
+  posacc.push_back({"min", Array{double(lo[0]), double(lo[1]), double(lo[2])}});
+  posacc.push_back({"max", Array{double(hi[0]), double(hi[1]), double(hi[2])}});
+  Value gltf = Object{
+    {"asset", Object{{"version", "2.0"}, {"generator", "continuum.hpp"}}},
+    {"scene", 0}, {"scenes", Array{Object{{"nodes", Array{0}}}}}, {"nodes", Array{Object{{"mesh", 0}}}},
+    {"meshes", Array{Object{{"primitives", Array{Object{{"attributes", Object{{"POSITION", 0}, {"NORMAL", 1}, {"COLOR_0", 2}}}, {"indices", 3}, {"material", 0}}}}}}},
+    {"materials", Array{Object{{"pbrMetallicRoughness", Object{{"baseColorFactor", Array{1, 1, 1, 1}}, {"metallicFactor", 0}, {"roughnessFactor", 1}}}}}},
+    {"buffers", Array{Object{{"byteLength", (long long)bin.size()}}}},
+    {"bufferViews", Array{view(0, nrm_off, 34962), view(nrm_off, col_off - nrm_off, 34962), view(col_off, idx_off - col_off, 34962), view(idx_off, bin.size() - idx_off, 34963)}},
+    {"accessors", Array{posacc, acc(1, 5126, verts, "VEC3"), acc(2, 5126, verts, "VEC3"), acc(3, 5125, idx.size(), "SCALAR")}}};
+  std::string js = json::stringify(gltf);
+  while (js.size() % 4) js += ' ';
+  while (bin.size() % 4) bin += '\0';
+  std::string out("glTF", 4); detail::put32(out, 2); detail::put32(out, uint32_t(12 + 8 + js.size() + 8 + bin.size()));
+  detail::put32(out, uint32_t(js.size())); out += "JSON"; out += js;
+  detail::put32(out, uint32_t(bin.size())); out += std::string("BIN\0", 4); out += bin;
+  return out;
 }
 
 } // namespace continuum

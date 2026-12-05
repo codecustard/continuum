@@ -1,0 +1,82 @@
+// Publishing helpers: a thing record that validates, and .vox / .glb files a reader can open.
+//   c++ -std=c++17 -Iinclude tests/write.cpp -o write-test && ./write-test [out-dir]
+// With out-dir it also writes thing.json, thing.vox and thing.glb there, to open in other tools.
+#include "continuum.hpp"
+#include <fstream>
+#include <iostream>
+
+using namespace continuum;
+static int failures = 0;
+static void check(bool ok, const std::string& what) {
+  std::cout << (ok ? "ok   " : "FAIL ") << what << "\n";
+  if (!ok) failures++;
+}
+static uint32_t u32(const std::string& s, size_t at) {
+  uint32_t v = 0; for (int i = 3; i >= 0; i--) v = (v << 8) | uint8_t(s[at + i]); return v;
+}
+
+int main(int argc, char** argv) {
+  // A 4 x 6 x 2 grid: a column of colour 1 with a cap of colour 2.
+  VoxelGrid g; g.sx = 4; g.sy = 6; g.sz = 2; g.cells.assign(4 * 6 * 2, 0); g.palette = {0xea6969, 0xc8c8cb};
+  auto set = [&](int x, int y, int z, uint8_t c) { g.cells[(size_t(y) * g.sz + z) * g.sx + x] = c; };
+  for (int y = 0; y < 5; y++) set(1, y, 0, 1);
+  set(1, 5, 0, 2); set(2, 5, 1, 2);
+  check(g.valid(), "grid is valid");
+
+  std::string vox = write_vox(g);
+  check(vox.compare(0, 4, "VOX ") == 0 && u32(vox, 4) == 150, "vox: magic and version 150");
+  check(vox.compare(8, 4, "MAIN") == 0 && u32(vox, 16) == vox.size() - 20, "vox: MAIN holds the rest of the file");
+  // SIZE is Z up: (sx, sz, sy)
+  check(vox.compare(20, 4, "SIZE") == 0 && u32(vox, 32) == 4 && u32(vox, 36) == 2 && u32(vox, 40) == 6, "vox: SIZE written Z up");
+  check(vox.compare(44, 4, "XYZI") == 0 && u32(vox, 56) == 7, "vox: 7 voxels");
+  // first voxel: (1, 0, 0) -> (x 1, y sz-1-0 = 1, z 0), colour 1
+  check(uint8_t(vox[60]) == 1 && uint8_t(vox[61]) == 1 && uint8_t(vox[62]) == 0 && uint8_t(vox[63]) == 1, "vox: (x, y, z) -> (x, sz-1-z, y)");
+  size_t rgba = 60 + 7 * 4;
+  check(vox.compare(rgba, 4, "RGBA") == 0 && uint8_t(vox[rgba + 12]) == 0xea && uint8_t(vox[rgba + 15]) == 255, "vox: palette entry 0 is colour 1");
+  check(vox.size() == rgba + 12 + 1024, "vox: 256 palette entries");
+
+  std::string glb = write_glb(g, 0.03125f);
+  check(glb.compare(0, 4, "glTF") == 0 && u32(glb, 4) == 2 && u32(glb, 8) == glb.size(), "glb: magic, version 2, length");
+  uint32_t jlen = u32(glb, 12);
+  check(glb.compare(16, 4, "JSON") == 0 && jlen % 4 == 0, "glb: JSON chunk, 4-byte aligned");
+  auto gl = json::parse(glb.substr(20, jlen));
+  auto& accs = gl["accessors"].items();
+  check(gl["asset"]["version"].str() == "2.0" && accs.size() == 4, "glb: glTF 2.0 with 4 accessors");
+  size_t bin = 20 + jlen;
+  check(glb.compare(bin + 4, 4, std::string("BIN\0", 4)) == 0 && u32(glb, bin) == gl["buffers"].items()[0]["byteLength"].num() + (4 - size_t(gl["buffers"].items()[0]["byteLength"].num()) % 4) % 4, "glb: BIN chunk holds the buffer");
+  // outside faces: the column touches the cap at (1,5,0); (2,5,1) is diagonal to it, so it's a free cube
+  // column 5 cubes + cap: 6 cubes in a line = 6*4 + 2 = 26 faces; plus a lone cube = 6 -> 32 faces
+  check(accs[3]["count"].num() == 32 * 6 && accs[0]["count"].num() == 32 * 4, "glb: 32 outside faces");
+  check(accs[0]["min"].items()[1].num() == 0 && std::fabs(accs[0]["max"].items()[1].num() - 6 * 0.03125) < 1e-6, "glb: stands on y = 0, 6 cells tall");
+  check(std::fabs(accs[0]["min"].items()[0].num() - (-1 * 0.03125)) < 1e-6, "glb: centred across (origin at the middle of the bottom)");
+  check(write_glb(VoxelGrid{}, 1).empty() && write_vox(VoxelGrid{}).empty(), "empty or invalid grid: no file");
+
+  ThingSpec s;
+  s.game = "hiili"; s.id = "s-0123456789ab"; s.name = "Little \"lighthouse\""; s.author = "p-dfe0d1ca9dd9";
+  s.published = rfc3339_utc(1764663219); s.license = "CC0-1.0";
+  s.is = "hiili/sculpture"; s.like = "structure"; s.description = "A sculpture in red wool and stone, 19 cm tall.";
+  s.palette = {hex_color(0xea6969), hex_color(0xc8c8cb)}; s.style = "voxel sculpture";
+  s.components.push_back({"model", json::Object{{"glb", "sculpture.glb"}, {"vox", "sculpture.vox"}, {"cell_m", 0.03125}, {"up", "z"}}});
+  s.components.push_back({"size", json::Object{{"value", 19}, {"unit", "cm"}}});
+  s.assets = {{"sculpture.glb", "sculpture.glb"}, {"sculpture.vox", "sculpture.vox"}};
+  auto rec = make_thing_record(s);
+  check(rec["published"].str() == "2025-12-02T08:13:39Z", "rfc3339_utc");
+  auto v = validate_thing_record(rec);
+  for (auto& e : v.errors) std::cout << "     " << e.path << ": " << e.message << "\n";
+  check(v.ok, "make_thing_record passes thing-validate");
+  check(rec["origin"]["parent"].is_null() && !rec["origin"].get("supersedes"), "original: parent null, no supersedes");
+  std::string text = json::stringify(rec);
+  auto back = json::parse(text);
+  check(json::stringify(back) == text && back["name"].str() == s.name, "stringify round-trips (escaped quotes)");
+  check(validate_envelope(back).ok, "envelope passes");
+  check(json::stringify(json::Value(json::Object{{"a", 0.03125}, {"b", "x\n"}})) == "{\"a\":0.03125,\"b\":\"x\\u000a\"}", "compact, numbers as JavaScript writes them");
+
+  if (argc > 1) {
+    std::string dir = argv[1];
+    std::ofstream(dir + "/thing.json", std::ios::binary) << text;
+    std::ofstream(dir + "/thing.vox", std::ios::binary) << vox;
+    std::ofstream(dir + "/thing.glb", std::ios::binary) << glb;
+  }
+  std::cout << (failures ? "FAILED " + std::to_string(failures) : std::string("ALL OK")) << "\n";
+  return failures ? 1 : 0;
+}

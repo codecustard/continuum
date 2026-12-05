@@ -40,6 +40,8 @@ jobs:
       - run: cd ports/rust && cargo test
       - name: C++ header passes the kit
         run: cd ports/cpp && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance
+      - name: C++ header writes records and model files
+        run: cd ports/cpp && mkdir -p out && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/write.cpp -o write-test && ./write-test out
   godot:
     runs-on: ubuntu-latest
     steps:
