@@ -371,7 +371,7 @@ function frame(now){
   phase+=dt*11;
   if(!moved){moved=true;hint.style.opacity=0}
  }
- if(wantHop&&jy<=0.001){vy=7.5}wantHop=false;
+ if(wantHop&&jy<=0.001){vy=7.5;if(window.__onHop)window.__onHop()}wantHop=false;
  vy-=22*dt;jy=Math.max(0,jy+vy*dt);if(jy===0&&vy<0)vy=0;
  var s=moving?Math.abs(Math.sin(phase)):0,idle=Math.sin(time*3)*.025;
  player.position.y=ground(player.position.x,player.position.z);

@@ -9,6 +9,7 @@
 import { isCoreNoun } from '@continuum/world';
 import { boot, mountPanel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
+import { trackActions } from './actions.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
 
 const ENGINE = 'custard-savanna';
@@ -17,6 +18,8 @@ const LOOK = { shape: 'custard', colors: ['#f8de8c', '#a8601f'], description: 'A
 const S = await new Promise((ok) => (window.__savanna ? ok(window.__savanna) : (window.__onSavanna = ok)));
 const { T, scene, camera, player, ground, inDock, POND, WATER, DECK } = S;
 const session = await boot({ engine: ENGINE, look: LOOK });
+const ACT = trackActions(session);
+window.__onHop = () => ACT.jump(); // the others see you hop
 
 // ---- the savanna's reading of each world's places ------------------------------------------
 // Each place is a rectangle in savanna meters, with the normalized axes mapped onto it.
@@ -167,7 +170,8 @@ function syncOthers() {
       obj.add(S.makeCustard(p.look?.colors));
       obj.position.copy(toWorld(p.place, p.at));
       scene.add(obj);
-      others.set(p.id, { obj, tag: tag(`${esc(p.handle)} <small>${MODE.pitch ? '' : 'from '}${esc(gameName(p.engine))}</small>`) });
+      const base = `${esc(p.handle)} <small>${MODE.pitch ? '' : 'from '}${esc(gameName(p.engine))}</small>`;
+      others.set(p.id, { obj, base, tag: tag(base) });
     }
     others.get(p.id).target = toWorld(p.place, p.at);
   }
@@ -187,7 +191,7 @@ const panel = mountPanel(session, document.getElementById('cx'), {
   engineLabel: 'Custard savanna',
   miniLog: false,
   describePlayer: (p) => `a savanna custard here (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`,
-  onFishStart: () => new Promise((r) => { fishT = 0; setTimeout(r, 900); }),
+  onFishStart: () => new Promise((r) => { fishT = 0; ACT.cast(session.fishable()); setTimeout(r, 900); }),
 });
 const gaps = document.createElement('section');
 gaps.innerHTML = `<h3>Filled gaps</h3><ul class="small">${[...translations.values()].map((x) => `<li><code>${esc(x.body.of.is)}</code> → ${esc(x.body.piece)}${x.body.float ? ', floating' : ''} <span class="muted">(${made.includes(x) ? 'interpreted' : 'saved'}, credits <code>${esc(x.body.derive.from)}</code>)</span></li>`).join('')}</ul>`;
@@ -220,10 +224,12 @@ window.__onFrame = (dt, time) => {
   if (key !== lastKey && now - lastSent > 100) { session.sendMove(); lastSent = now; lastKey = key; }
   place2D(myTag, player, 1.9);
 
-  for (const o of others.values()) {
-    if (o.target) o.obj.position.lerp(o.target, 0.15);
+  for (const [id, o] of others) {
+    if (o.target) { o.obj.position.lerp(o.target, 0.15); o.obj.position.y = o.target.y + ACT.lift(id) * 1.2; } // their jumps, as hops
+    showActions(id, o.obj, o, time);
     place2D(o.tag, o.obj, 1.9);
   }
+  showActions('me', player, null, time);
   for (const a of animated) {
     if (a.userData.swim) { const s = a.userData.swim, k = time * s.speed + s.phase; a.position.set(s.center.x + Math.cos(k) * s.r, WATER - 0.12, s.center.z + Math.sin(k) * s.r * 0.7); a.rotation.y = -k; }
     if (a.userData.bob !== undefined) a.position.y = a.userData.baseY + Math.sin(time * 1.6 + a.userData.bob) * 0.05;
@@ -239,6 +245,59 @@ window.__onFrame = (dt, time) => {
     } else { bobber.visible = false; fishT = -1; }
   }
 };
+
+// ---- what others do, drawn the savanna's way: a rod and line when they cast, a news bubble when
+// they catch something, and the catch in their arms (toon 3D, with where it was caught) after.
+const lineMat = new T.LineBasicMaterial({ color: 0x2e1f10 });
+const gear = new Map(); // id -> { line, rodM, bob, ring, koi, koiKey }
+const UP = new T.Vector3(0, 1, 0);
+function span(mesh, a, b) { // stretch a unit-tall cylinder from a to b
+  const d = b.clone().sub(a);
+  mesh.position.copy(a).addScaledVector(d, 0.5);
+  mesh.scale.set(1, d.length(), 1);
+  mesh.quaternion.setFromUnitVectors(UP, d.normalize());
+}
+function showActions(id, obj, o, time) {
+  let g = gear.get(id);
+  if (!g) {
+    // rod (a thin pole held up and out), line to a bobber a few meters out, and a ripple around it
+    const line = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1, 5), lineMat);
+    const rodM = new T.Mesh(new T.CylinderGeometry(0.03, 0.05, 1, 6), toon('#7d4b2a'));
+    const bob = new T.Mesh(new T.SphereGeometry(0.17, 12, 8), toon('#e0502d'));
+    const ring = new T.Mesh(new T.TorusGeometry(0.4, 0.035, 6, 24), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+    ring.rotation.x = Math.PI / 2;
+    line.visible = rodM.visible = bob.visible = ring.visible = false; scene.add(line, rodM, bob, ring);
+    gear.set(id, (g = { line, rodM, bob, ring, koi: null, koiKey: '' }));
+  }
+  const water = id !== 'me' && ACT.casting(id) ? session.fishable() : null;
+  if (water) {
+    const w = toWorld(session.place, water.at ?? { x: 0.5, y: 0.2 }); wetSpot(w);
+    // out toward the water, at least 3 m from the caster so the line reads
+    const dir = new T.Vector3(w.x - obj.position.x, 0, w.z - obj.position.z);
+    if (dir.length() < 0.1) dir.set(1, 0, 0);
+    dir.normalize();
+    const hand = obj.position.clone().add(new T.Vector3(0, 1.0, 0)).addScaledVector(dir, 0.4);
+    const tip = obj.position.clone().add(new T.Vector3(0, 2.3, 0)).addScaledVector(dir, 1.1);
+    const b = obj.position.clone().addScaledVector(dir, 3.4); b.y = WATER + 0.06 + Math.sin(time * 6 + 1) * 0.05;
+    span(g.rodM, hand, tip); span(g.line, tip, b);
+    g.bob.position.copy(b);
+    const k = (time * 0.8) % 1; g.ring.position.set(b.x, WATER + 0.02, b.z); g.ring.scale.setScalar(0.6 + k * 1.6); g.ring.material.opacity = 0.7 * (1 - k);
+  }
+  g.line.visible = g.rodM.visible = g.bob.visible = g.ring.visible = !!water;
+  const carry = ACT.carrying(id);
+  const key = carry ? `${carry.name}:${carry.game}` : '';
+  if (key !== g.koiKey) {
+    if (g.koi) g.koi.parent?.remove(g.koi);
+    g.koi = null; g.koiKey = key;
+    if (carry) { g.koi = buildKoi(carry.thing); g.koi.scale.setScalar(0.42); g.koi.position.set(0.6, 1.25, 0.1); g.koi.rotation.set(0.3, 0.9, -0.4); obj.add(g.koi); }
+  }
+  if (g.koi) g.koi.rotation.z = -0.4 + Math.sin(time * 3) * 0.12;
+  if (o) {
+    const news = ACT.caughtText(id);
+    const html = o.base + (news ? `<br><b>${esc(news)}</b>` : carry ? `<br><small>${esc(carry.name)} · caught in ${esc(gameName(carry.game))}</small>` : '');
+    if (html !== o.shownHtml) { o.tag.innerHTML = html; o.shownHtml = html; }
+  }
+}
 
 // ---- a big catch card, savanna style: warm and toony, the koi as a spinning 3D toon model ----
 const cardR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
