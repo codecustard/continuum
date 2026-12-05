@@ -201,8 +201,7 @@ function buildPlace() {
   for (const t of place.things ?? []) world.add(buildThing(t));
   exitsGroup = new THREE.Group();
   for (const e of place.exits ?? []) {
-    const at = { n: { x: 0.5, y: 0.02 }, s: { x: 0.5, y: 0.98 }, e: { x: 0.98, y: 0.5 }, w: { x: 0.02, y: 0.5 } }[e.dir];
-    if (!at) continue;
+    const at = { n: { x: 0.5, y: 0.02 }, s: { x: 0.5, y: 0.98 }, e: { x: 0.98, y: 0.5 }, w: { x: 0.02, y: 0.5 } }[e.dir] ?? session.exitSpot(e); // in/out/up/down: a doorway you walk through
     const arch = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.15, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: '#7b5ea7', emissive: '#7b5ea7', emissiveIntensity: 0.5 }));
     arch.position.copy(toWorld(at));
     if (e.dir === 'e' || e.dir === 'w') arch.rotation.y = Math.PI / 2;

@@ -1,0 +1,167 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "world",
+  "id": "night-market",
+  "name": "The Night Market",
+  "origin": {
+    "author": "0xccgg",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-05T01:15:00Z",
+  "license": "CC-BY-4.0",
+  "body": {
+    "world": "continuum.world/0",
+    "vocab": "continuum.vocab/0",
+    "description": "A sprawling night market of 300 food stalls under strings of lanterns. Six lanes of noodles, grills, dumplings, seafood, sweets and drinks meet at a busy dining square.",
+    "rating": "everyone",
+    "start": "gate",
+    "hints": {
+      "palette": ["#14141f", "#2b2238", "#f2b84b", "#e0603a", "#5fc9b8", "#f4efe6"],
+      "mood": "busy, warm, steam and lantern light against a dark sky",
+      "style": "cozy, crowded, colorful awnings"
+    },
+    "places": [
+      {
+        "id": "gate",
+        "name": "Market gate",
+        "description": "A tall wooden gate hung with paper lanterns. The smell of grilled food drifts out from the lanes beyond.",
+        "size": "medium",
+        "exits": [
+          { "to": "square", "dir": "n", "description": "Through the gate to the dining square." }
+        ],
+        "things": [
+          { "id": "gate-arch", "is": "structure", "name": "Lantern gate", "description": "A wooden arch painted red, with a lantern on every beam.", "at": { "x": 0.5, "y": 0.3 } },
+          { "id": "gate-lanterns", "is": "light", "name": "Paper lanterns", "description": "Round paper lanterns glowing orange.", "count": 12, "at": { "x": 0.5, "y": 0.25 } },
+          { "id": "map-board", "is": "sign", "name": "Market map", "description": "A painted board: NOODLES, GRILLS, DUMPLINGS, SEAFOOD, SWEETS, DRINKS. 300 STALLS. OPEN TILL LATE.", "at": { "x": 0.25, "y": 0.6 } },
+          { "id": "greeter", "is": "npc", "name": "Market keeper", "description": "A friendly keeper in an apron who knows every stall by heart.", "at": { "x": 0.7, "y": 0.6 } }
+        ]
+      },
+      {
+        "id": "square",
+        "name": "Dining square",
+        "description": "An open square packed with shared tables and stools. Every lane of the market opens onto it.",
+        "size": "large",
+        "exits": [
+          { "to": "gate", "dir": "s", "description": "Back out to the market gate." },
+          { "to": "noodle-row", "dir": "w", "description": "West into Noodle Row." },
+          { "to": "grill-alley", "dir": "n", "description": "North into Grill Alley, where the smoke rises." },
+          { "to": "dumpling-court", "dir": "e", "description": "East into Dumpling Court." },
+          { "to": "sweet-lane", "dir": "in", "description": "A narrow covered lane of sweets." }
+        ],
+        "things": [
+          { "id": "tables", "is": "night-market/long-table", "like": "seat", "name": "Shared tables", "description": "Long folding tables with plastic stools, shared by anyone.", "count": 40, "at": { "x": 0.5, "y": 0.5 } },
+          { "id": "square-lights", "is": "light", "name": "String lights", "description": "Strings of bulbs criss-crossing over the square.", "count": 20, "at": { "x": 0.5, "y": 0.1 } },
+          { "id": "tree", "is": "plant", "name": "Old banyan", "description": "A huge old tree in the middle of the square, its roots ringed by a bench.", "at": { "x": 0.5, "y": 0.45 } },
+          { "id": "busker", "is": "npc", "name": "Busker", "description": "A musician playing a small guitar by the tree.", "at": { "x": 0.6, "y": 0.5 } },
+          { "id": "cats", "is": "creature", "name": "Market cats", "description": "Well-fed cats waiting politely under the tables.", "count": 3 }
+        ]
+      },
+      {
+        "id": "noodle-row",
+        "name": "Noodle Row",
+        "description": "A long lane of noodle stalls, each with a steaming pot and a few stools at the counter.",
+        "size": "large",
+        "exits": [
+          { "to": "square", "dir": "e", "description": "Back to the dining square." },
+          { "to": "seafood-pier", "dir": "w", "description": "The lane ends at the river and the seafood pier." }
+        ],
+        "things": [
+          { "id": "noodle-stalls", "is": "night-market/food-stall", "like": "structure", "name": "Noodle stalls", "description": "Small stalls with striped awnings and big steaming pots of broth.", "count": 60, "at": { "x": 0.5, "y": 0.5 }, "components": { "night-market/stall": { "food": "noodles" } } },
+          { "id": "noodle-cook", "is": "npc", "name": "Noodle cook", "description": "A cook stretching noodles by hand, fast as a juggler.", "at": { "x": 0.4, "y": 0.4 } }
+        ]
+      },
+      {
+        "id": "grill-alley",
+        "name": "Grill Alley",
+        "description": "A smoky alley of charcoal grills turning out skewers. Sparks drift up past the lanterns.",
+        "size": "large",
+        "exits": [
+          { "to": "square", "dir": "s", "description": "Back to the dining square." },
+          { "to": "drinks-corner", "dir": "e", "description": "On to the drinks corner." }
+        ],
+        "things": [
+          { "id": "grill-stalls", "is": "night-market/food-stall", "like": "structure", "name": "Grill stalls", "description": "Stalls with long charcoal grills and rows of skewers.", "count": 59, "at": { "x": 0.5, "y": 0.5 }, "components": { "night-market/stall": { "food": "grilled skewers" } } },
+          { "id": "skewer-stall", "is": "night-market/food-stall", "like": "structure", "name": "Mystery skewer stall", "description": "A tiny stall with a hand-painted sign: ONE SKEWER, CHEF'S CHOICE.", "at": { "x": 0.7, "y": 0.3 }, "verbs": ["trade"], "table": "mystery-skewer" },
+          { "id": "grill-smoke", "is": "night-market/smoke", "like": "light", "name": "Grill smoke", "description": "Warm smoke glowing in the lantern light." }
+        ]
+      },
+      {
+        "id": "dumpling-court",
+        "name": "Dumpling Court",
+        "description": "A small courtyard ringed by dumpling stalls, bamboo steamers stacked high on every counter.",
+        "size": "medium",
+        "exits": [
+          { "to": "square", "dir": "w", "description": "Back to the dining square." },
+          { "to": "drinks-corner", "dir": "n", "description": "North to the drinks corner." }
+        ],
+        "things": [
+          { "id": "dumpling-stalls", "is": "night-market/food-stall", "like": "structure", "name": "Dumpling stalls", "description": "Stalls with towers of bamboo steamers puffing steam.", "count": 50, "at": { "x": 0.5, "y": 0.5 }, "components": { "night-market/stall": { "food": "dumplings and buns" } } },
+          { "id": "steamers", "is": "night-market/steamer-stack", "like": "container", "name": "Steamer stack", "description": "A tall stack of bamboo steamers. Something smells very good inside.", "at": { "x": 0.5, "y": 0.3 } }
+        ]
+      },
+      {
+        "id": "seafood-pier",
+        "name": "Seafood pier",
+        "description": "A wooden pier over a slow river, lined with seafood stalls and tanks of live shellfish.",
+        "size": "medium",
+        "exits": [
+          { "to": "noodle-row", "dir": "e", "description": "Back up into Noodle Row." }
+        ],
+        "things": [
+          { "id": "seafood-stalls", "is": "night-market/food-stall", "like": "structure", "name": "Seafood stalls", "description": "Stalls on stilts with ice trays of fish, squid and shellfish.", "count": 40, "at": { "x": 0.5, "y": 0.4 }, "components": { "night-market/stall": { "food": "seafood" } } },
+          { "id": "pier-planks", "is": "structure", "name": "Pier", "description": "Wide wet planks over the river.", "at": { "x": 0.5, "y": 0.7 } },
+          { "id": "river", "is": "water", "name": "River", "description": "A slow dark river reflecting the lanterns.", "at": { "x": 0.5, "y": 0.95 } }
+        ]
+      },
+      {
+        "id": "sweet-lane",
+        "name": "Sweet Lane",
+        "description": "A narrow covered lane of dessert stalls: shaved ice, sticky rice, waffles and candied fruit.",
+        "size": "small",
+        "exits": [
+          { "to": "square", "dir": "out", "description": "Back out to the dining square." }
+        ],
+        "things": [
+          { "id": "sweet-stalls", "is": "night-market/food-stall", "like": "structure", "name": "Dessert stalls", "description": "Bright little stalls with glass cases of sweets.", "count": 50, "at": { "x": 0.5, "y": 0.5 }, "components": { "night-market/stall": { "food": "desserts" } } },
+          { "id": "candy-fruit", "is": "item", "name": "Candied fruit skewer", "description": "Fruit on a stick in a shiny sugar shell.", "count": 6, "components": { "holdable": {} } }
+        ]
+      },
+      {
+        "id": "drinks-corner",
+        "name": "Drinks corner",
+        "description": "A busy corner of juice, tea and soda stalls, with coolers full of ice.",
+        "size": "small",
+        "exits": [
+          { "to": "grill-alley", "dir": "w", "description": "Back to Grill Alley." },
+          { "to": "dumpling-court", "dir": "s", "description": "Down to Dumpling Court." }
+        ],
+        "things": [
+          { "id": "drink-stalls", "is": "night-market/food-stall", "like": "structure", "name": "Drink stalls", "description": "Stalls with blenders, tea urns and buckets of ice.", "count": 40, "at": { "x": 0.5, "y": 0.5 }, "components": { "night-market/stall": { "food": "drinks" } } },
+          { "id": "coolers", "is": "container", "name": "Ice coolers", "description": "Big coolers packed with ice and bottles.", "count": 4, "at": { "x": 0.3, "y": 0.7 } }
+        ]
+      }
+    ],
+    "doors": [
+      { "id": "arrival", "place": "gate", "at": { "x": 0.5, "y": 0.9 }, "description": "Where visitors arrive: the street in front of the market gate." },
+      { "id": "river-steps", "place": "seafood-pier", "at": { "x": 0.1, "y": 0.9 }, "description": "Stone steps down from the pier to a riverside path.", "link": { "world": "suikoi/world:the-pond", "door": "dock-door", "description": "Follow the river to a koi pond" } }
+    ],
+    "tables": {
+      "mystery-skewer": {
+        "roll": "continuum.roll/0",
+        "verb": "trade",
+        "entries": [
+          { "weight": 10, "nothing": true, "description": "Sold out for now. Come back in a minute." },
+          { "weight": 40, "thing": { "is": "night-market/chicken-skewer", "like": "item", "name": "Chicken skewer", "description": "A sweet and smoky grilled chicken skewer." } },
+          { "weight": 30, "thing": { "is": "night-market/corn-skewer", "like": "item", "name": "Grilled corn", "description": "A cob of corn brushed with butter and chili." } },
+          { "weight": 15, "thing": { "is": "night-market/squid-skewer", "like": "item", "name": "Squid skewer", "description": "A whole grilled squid on a stick, glazed and charred." } },
+          { "weight": 5, "thing": { "is": "night-market/golden-skewer", "like": "item", "name": "Golden skewer", "description": "The chef's rare special, wrapped in gold paper." } }
+        ]
+      }
+    },
+    "takeout": [
+      { "from": "table:mystery-skewer", "description": "Keep any skewer you get." }
+    ]
+  }
+}

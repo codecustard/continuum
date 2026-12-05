@@ -59,7 +59,7 @@ function step(dt) {
 }
 
 // ---- drawing ----------------------------------------------------------------------
-const px = (at) => [at.x * W, at.y * H];
+const px = (at) => [(at?.x ?? 0.5) * W, (at?.y ?? 0.5) * H]; // `at` is optional in a world: no position means the middle
 const scatter = (t, i) => {
   // Deterministic spread for things with count > 1 (presentation only).
   const a = i * 2.399 + t.id.length;
@@ -90,7 +90,14 @@ const DRAW = {
       for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(x - 120 + i * 50, y + (i % 2) * 20 - 10, 14, 0.2, 1.2); ctx.stroke(); }
     });
   },
-  structure(t) {
+  structure(t, i) {
+    if (!/\b(dock|pier|jetty|boardwalk)\b/i.test(`${t.name ?? ''} ${t.description ?? ''}`)) {
+      // any other structure: a little hut with an awning; several (count) are scattered around its spot
+      const [x, y] = px(t.count > 1 ? scatter(t, i) : t.at);
+      ink(() => { ctx.fillStyle = '#e8d2b0'; ctx.fillRect(x - 12, y - 8, 24, 14); ctx.strokeRect(x - 12, y - 8, 24, 14); ctx.fillStyle = i % 2 ? '#ff8fab' : '#ffd166'; ctx.fillRect(x - 14, y - 13, 28, 6); ctx.strokeRect(x - 14, y - 13, 28, 6); });
+      return;
+    }
+    if (i > 0) return; // one dock
     const [x, y] = px(t.at ?? { x: 0.5, y: 0.5 });
     // the dock reaches from the shore up into the water: length scales with the view's height
     const top = y - H * 0.3, len = H * 0.56, n = Math.round(len / 30);
@@ -152,7 +159,12 @@ function drawThing(t, time) {
   // Own words first, then the core fallback (`like`), then a plain marker with the name.
   const fn = DRAW[t.is] ?? DRAW[t.like];
   const n = t.count ?? 1;
-  if (fn) { for (let i = 0; i < n; i++) fn(t, i, time); return; }
+  if (fn) {
+    // Drawers that place one piece (seat, sign, rock, npc, light) get each copy at its own scattered spot.
+    const own = fn.length >= 2 || ['water', 'ground', 'path'].includes(DRAW[t.is] ? t.is : t.like);
+    for (let i = 0; i < n; i++) fn(own || n === 1 ? t : { ...t, at: scatter(t, i) }, i, time);
+    return;
+  }
   const [x, y] = px(t.at ?? { x: 0.5, y: 0.5 });
   ink(() => { ctx.fillStyle = '#fff'; ctx.strokeRect(x - 6, y - 6, 12, 12); });
   label(t.name ?? t.is, x, y + 18);
@@ -312,9 +324,12 @@ function draw(time) {
   // exits
   for (const e of place.exits ?? []) {
     const p = { n: [W / 2, 18], s: [W / 2, H - 10], e: [W - 40, H / 2], w: [40, H / 2] }[e.dir];
-    if (!p) continue;
     const dest = session.placeById(e.to.split(':').pop())?.name ?? (e.to.includes(':') ? 'the woods' : e.to);
-    label(`${{ n: '↑', s: '↓', e: '→', w: '←' }[e.dir]} ${dest}`, p[0], p[1], RED);
+    if (p) { label(`${{ n: '↑', s: '↓', e: '→', w: '←' }[e.dir]} ${dest}`, p[0], p[1], RED); continue; }
+    // in / out / up / down / no direction: a doorway on the ground you walk onto
+    const [x, y] = px(session.exitSpot(e));
+    ctx.save(); ctx.strokeStyle = RED; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 26, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    label(`${{ in: '⤵', out: '⤴', up: '⇡', down: '⇣' }[e.dir] ?? '•'} ${dest}`, x, y - 18, RED);
   }
   for (const d of session.world.body.doors.filter((d) => d.place === place.id && d.at)) {
     const [x, y] = px(d.at);

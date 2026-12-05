@@ -199,3 +199,21 @@ test('thing record: one object on its own', async () => {
   assert.equal(validateThingRecord({ ...rec, body: { ...rec.body, thing: { ...rec.body.thing, at: { x: 0, y: 0 } } } }).ok, false);
   assert.equal(validateThingRecord({ ...rec, body: { ...rec.body, thing: { ...rec.body.thing, components: { model: { glb: 'nope.glb' } } } } }).ok, false);
 });
+
+test('a count over 64 is valid but warns that grid layouts draw at most 64', () => {
+  const w = load('fixtures/pond.world.json');
+  const t = w.body.places[0].things[0];
+  t.count = 64;
+  assert.deepEqual(validateWorld(w).warnings, []);
+  t.count = 65;
+  const r = validateWorld(w);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0].message ?? String(r.warnings[0]), /at most 64/);
+  t.count = 1001;
+  assert.equal(validateWorld(w).ok, false);
+});
+
+test('examples/worlds all validate', () => {
+  for (const f of ['lantern-mine', 'sculpture-garden', 'night-market']) assert.deepEqual(validateWorld(load(`../../examples/worlds/${f}.world.json`)).errors, [], f);
+});

@@ -215,19 +215,33 @@ export class PortalSession {
     this.place = to;
     const back = this.currentPlace.exits?.find((e) => e.to === from || e.to.endsWith(`:${from}`));
     const edge = { n: { x: 0.5, y: 0.1 }, s: { x: 0.5, y: 0.9 }, e: { x: 0.9, y: 0.5 }, w: { x: 0.1, y: 0.5 } };
-    this.at = { ...(back?.dir && edge[back.dir] ? edge[back.dir] : { x: 0.5, y: 0.5 }) };
+    // arrive by the way back; next to it (not on it) when the way back is a doorway in the middle
+    const spot = back && !edge[back.dir] ? this.exitSpot(back) : null;
+    this.at = { ...(back?.dir && edge[back.dir] ? edge[back.dir] : spot ? { x: spot.x, y: Math.min(0.95, spot.y + 0.12) } : { x: 0.5, y: 0.5 }) };
     this.sendMove();
     this.emit('place', this.currentPlace);
     return true;
   }
 
-  /** Which exit (if any) is the player standing on? Exits sit at the edge their dir names. */
+  /**
+   * Where an exit without a compass direction (in, out, up, down, or none) sits: a doorway on the
+   * ground, spread along a line across the place so several don't overlap. Presentation only.
+   */
+  exitSpot(exit) {
+    const others = (this.currentPlace.exits ?? []).filter((e) => !['n', 's', 'e', 'w'].includes(e.dir));
+    const k = Math.max(0, others.indexOf(exit)), n = Math.max(1, others.length);
+    return { x: (k + 1) / (n + 1), y: 0.72 };
+  }
+
+  /** Which exit (if any) is the player standing on? Compass exits sit at that edge; the rest are doorways (exitSpot). */
   exitAt(at = this.at, margin = 0.06) {
     for (const e of this.currentPlace.exits ?? []) {
-      if (e.dir === 'n' && at.y <= margin) return e;
-      if (e.dir === 's' && at.y >= 1 - margin) return e;
-      if (e.dir === 'w' && at.x <= margin) return e;
-      if (e.dir === 'e' && at.x >= 1 - margin) return e;
+      if (e.dir === 'n') { if (at.y <= margin) return e; continue; }
+      if (e.dir === 's') { if (at.y >= 1 - margin) return e; continue; }
+      if (e.dir === 'w') { if (at.x <= margin) return e; continue; }
+      if (e.dir === 'e') { if (at.x >= 1 - margin) return e; continue; }
+      const p = this.exitSpot(e);
+      if (Math.abs(at.x - p.x) < 0.05 && Math.abs(at.y - p.y) < 0.04) return e;
     }
     return null;
   }
