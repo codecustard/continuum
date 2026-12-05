@@ -305,6 +305,7 @@ export function validateWorld(input: unknown): ValidationResult {
             if (tid) { if (thingIds.has(tid)) err(c, `${tp}.id`, `duplicate thing id "${tid}"`); thingIds.add(tid); }
             pos(c, t.at, `${tp}.at`);
             if (t.count !== undefined && (!Number.isInteger(t.count) || t.count < 1 || t.count > 1000)) err(c, `${tp}.count`, 'must be an integer from 1 to 1000');
+            else if (t.count > 64) warn(c, `${tp}.count`, `${t.count} is allowed, but grid layouts (docs/layout.md) draw at most 64 of one thing: split a big number across several things or places`);
             if (t.table !== undefined) { const tb = str(c, t, 'table', tp, { re: SLUG }); if (tb) usedTables.push({ table: tb, path: `${tp}.table` }); }
           });
         }

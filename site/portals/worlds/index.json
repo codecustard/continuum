@@ -3,5 +3,6 @@
   "suikoi/world:the-pond#forest": "pond-forest.chunk.json",
   "custard-savanna/world:the-savanna": "savanna.world.json",
   "continuum-examples/world:lantern-mine": "lantern-mine.world.json",
+  "continuum-examples/world:night-market": "night-market.world.json",
   "continuum-examples/world:sculpture-garden": "sculpture-garden.world.json"
 }

@@ -87,7 +87,7 @@ A place is a named area. Places form a graph through exits; there are no shared 
 | `things` | no | Things in the place (below). |
 | `hints` | no | Presentation hints for this place. |
 
-**Exits:** `{ "to": "<place id>", "dir": "n", "description": "…" }`. `to` and `description` required. `dir` (`n`, `e`, `s`, `w`, `up`, `down`, `in`, `out`) is an optional layout hint. An exit is one-way; a two-way connection is two exits. `to` may also be a place in a chunk (`chunk-id:place-id`).
+**Exits:** `{ "to": "<place id>", "dir": "n", "description": "…" }`. `to` and `description` required. `dir` (`n`, `e`, `s`, `w`, `up`, `down`, `in`, `out`) is an optional layout hint: compass exits sit at that edge of the place; `up`, `down`, `in`, `out` (or no `dir`) are doorways somewhere inside it, and engines must still let visitors reach them. An exit is one-way; a two-way connection is two exits. `to` may also be a place in a chunk (`chunk-id:place-id`).
 
 **Positions** inside a place are normalized: `{ "x": 0..1, "y": 0..1 }`, seen from above, `x` left to right, `y` far (0) to near (1). Optional `z` for height, 0..1. Engines map this onto their own space: pixels in a 2D game, meters in a 3D one. Positions are rough on purpose.
 
@@ -103,7 +103,7 @@ Objects, creatures and characters in a place.
 | `name` | no | Display name. |
 | `description` | yes | Plain words. Always required: it's what lets an engine (or its AI) draw something it has never seen. |
 | `at` | no | Position in the place. Absent: engine's choice. |
-| `count` | no | How many (a school of 5 koi is one thing with `count: 5`). Default 1. |
+| `count` | no | How many (a school of 5 koi is one thing with `count: 5`). Default 1, at most 1000. Engines show many of them around `at` (or simplify), never just one; grid layouts draw at most 64, so for big numbers (300 market stalls) split them across several things or places. |
 | `verbs` | no | Core or extension verbs this thing supports beyond the obvious ones. `water` with `["fish"]`. |
 | `table` | no | For `fish` (or another verb): the outcome table id it uses. |
 | `hints` | no | Presentation hints for this thing. |
