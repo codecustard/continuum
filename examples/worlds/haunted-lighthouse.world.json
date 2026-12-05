@@ -1,0 +1,122 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "world",
+  "id": "haunted-lighthouse",
+  "name": "The Haunted Lighthouse",
+  "origin": {
+    "author": "0xccgg",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-05T01:45:00Z",
+  "license": "CC-BY-4.0",
+  "body": {
+    "world": "continuum.world/0",
+    "vocab": "continuum.vocab/0",
+    "description": "An old stone lighthouse on a rocky point, long without a keeper. Pale ghost lights drift through its rooms, old crates fill the cellar, and a ladder leads down to a sea cave where a locked chest waits.",
+    "rating": "everyone",
+    "start": "keepers-rooms",
+    "hints": {
+      "palette": ["#1c2430", "#3e4a5c", "#8a8f86", "#c9d7e0", "#9ff0d8", "#e8c46a"],
+      "mood": "eerie but gentle, cold sea air and soft green glows",
+      "style": "weathered stone, salt-stained wood, foggy"
+    },
+    "places": [
+      {
+        "id": "keepers-rooms",
+        "name": "The keeper's rooms",
+        "description": "A round stone room at the foot of the tower with a cold stove, a narrow bed and a table set for one. Dust covers everything.",
+        "size": "medium",
+        "exits": [
+          { "to": "spiral-stair", "dir": "up", "description": "A doorway to the spiral stair." },
+          { "to": "cellar", "dir": "down", "description": "A trapdoor in the floor and steep wooden steps." }
+        ],
+        "things": [
+          { "id": "stove", "is": "structure", "name": "Iron stove", "description": "A small iron stove, cold for years.", "at": { "x": 0.2, "y": 0.3 } },
+          { "id": "bed", "is": "structure", "name": "Keeper's bed", "description": "A narrow bed with a moth-eaten wool blanket.", "at": { "x": 0.8, "y": 0.25 } },
+          { "id": "table", "is": "structure", "name": "Table set for one", "description": "A wooden table with one plate, one cup and a candle stub.", "at": { "x": 0.5, "y": 0.5 } },
+          { "id": "chair", "is": "seat", "name": "Keeper's chair", "description": "A creaky chair pulled up to the table.", "at": { "x": 0.5, "y": 0.6 } },
+          { "id": "logbook", "is": "sign", "name": "Keeper's logbook", "description": "An open logbook. The last entry reads: Lights in the cellar again. Key kept up top.", "at": { "x": 0.55, "y": 0.48 } },
+          { "id": "room-ghost-lights", "is": "haunted-lighthouse/ghost-light", "like": "light", "name": "Ghost lights", "description": "Small pale green glows that drift near the ceiling and fade when you look straight at them.", "count": 3, "at": { "x": 0.5, "y": 0.3, "z": 0.9 } }
+        ]
+      },
+      {
+        "id": "cellar",
+        "name": "The cellar",
+        "description": "A damp stone cellar under the tower, packed with old crates. A ladder in the far corner drops through a hole in the rock.",
+        "size": "medium",
+        "exits": [
+          { "to": "keepers-rooms", "dir": "up", "description": "Wooden steps up to the keeper's rooms." },
+          { "to": "sea-cave", "dir": "down", "description": "A rusty iron ladder down into the dark, where the sea echoes." }
+        ],
+        "things": [
+          { "id": "cellar-crates", "is": "haunted-lighthouse/crate", "like": "container", "name": "Old crates", "description": "Stacked wooden supply crates stamped with faded shipping marks, most nailed shut.", "count": 40, "at": { "x": 0.4, "y": 0.4 }, "components": { "holdable": { "value": false } } },
+          { "id": "oil-barrels", "is": "haunted-lighthouse/oil-barrel", "like": "container", "name": "Lamp oil barrels", "description": "Squat barrels that once held oil for the great lamp.", "count": 4, "at": { "x": 0.8, "y": 0.2 } },
+          { "id": "cellar-ladder", "is": "structure", "name": "Iron ladder", "description": "A rusty ladder bolted to the rock, leading down.", "at": { "x": 0.9, "y": 0.9 } },
+          { "id": "cellar-ghost-lights", "is": "haunted-lighthouse/ghost-light", "like": "light", "name": "Ghost lights", "description": "Pale green glows that weave between the crates.", "count": 6, "at": { "x": 0.5, "y": 0.5, "z": 0.5 } }
+        ]
+      },
+      {
+        "id": "spiral-stair",
+        "name": "The spiral stair",
+        "description": "Stone steps wind up the inside of the tower past small salt-crusted windows. The wind moans through the cracks.",
+        "size": "small",
+        "exits": [
+          { "to": "keepers-rooms", "dir": "down", "description": "Down to the keeper's rooms." },
+          { "to": "lamp-room", "dir": "up", "description": "Up through a hatch to the lamp room." }
+        ],
+        "things": [
+          { "id": "steps", "is": "path", "name": "Spiral steps", "description": "Worn stone steps curling up around a central pillar." },
+          { "id": "windows", "is": "structure", "name": "Tower windows", "description": "Small round windows looking out over grey sea.", "count": 4 },
+          { "id": "stair-ghost-lights", "is": "haunted-lighthouse/ghost-light", "like": "light", "name": "Ghost lights", "description": "A string of faint glows that climb the stair just ahead of you.", "count": 5, "at": { "x": 0.5, "y": 0.5, "z": 0.7 } }
+        ]
+      },
+      {
+        "id": "lamp-room",
+        "name": "The lamp room",
+        "description": "A glass room at the top of the tower around a huge dark lens. Fog presses against the windows, and the sea roars far below.",
+        "size": "small",
+        "exits": [
+          { "to": "spiral-stair", "dir": "down", "description": "Back down through the hatch to the stair." }
+        ],
+        "things": [
+          { "id": "great-lens", "is": "haunted-lighthouse/lens", "like": "light", "name": "The great lens", "description": "A tall ring of glass prisms around a cold lamp. Sometimes it flickers green on its own.", "at": { "x": 0.5, "y": 0.5 } },
+          { "id": "brass-key", "is": "item", "name": "Brass key", "description": "A heavy brass key on a hook beside the lens, tagged SEA CHEST.", "at": { "x": 0.8, "y": 0.4 }, "components": { "holdable": { "value": true } } },
+          { "id": "lamp-ghost-lights", "is": "haunted-lighthouse/ghost-light", "like": "light", "name": "Ghost lights", "description": "Green glows circling the lens like moths.", "count": 4, "at": { "x": 0.5, "y": 0.5, "z": 0.8 } }
+        ]
+      },
+      {
+        "id": "sea-cave",
+        "name": "The sea cave",
+        "description": "A wet cave under the point. Waves wash in through a low opening, and more crates sit above the tide line around one iron-banded chest.",
+        "size": "medium",
+        "exits": [
+          { "to": "cellar", "dir": "up", "description": "Climb the iron ladder back up to the cellar." }
+        ],
+        "things": [
+          { "id": "tide-pool", "is": "water", "name": "Tide pool", "description": "Cold seawater that rises and falls with the waves.", "at": { "x": 0.3, "y": 0.8 } },
+          { "id": "cave-rocks", "is": "rock", "name": "Slick rocks", "description": "Black rocks covered in weed and barnacles.", "count": 8 },
+          { "id": "cave-crates", "is": "haunted-lighthouse/crate", "like": "container", "name": "Old crates", "description": "Salt-swollen crates from some long-ago shipment, stacked above the water.", "count": 18, "at": { "x": 0.7, "y": 0.3 }, "components": { "holdable": { "value": false } } },
+          { "id": "sea-chest", "is": "container", "name": "Locked sea chest", "description": "An iron-banded chest with a heavy brass lock. Something inside knocks when the waves hit.", "at": { "x": 0.5, "y": 0.2 }, "verbs": ["open"], "table": "sea-chest-open", "components": { "haunted-lighthouse/lock": { "locked": true, "key": "brass-key" } } },
+          { "id": "cave-ghost-lights", "is": "haunted-lighthouse/ghost-light", "like": "light", "name": "Ghost lights", "description": "Bright green glows hovering over the chest as if guarding it.", "count": 7, "at": { "x": 0.5, "y": 0.25, "z": 0.4 } }
+        ]
+      }
+    ],
+    "doors": [
+      { "id": "front-door", "place": "keepers-rooms", "at": { "x": 0.5, "y": 0.95 }, "description": "Where visitors arrive: the heavy wooden front door of the lighthouse, swollen with salt." }
+    ],
+    "tables": {
+      "sea-chest-open": {
+        "roll": "continuum.roll/0",
+        "verb": "open",
+        "entries": [
+          { "weight": 1, "thing": { "is": "haunted-lighthouse/ghost-lantern", "like": "item", "name": "The keeper's ghost lantern", "description": "A small brass lantern with no wick that glows soft green on its own.", "components": { "holdable": { "value": true } } } }
+        ]
+      }
+    },
+    "takeout": [
+      { "from": "table:sea-chest-open", "description": "Keep the lantern from the sea chest." }
+    ]
+  }
+}

@@ -22,7 +22,8 @@ Ask once, only what changes the world: theme, roughly how big (3–12 places), a
 - Lots of one thing (stalls, trees, lanterns): one thing with `count`, not many copies. Grid layouts draw at most 64 of one thing, so split a big total (300 stalls) across several places or things; the validator warns above 64.
 - Use core nouns first (`describe_vocab`, or `packages/world/vocab/`): ground, water, path, structure, plant, rock, item, creature, npc, container, seat, light, sign.
 - Anything else gets a namespace and a `like`: `{ "is": "lantern-mine/ore-cart", "like": "container" }`. Games that don't know the word draw the `like`.
-- Game data goes in `components`, namespaced unless it's a shared one (`size`, `holdable`, `owner`).
+- Game data goes in `components`, namespaced unless it's a shared one (`size`, `holdable`, `owner`). `holdable` is just `{}` when it can be carried; leave it out when it can't.
+- Rules the vocabulary doesn't have (a lock and its key, say) go in a namespaced component, e.g. `"my-game/lock": { "key": "brass-key" }`. Other games ignore it, so say so in the thing's description too.
 
 ## 4. The fun parts (optional)
 - **Doors (required):** at least one door (where visitors arrive). A door can `link` to a door in another world, e.g. `{ "world": "suikoi/world:the-pond", "door": "dock-door" }`. Links are one-way invitations.
