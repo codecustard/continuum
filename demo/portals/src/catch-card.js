@@ -1,15 +1,17 @@
-// A big "new catch" card that pops up when anyone keeps a catch, in any game. Each game passes
+// A big "new catch" card that pops up for the player who kept a catch, in their own game (the
+// others see them catch it and carry it, not a card: demo/portals/src/actions.js). Each game passes
 // its own look (CSS) and its own drawing of the thing (drawArt), so the same take-out record is
 // drawn three different ways. What it shows comes from the record: name, size, who, which game,
-// and the koi's own component data (suikoi/koi.pattern). Animation runs on requestAnimationFrame
+// and the koi's own component data (suikoi/koi.variety). Animation runs on requestAnimationFrame
 // and performance.now, so frame-by-frame recordings capture it.
 
 export const GAME_NAMES = { 'pixel-hop': 'Pixel Hop', 'cozy-island': 'Cozy Island', 'custard-savanna': 'Custard savanna', 'flat-2d': 'Cozy Island', 'custard-3d': '3D view' };
 export const gameName = (id) => GAME_NAMES[id] ?? id;
 
-/** Koi colors from the shared component data (the pattern travels with the catch). */
+/** Koi colors from the shared component data (the variety travels with the catch). */
 export function koiColors(thing) {
-  const pattern = thing?.components?.['suikoi/koi']?.pattern ?? (thing?.name ?? '').toLowerCase();
+  const koi = thing?.components?.['suikoi/koi'];
+  const pattern = koi?.variety ?? koi?.pattern ?? (thing?.name ?? '').toLowerCase();
   return {
     kohaku: { body: '#f7f2e6', spots: ['#e0502d', '#e0502d'] },
     sanke: { body: '#f7f2e6', spots: ['#e0502d', '#2a2420'] },
@@ -42,7 +44,7 @@ export function mountCatchCard(session, { css, art, words, hold = 6500, place = 
     shown = { t0: performance.now(), thing };
     root.style.display = 'block';
   }
-  session.on('took', ({ record, self }) => show(record, self));
+  session.on('took', ({ record, self }) => { if (self) show(record, self); });
 
   function frame() {
     if (shown) {

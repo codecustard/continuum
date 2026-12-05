@@ -21,6 +21,7 @@
   .game .play { display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; pointer-events: none; }
   .game .play span { background: rgba(34,29,43,.85); color: #fff; font-weight: 800; font-size: 15px; padding: 6px 12px; border-radius: 999px; }
   .game.focus .play { display: none; }
+  body.record .game .play, body.record .game h2 .keys { display: none; }
   #cap { min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 26px; font-weight: 800; padding: 6px 16px 12px; }
   #cap small { display: block; font-size: 15px; font-weight: 600; opacity: .75; margin-top: 4px; }
   #end { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(34,29,43,.92); text-align: center; font-weight: 800; font-size: 40px; line-height: 1.3; z-index: 9; }
@@ -43,6 +44,7 @@
   const q = new URLSearchParams(location.search);
   if (q.has('dev')) location.replace('dev.html' + location.search);
   const record = q.has('record');
+  if (record) document.body.classList.add('record');
   const cap = document.getElementById('cap');
   window.setCaption = (html) => { cap.innerHTML = html; cap.style.visibility = html ? 'visible' : 'hidden'; };
   window.endCard = (html) => { const e = document.getElementById('end'); e.innerHTML = html; e.style.display = html ? 'flex' : 'none'; };

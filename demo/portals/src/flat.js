@@ -5,11 +5,13 @@
 
 import { boot, mountPanel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
+import { trackActions } from './actions.js';
 
 const ENGINE = 'cozy-island';
 const LOOK = { shape: 'bean', colors: ['#7bd3ea', '#ff8fab'], description: 'A round little bean with a pink hat.' };
 
 const session = await boot({ engine: ENGINE, look: LOOK });
+const ACT = trackActions(session);
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const W = canvas.width;
@@ -21,7 +23,7 @@ let fishingUntil = 0;
 const panel = mountPanel(session, document.querySelector('#panel'), {
   engineLabel: 'Cozy Island (top-down)',
   describePlayer: (p) => (p.engine === ENGINE ? 'a bean' : `a bean here (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`),
-  onFishStart: () => new Promise((r) => { fishingUntil = performance.now() + 700; setTimeout(r, 700); }),
+  onFishStart: () => new Promise((r) => { fishingUntil = performance.now() + 700; ACT.cast(session.fishable()); setTimeout(r, 700); }),
 });
 
 // ---- input: click to walk, WASD/arrows -------------------------------------------
@@ -174,7 +176,16 @@ const waving = new Map(); // id -> until
 const bubbles = new Map(); // id -> { text, until }
 function custard(at, colors, name, sub, time, self, id) {
   const [x, y] = px(at);
-  const hop = Math.abs(Math.sin(time / 260 + x)) * 2;
+  const hop = Math.abs(Math.sin(time / 260 + x)) * 2 + ACT.lift(id) * 16; // a jump in any game shows as a hop here
+  const carry = ACT.carrying(id);
+  // casting a line in any game: rod and line out to the water, bobber bobbing
+  const water = ACT.casting(id) ? session.fishable() : null;
+  if (water?.at) {
+    const [x2, y2] = px(water.at);
+    ctx.save(); ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 10, y - 16); ctx.quadraticCurveTo((x + x2) / 2, Math.min(y, y2) - 50, x2, y2); ctx.stroke();
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(x2, y2 + Math.sin(time / 120) * 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; const r = 6 + ((time / 40) % 14); ctx.globalAlpha = 1 - r / 20; ctx.beginPath(); ctx.ellipse(x2, y2 + 2, r, r * 0.4, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
   const wave = (waving.get(id) ?? 0) > time;
   ink(() => {
     ctx.translate(x, y - hop);
@@ -188,6 +199,14 @@ function custard(at, colors, name, sub, time, self, id) {
     ctx.fillStyle = 'rgba(255,143,171,.55)'; ctx.beginPath(); ctx.arc(-9, 3, 3, 0, Math.PI * 2); ctx.arc(9, 3, 3, 0, Math.PI * 2); ctx.fill();
     if (wave) { ctx.fillStyle = colors?.[0] ?? '#7bd3ea'; ctx.beginPath(); ctx.arc(15 + Math.sin(time / 90) * 3, -10, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     if (self) { ctx.strokeStyle = RED; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 16 + hop, 20, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    if (carry) { // the catch, held up: a soft pastel koi
+      const k = koiColors(carry.thing);
+      ctx.setLineDash([]); ctx.translate(20, -6); ctx.rotate(-0.5 + Math.sin(time / 300) * 0.08);
+      ctx.fillStyle = k.body; ctx.beginPath(); ctx.ellipse(0, 0, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-16, -5); ctx.lineTo(-16, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = k.spots[0]; ctx.beginPath(); ctx.arc(2, -1, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = k.spots[1]; ctx.beginPath(); ctx.arc(-4, 1, 2, 0, Math.PI * 2); ctx.fill();
+    }
   });
   // players standing together: stack their name tags instead of overlapping them
   let ly = y + 32;
@@ -195,8 +214,11 @@ function custard(at, colors, name, sub, time, self, id) {
   tagsUsed.push({ x, y: ly });
   label(name, x, ly, self ? '#d6336c' : '#3d3552');
   if (sub) label(sub, x, ly + 15, '#7a7090');
+  if (carry) label(`${carry.name} · caught in ${gameName(carry.game)}`, x, ly + (sub ? 30 : 15), '#2f7a5b');
   const b = bubbles.get(id);
+  const news = ACT.caughtText(id);
   if (b && b.until > time) bubble(b.text, x, y - 34);
+  else if (news) bubble(news, x, y - 34);
 }
 
 function bubble(text, x, y) {
@@ -216,7 +238,11 @@ session.on('acted', (a) => {
   waving.set(id, performance.now() + 2000);
   bubbles.set(id, { text: '👋', until: performance.now() + 2000 });
 });
-addEventListener('keydown', (e) => { if (e.target.tagName !== 'INPUT' && e.key.toLowerCase() === 'e') session.send({ t: 'act', verb: 'wave', target: null }); });
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.repeat) return;
+  if (e.key.toLowerCase() === 'e') session.send({ t: 'act', verb: 'wave', target: null });
+  if (e.key === ' ') { e.preventDefault(); ACT.jump(); }
+});
 
 
 // ---- Cozy Island's own scenery (presentation only, never facts) -------------------------------

@@ -12,11 +12,13 @@
 import { boot, mountPanel, travel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { describeOutcome } from '@continuum/world';
+import { trackActions } from './actions.js';
 
 const ENGINE = 'pixel-hop';
 const LOOK = { shape: 'knight', colors: ['#ff5d73', '#2b2d42'], description: 'A tiny pixel knight with a red cape and a big helmet.' };
 
 const session = await boot({ engine: ENGINE, look: LOOK });
+const ACT = trackActions(session);
 const panel = mountPanel(session, document.querySelector('#panel'), {
   engineLabel: 'Pixel Hop (side-scroller)',
   describePlayer: (p) => `a pixel sprite here (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`,
@@ -113,11 +115,12 @@ async function pressed(k) {
     if (!minigame && nearWater()) {
       const a = 0.25 + Math.random() * 0.45;
       minigame = { t0: performance.now(), zone: [a, a + 0.18] };
+      ACT.cast(session.fishable()); // the others see you cast
     } else if (minigame) {
       const v = markerAt(performance.now());
       const hit = v >= minigame.zone[0] && v <= minigame.zone[1];
       minigame = null;
-      if (!hit) { popup = { text: 'It got away!', until: performance.now() + 1800 }; return; }
+      if (!hit) { popup = { text: 'It got away!', until: performance.now() + 1800 }; ACT.reel(); return; }
       popup = { text: 'Hooked!', until: performance.now() + 4000 };
       try {
         const o = await session.fish(window.__fishSeed ?? ''); // the relay picks the seed; the pond's table decides (recordings may fix one)
@@ -130,7 +133,7 @@ async function pressed(k) {
     const d = level.doors.find((d) => Math.abs(d.x - me.x) < 14);
     if (d?.portal) { session.close(); travel(d.portal.link); }
     else if (d?.exit) session.go(d.exit);
-  } else if ((k === ' ' || k === 'z') && me.onGround) { me.vy = -230; me.onGround = false; }
+  } else if ((k === ' ' || k === 'z') && me.onGround) { me.vy = -230; me.onGround = false; ACT.jump(); }
 }
 const markerAt = (t) => (Math.sin((t - (minigame?.t0 ?? 0)) / 260) + 1) / 2;
 
@@ -237,6 +240,20 @@ function sprite(x, y, colors, run, face) {
   rect(x - 3, y - 3, 2, 3 - leg, C.ink); rect(x + 1, y - 3, 2, 2 + leg, C.ink); // legs
 }
 
+// A fishing rod and line, cast toward the way you face; the bobber bobs.
+function rod(x, y, face, t) {
+  const tipX = x + face * 10, tipY = y - 18, bx = x + face * 34, by = FLOOR + 6 + Math.round(Math.sin(t / 140));
+  g.strokeStyle = C.wood2; g.lineWidth = 1; g.beginPath(); g.moveTo(px(x + face * 3), px(y - 8)); g.lineTo(px(tipX), px(tipY)); g.stroke();
+  g.strokeStyle = '#1d1d2b'; g.beginPath(); g.moveTo(px(tipX), px(tipY)); g.lineTo(px(bx), px(by)); g.stroke();
+  rect(bx - 1, by - 1, 3, 3, '#e03131');
+}
+// A caught koi held over the head, as pixels.
+function pixelKoi(x, y, thing, t) {
+  const k = koiColors(thing), bob = Math.floor(t / 300) % 2;
+  rect(x - 6, y + bob, 10, 4, k.body); rect(x - 8, y - 1 + bob, 2, 6, k.body); rect(x + 4, y + 1 + bob, 2, 2, k.body);
+  rect(x - 3, y + bob, 3, 2, k.spots[0]); rect(x + 1, y + 2 + bob, 2, 2, k.spots[1]);
+}
+
 function hiLabel(text, x, y, color = '#1d1d2b', bg = 'rgba(255,248,231,.9)') {
   ctx.font = 'bold 13px ui-monospace, Menlo, monospace';
   const w = ctx.measureText(text).width + 8;
@@ -272,9 +289,14 @@ function draw(t) {
     const dx = tx - s.x;
     s.x += dx * 0.2; s.run = Math.abs(dx) > 0.5 ? s.run + 0.4 : 0; if (Math.abs(dx) > 0.5) s.face = Math.sign(dx);
     shown.set(p.id, s);
-    sprite(s.x - camX, FLOOR - Math.round((0.5 - depth(p.at, level.axis)) * 8), p.look?.colors, s.run, s.face);
+    const sy = FLOOR - Math.round((0.5 - depth(p.at, level.axis)) * 8) - Math.round(ACT.lift(p.id) * 26);
+    sprite(s.x - camX, sy, p.look?.colors, s.run, s.face);
+    if (ACT.casting(p.id)) rod(s.x - camX, sy, s.face, t);
+    if (ACT.carrying(p.id)) pixelKoi(s.x - camX, sy - 22, ACT.carrying(p.id).thing, t);
   }
   sprite(me.x - camX, me.y, LOOK.colors, me.run, me.face);
+  if (minigame) rod(me.x - camX, me.y, me.face, t);
+  if (ACT.carrying('me')) pixelKoi(me.x - camX, me.y - 22, ACT.carrying('me').thing, t);
   // minigame bar
   if (minigame) {
     const bx = me.x - camX - 30, by = me.y - 34;
@@ -306,7 +328,10 @@ function draw(t) {
     lift = tg.x - prevX < 40 ? lift + 1 : 0; prevX = tg.x;
     const y = (tg.y - 20) * S - lift * 18;
     hiLabel(tg.text, (tg.x - camX) * S, y, tg.color);
-    const b = bubbles.get(tg.id); if (b && b.until > t && tg.id !== 'me') hiLabel(b.text, (tg.x - camX) * S, y - 18, '#1d1d2b', '#fff');
+    const b = bubbles.get(tg.id), news = ACT.caughtText(tg.id), carry = ACT.carrying(tg.id);
+    if (b && b.until > t && tg.id !== 'me') hiLabel(b.text, (tg.x - camX) * S, y - 18, '#1d1d2b', '#fff');
+    else if (news) hiLabel(news, (tg.x - camX) * S, y - 18, '#1d1d2b', '#fff3bf');
+    else if (carry && !(tg.id === 'me' && popup && popup.until > t)) hiLabel(`${carry.name} · caught in ${gameName(carry.game)}`, (tg.x - camX) * S, y - 36, '#2b8a3e');
   }
   const mb = bubbles.get('me'); if (mb && mb.until > t) hiLabel(mb.text, (me.x - camX) * S, (me.y - 32) * S, '#1d1d2b', '#fff');
   if (popup && popup.until > t) hiLabel(popup.text, (me.x - camX) * S, (me.y - 46) * S, popup.catch ? '#2b8a3e' : '#1d1d2b', '#fff3bf');
