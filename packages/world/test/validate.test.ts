@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { validateWorld, parseWorld, nounKind } from '../src/index.ts';
 import { load, list, clone } from './helpers.ts';
 
@@ -215,5 +216,8 @@ test('a count over 64 is valid but warns that grid layouts draw at most 64', () 
 });
 
 test('examples/worlds all validate', () => {
-  for (const f of ['lantern-mine', 'sculpture-garden', 'night-market']) assert.deepEqual(validateWorld(load(`../../examples/worlds/${f}.world.json`)).errors, [], f);
+  const dir = new URL('../../../examples/worlds/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith('.world.json'));
+  assert.ok(files.length >= 4);
+  for (const f of files) assert.deepEqual(validateWorld(JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).errors, [], f);
 });
