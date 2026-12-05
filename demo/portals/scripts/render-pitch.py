@@ -130,7 +130,7 @@ async def main():
                 await tap(side, "k"); state["kept"] = True
                 await page.evaluate("(t) => setCaption(t)", CATCH)
             if i == int(END_AT * args.fps):
-                await page.evaluate("document.querySelectorAll('.game').forEach((g) => g.classList.remove('hint')); setCaption(''); endCard('Worlds as data. Games as browsers.<br>Nothing owned by one company.<small>Continuum · an open standard for game worlds</small>')")
+                await page.evaluate("document.querySelectorAll('.game').forEach((g) => g.classList.remove('hint')); setCaption(''); endCard('Continuum<small>an open standard for game worlds</small>')")
             await tick()
             await asyncio.sleep(0)
             await page.screenshot(path=os.path.join(frames_dir, f"{i:05d}.jpg"), type="jpeg", quality=90)

@@ -78,10 +78,16 @@ function buildLevel() {
   for (const d of session.world.body.doors.filter((d) => d.place === place.id && d.link)) {
     doors.push({ x: along(d.at, axis) * W, portal: d, label: d.link.description ?? d.link.world });
   }
-  // A dock or pier reaches out over the water: stretch it from where it stands to the water's middle.
+  // A dock or pier runs from the land to just past the water's edge, centred on where it stands
+  // (the same stretch of the place the top-down and 3D views give it), so whoever stands past its
+  // end is out over the water in every game.
   for (const it of items) {
     const pool = it.kind === 'structure' && /\b(dock|pier|jetty|boardwalk)\b/i.test(`${it.t.name ?? ''} ${it.t.description ?? ''}`) ? pools[0] : null;
-    if (pool) { it.from = Math.min(it.x, pool.x); it.to = Math.max(it.x, pool.x); }
+    if (!pool) continue;
+    const toward = pool.x > it.x ? 1 : -1;
+    const end = pool.x - toward * (pool.w / 2 - 8);
+    const start = Math.min(W, Math.max(0, 2 * it.x - end));
+    it.from = Math.min(start, end); it.to = Math.max(start, end);
   }
   level = { W, items, doors, pools, place, axis };
 }
