@@ -2,6 +2,8 @@
 
 Status: draft · Author: codecustard · Games that need it: games on other chains or storage (none yet; this is groundwork, built only when one asks)
 
+Demo: [`demo/icp`](../../demo/icp/) serves the Lantern Mine record from a canister on a local replica; the MCP reader loads `icp:` references and checks `#sha256-` suffixes when started with `CONTINUUM_DRAFTS=0001`. Still a draft: no game asked for it yet.
+
 ## Problem
 
 Continuum is meant to work from any engine, language or chain. The format already does: worlds, records, rolls and take-outs are plain JSON and integer math. Two things are still tied to specific systems:

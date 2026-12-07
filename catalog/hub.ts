@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 const R = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-const cat = JSON.parse(readFileSync(`${R}/site/catalog.json`, 'utf8'));
+// CATALOG_OUT / HUB_OUT: build from and to other paths (the draft 0001 demo builds a local-only hub this way)
+const cat = JSON.parse(readFileSync(process.env.CATALOG_OUT ?? `${R}/site/catalog.json`, 'utf8'));
 const src = JSON.parse(readFileSync(`${R}/catalog/sources.json`, 'utf8')).records;
 const blobOf = (ref: string) => ref.startsWith('walrus:') ? ref.slice(7) : src.find((s: any) => `sui:${s.sui}` === ref)?.walrus;
 const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
@@ -67,7 +68,7 @@ const games = Object.entries(records.reduce((m: any, r: any) => ((m[r.game] ??= 
     last: rs.map((r: any) => r.published).sort().pop(),
   };
 }).sort((a, b) => (a.last < b.last ? 1 : -1));
-writeFileSync(`${R}/site/hub/hub.json`, JSON.stringify({
+writeFileSync(process.env.HUB_OUT ?? `${R}/site/hub/hub.json`, JSON.stringify({
   updated: cat.updated, commit, records, publishers, games, readers: info.readers ?? [],
   sections: head.slice(2), conf,
   loop: { commit: loop.commit, graded: loop.graded, fixes: loop.fixes_in_review ?? 0, results: loop.results.map((r: any) => ({ task: r.task, passed: r.passed, total: r.total })) },

@@ -1,0 +1,7 @@
+{
+  "about": "Draft 0001 demo: records in sources.json also served from an Internet Computer canister (demo/icp). Read only when the catalog is built with CONTINUUM_DRAFTS=0001; each copy is kept only if its bytes hash the same as the Walrus snapshot. The canister below runs on a local replica, so this resolves only on the machine running it.",
+  "network": "local",
+  "mirrors": [
+    { "walrus": "7ObMe79Xh5kZoi1gC6pcLpaeahRCSd1Ivqum78zPirI", "icp": "atbka-rp777-77775-aaaaq-cai/lantern-mine.world.json" }
+  ]
+}

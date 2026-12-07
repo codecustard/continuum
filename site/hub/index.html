@@ -277,6 +277,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   const pic = (r) => r.img ? `<img alt="" src="${esc(r.img)}">` : r.svg ? r.svg : r.kind === 'takeout' ? koiSvg(r.name) : '';
   const FILTERS = { all: ['All', () => true], free: ['Free to remix', (r) => r.reuse === 'free' || r.reuse === 'credit'], portal: ['Has portals', (r) => (r.links?.length ?? 0) > 0 || (r.doors?.length ?? 0) > 0], fish: ['Has fishing', (r) => (r.tables?.length ?? 0) > 0 || (r.words ?? []).includes('suikoi/koi')], outside: ['From outside games', (r) => r.game === 'hiili'] };
   let filter = 'all', q = '';
+  const icpOf = (r) => (r.mirrors ?? []).find((m) => /^icp:/.test(m)) ?? null; // draft 0001 demo: only in catalogs built with CONTINUUM_DRAFTS=0001
   const match = (r) => !q || [r.name, r.summary, GAME[r.game], r.game, ...(r.words ?? [])].join(' ').toLowerCase().includes(q);
   const drawFilters = () => { $('#filters').innerHTML = Object.entries(FILTERS).map(([k, [l]]) => `<button class="chip" aria-pressed="${k === filter}" data-f="${k}">${esc(l)}</button>`).join(''); };
   const drawWorlds = () => {
@@ -285,7 +286,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       <article class="box w">
         <button class="pic" data-open="${i}" aria-label="Open ${esc(r.name)}">${pic(r)}</button>
         <div class="in"><h3>${esc(r.name)}</h3><p class="small">from ${esc(GAME[r.game] ?? r.game)}${GI[r.game]?.outside ? ' · outside game' : ''}</p>
-          <p class="blurb">${esc(r.summary)}</p><p class="small">${esc(REUSE[r.reuse] ?? r.reuse)}</p>
+          <p class="blurb">${esc(r.summary)}</p><p class="small">${esc(REUSE[r.reuse] ?? r.reuse)}${icpOf(r) ? ' · <span class="pill" style="white-space:nowrap" title="The same bytes are also served from an Internet Computer canister">Also on ICP</span>' : ''}</p>
           <div class="row">${(PLAY[r.name] ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('') || '<span class="btn" aria-disabled="true">Play link soon</span>'}<button class="btn line" data-open="${i}">Details</button></div>
         </div></article>`).join('') : '<p class="empty">Nothing matches. Try another word.</p>') +
       `<a class="add" href="#make"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span style="font:600 20px Fredoka">Your world here</span><span class="small">Describe it, and any game here can load it</span></a>`;
@@ -450,7 +451,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="cpP" style="border-radius:14px">Copy prompt</button><button class="btn line" id="cpR">Copy reference</button>${(PLAY[name] ?? PLAYRUN({ ...r, walrus: r.walrus }) ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
         <dl>
           <dt>License</dt><dd>${(rec?.license ?? r.license) ? esc(rec?.license ?? r.license) + ' · ' + esc(REUSE[r.reuse] ?? '') : 'None: ask the author before remixing'}</dd>
-          <dt>Reference</dt><dd><code>${esc(r.walrus || r.ref)}</code>${r.ref !== r.walrus && r.ref?.startsWith('sui:') ? `<br><code>${esc(r.ref)}</code>` : ''}</dd>
+          <dt>Reference</dt><dd><code>${esc(r.walrus || r.ref)}</code>${r.ref !== r.walrus && r.ref?.startsWith('sui:') ? `<br><code>${esc(r.ref)}</code>` : ''}${icpOf(r) ? `<br><code>${esc(icpOf(r))}</code> <span class="small">same bytes, on ICP</span>` : ''}</dd>
           ${r.parent ? `<dt>Made from</dt><dd><code>${esc(short(r.parent))}</code></dd>` : ''}
         </dl>
       </div>`;
@@ -473,7 +474,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#gpCount').innerHTML = `${items.length} thing${items.length === 1 ? '' : 's'} you can bring into your game · <span class="live"><i></i>${liveN} records listed live on Sui testnet</span>`;
     const card = (r) => `<article class="box w it" data-k="${recs.indexOf(r)}">
       <button class="pic" data-use="${recs.indexOf(r)}" aria-label="Use ${esc(r.name || 'this item')}">${pic(r) || '<span class="small">…</span>'}</button>
-      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(KIND[r.kind]?.[0] ?? r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : !r.latest ? ' · older version' : r.supersedes ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}${r.publisher ? '' : ' · <b>unverified name</b>'}</p>
+      <div class="in"><h3 data-name>${esc(r.name || 'Loading…')}</h3><p class="small">${esc(KIND[r.kind]?.[0] ?? r.kind)}${r.game !== g ? ` · made in ${esc(GAME[r.game] ?? r.game)}` : !r.latest ? ' · older version' : r.supersedes ? ' · latest version' : r.parent ? ' · a remix' : ''}${r.listed ? ' · <span class="live"><i></i>on Sui</span>' : ''}${icpOf(r) ? ' · <span class="pill" style="white-space:nowrap">Also on ICP</span>' : ''}${r.publisher ? '' : ' · <b>unverified name</b>'}</p>
       <div data-body class="blurb">${esc(r.summary ?? '')}</div>
       <div class="row"><button class="btn koi" style="border-radius:14px" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`;
     const packSec = (r) => `<div class="gpsec"><div class="head"><h3>${esc(r.name)}</h3><p class="small">${r.pack.characters.length} characters${r.license ? ' · ' + esc(r.license) : ''} · by ${esc(r.author)}</p></div>
