@@ -80,7 +80,7 @@ One object, shared on its own: a player's sculpture, a weapon, a pet. The body i
 
 - `body.thing` takes everything a thing in a world takes (`is`, `like`, `name`, `description`, `verbs`, `hints`, `components`) except `at`, `table` and `count`, which only make sense in a place.
 - A game shows it however it likes: in an inventory, on a plinth, in a gallery. To put it in a world, a world lists it as a thing (copying it, with `origin.parent` crediting the record when it's a remix).
-- Its own 3D model goes in the shared [`model`](vocabulary.md#components-4) component. `validateThingRecord` in `packages/world` checks it.
+- Its own 3D model goes in the shared [`model`](vocabulary.md#components) component. `validateThingRecord` in `packages/world` checks it.
 
 ### `encounter`
 

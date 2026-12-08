@@ -9,7 +9,7 @@ The first outside game to publish (Hiili, via its developer's agent) shares play
 
 ## Change
 - **`kind: thing`** ([content.md](../content.md#thing)): the envelope plus `body: { vocab, rating, thing }`, where `thing` is a world's thing without `at`, `table` or `count`. Checked by `validateThingRecord`.
-- **`model` component** ([vocabulary.md](../vocabulary.md#components-4)): `{ glb?, vox?, cell_m?, up? }`, each file an `assets` name or a `walrus:`/`https:` reference; `cell_m` required with `vox`. Engines that can load the file draw it; others draw `like`.
+- **`model` component** ([vocabulary.md](../vocabulary.md#components)): `{ glb?, vox?, cell_m?, up? }`, each file an `assets` name or a `walrus:`/`https:` reference; `cell_m` required with `vox`. Engines that can load the file draw it; others draw `like`.
 - Additive within `/0`. `assets` names referenced by `model` must exist.
 
 ```json

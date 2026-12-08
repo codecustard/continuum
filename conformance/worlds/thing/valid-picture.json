@@ -1,0 +1,31 @@
+{
+  "schema": "continuum.content/0",
+  "game": "tiny-room",
+  "kind": "thing",
+  "id": "ant",
+  "name": "Sugar ant",
+  "origin": {
+    "author": "someone",
+    "parent": null,
+    "game": "tiny-room"
+  },
+  "published": "2026-12-01T00:00:00Z",
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "thing": {
+      "is": "tiny-room/ant",
+      "like": "creature",
+      "description": "A small ant with a big appetite.",
+      "components": {
+        "picture": {
+          "image": "art/ant.webp",
+          "alt": "A red cartoon ant holding a sugar cube"
+        }
+      }
+    }
+  },
+  "assets": {
+    "art/ant.webp": "walrus:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  }
+}
