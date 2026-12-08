@@ -144,8 +144,8 @@ function modelComponent(c: Ctx, d: any, p: string) {
   if (d.up !== undefined && d.up !== 'y' && d.up !== 'z') err(c, `${p}.up`, 'must be "y" or "z"');
 }
 
-function thingBase(c: Ctx, t: any, path: string) {
-  if (!isObj(t)) return err(c, path, 'must be an object');
+// `is` (any word) and `like` (a core noun, required when `is` isn't one): shared by things and encounter creatures.
+function isLike(c: Ctx, t: any, path: string) {
   const isKind = t.is === undefined ? (err(c, `${path}.is`, 'required'), 'malformed') : word(c, t.is, `${path}.is`, 'noun');
   if (t.like !== undefined) {
     const lk = word(c, t.like, `${path}.like`, 'noun');
@@ -153,6 +153,11 @@ function thingBase(c: Ctx, t: any, path: string) {
   } else if (isKind === 'extension' || isKind === 'unknown-core') {
     err(c, `${path}.like`, `required when "is" (${t.is}) is not a core noun`);
   }
+}
+
+function thingBase(c: Ctx, t: any, path: string) {
+  if (!isObj(t)) return err(c, path, 'must be an object');
+  isLike(c, t, path);
   str(c, t, 'name', path, { max: LIMITS.name });
   description(c, t, path);
   if (t.verbs !== undefined) {
@@ -215,6 +220,49 @@ export function validateEnvelope(input: unknown): ValidationResult {
   if (typeof r.kind !== 'string' || !SLUG.test(r.kind)) err(c, '$.kind', 'required: a-z0-9- (what it is, e.g. world, thing, run)');
   envelope(c, r, r.kind);
   if (r.body === undefined) err(c, '$.body', 'required');
+  return done();
+}
+
+/** Encounter caps: separate from LIMITS (and the caps conformance section) while 0007 is a draft. */
+export const ENCOUNTER_LIMITS = { waves: 64, creaturesPerWave: 32 };
+
+/**
+ * A record of kind "encounter" (draft proposal 0007): waves of creatures in order, in shared words, so any
+ * game can play another game's encounter. A reader's minimum: spawn each wave's creatures (`like`, `count`)
+ * in order; `boss: true` marks the ones to beat. Game-only data goes in namespaced `components`.
+ */
+export function validateEncounterRecord(input: unknown): ValidationResult {
+  const c: Ctx = { errors: [], warnings: [] };
+  const done = (): ValidationResult => ({ ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings });
+  if (!isObj(input)) { err(c, '$', 'must be an object'); return done(); }
+  const r = input as any;
+  envelope(c, r, 'encounter');
+  const b = r.body;
+  if (!isObj(b)) { err(c, '$.body', 'required object'); return done(); }
+  if (typeof b.vocab !== 'string' || !/^continuum\.vocab\/[0-9]+$/.test(b.vocab)) err(c, '$.body.vocab', 'must be like "continuum.vocab/0"');
+  else if (b.vocab !== 'continuum.vocab/0') (c.newerVocab = true), warn(c, '$.body.vocab', `written against ${b.vocab}; reading with continuum.vocab/0 (newer words are unknown words)`);
+  if (!RATINGS.has(b.rating)) err(c, '$.body.rating', 'must be everyone, teen or mature');
+  description(c, b, '$.body');
+  components(c, b.components, '$.body.components');
+  if (!Array.isArray(b.waves) || b.waves.length === 0) { err(c, '$.body.waves', 'required: a list of at least one wave, in order'); return done(); }
+  if (b.waves.length > ENCOUNTER_LIMITS.waves) err(c, '$.body.waves', `more than ${ENCOUNTER_LIMITS.waves} waves`);
+  b.waves.forEach((w: any, i: number) => {
+    const p = `$.body.waves[${i}]`;
+    if (!isObj(w)) return err(c, p, 'must be an object');
+    str(c, w, 'name', p, { max: LIMITS.name });
+    str(c, w, 'description', p, { max: LIMITS.description });
+    if (!Array.isArray(w.creatures) || w.creatures.length === 0) return err(c, `${p}.creatures`, 'required: a list of at least one creature');
+    if (w.creatures.length > ENCOUNTER_LIMITS.creaturesPerWave) err(c, `${p}.creatures`, `more than ${ENCOUNTER_LIMITS.creaturesPerWave} creatures`);
+    w.creatures.forEach((t: any, j: number) => {
+      const q = `${p}.creatures[${j}]`;
+      if (!isObj(t)) return err(c, q, 'must be an object');
+      isLike(c, t, q);
+      str(c, t, 'name', q, { max: LIMITS.name });
+      if (t.count !== undefined && (!Number.isInteger(t.count) || t.count < 1 || t.count > 1000)) err(c, `${q}.count`, 'must be an integer from 1 to 1000');
+      if (t.boss !== undefined && typeof t.boss !== 'boolean') err(c, `${q}.boss`, 'must be true or false');
+      components(c, t.components, `${q}.components`);
+    });
+  });
   return done();
 }
 

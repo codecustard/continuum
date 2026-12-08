@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, caps, envelope, world-validate, thing-validate, chunk-validate, ed25519, witness-message, takeout, license.
+## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, ed25519, witness-message, takeout, license.
 
 var kit := ""
 var fail := 0
@@ -55,6 +55,13 @@ func _initialize() -> void:
 	for c in _load("cases/thing-validate.json").cases:
 		res.append(V.thing_record(_load(c.input.record)).ok == c.expect.ok)
 	_report("thing-validate", res)
+	res = []
+	for c in _load("cases/encounter-validate.json").cases:
+		var v = V.encounter_record(_load(c.input.record))
+		if v.ok != c.expect.ok:
+			printerr("  encounter-validate %s: got ok=%s %s" % [c.name, v.ok, v.errors.slice(0, 1)])
+		res.append(v.ok == c.expect.ok)
+	_report("encounter-validate", res)
 	res = []
 	for c in _load("cases/chunk-validate.json").cases:
 		res.append(V.chunk(_load(c.input.record), _load(c.input.world)).ok == c.expect.ok)

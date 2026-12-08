@@ -6,7 +6,7 @@
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
-  fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateChunk, parseWorld, worldRef,
+  fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
 } from '../packages/world/src/index.ts';
 
@@ -97,6 +97,11 @@ out('cases/thing-validate.json', {
   section: 'thing-validate', spec: SPEC + 'content.md#thing',
   description: 'validateThingRecord(record): is a record of kind "thing" valid? Match `ok`; matching `first_error_path` is optional.',
   cases: fixtureSection('thing', 'thing-validate', validateThingRecord),
+});
+out('cases/encounter-validate.json', {
+  section: 'encounter-validate', spec: SPEC + 'content.md#encounter', status: 'draft 0007',
+  description: 'validateEncounterRecord(record): is a record of kind "encounter" valid (waves of creatures in order)? Draft proposal 0007: implement only if you read encounters. Match `ok`; matching `first_error_path` is optional.',
+  cases: fixtureSection('encounter', 'encounter-validate', validateEncounterRecord),
 });
 writeFileSync(new URL('worlds/pond.world.json', here), readFileSync(new URL('pond.world.json', pkg), 'utf8'));
 out('cases/chunk-validate.json', {

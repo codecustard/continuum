@@ -1,0 +1,475 @@
+{
+  "schema": "continuum.content/0",
+  "game": "tiny-arena",
+  "kind": "encounter",
+  "id": "backyard",
+  "name": "Backyard",
+  "origin": {
+    "author": "someone",
+    "parent": null,
+    "game": "tiny-arena"
+  },
+  "published": "2026-12-01T00:00:00Z",
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "description": "Geese, then one big goose.",
+    "waves": [
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      },
+      {
+        "creatures": [
+          {
+            "is": "creature"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "section": "encounter-validate",
+  "spec": "https://github.com/codecustard/continuum/blob/main/docs/content.md#encounter",
+  "status": "draft 0007",
+  "description": "validateEncounterRecord(record): is a record of kind \"encounter\" valid (waves of creatures in order)? Draft proposal 0007: implement only if you read encounters. Match `ok`; matching `first_error_path` is optional.",
+  "cases": [
+    {
+      "name": "valid/game-data.json",
+      "input": {
+        "record": "worlds/encounter/valid-game-data.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
+      "name": "valid/minimal.json",
+      "input": {
+        "record": "worlds/encounter/valid-minimal.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
+      "name": "valid/sugar-vs-ants.json",
+      "input": {
+        "record": "worlds/encounter/valid-sugar-vs-ants.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
+      "name": "invalid/bad-envelope.json",
+      "input": {
+        "record": "worlds/encounter/invalid-bad-envelope.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.published"
+      }
+    },
+    {
+      "name": "invalid/bare-component.json",
+      "input": {
+        "record": "worlds/encounter/invalid-bare-component.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves[1].creatures[0].components[\"stats\"]"
+      }
+    },
+    {
+      "name": "invalid/boss-not-boolean.json",
+      "input": {
+        "record": "worlds/encounter/invalid-boss-not-boolean.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves[1].creatures[0].boss"
+      }
+    },
+    {
+      "name": "invalid/component-too-big.json",
+      "input": {
+        "record": "worlds/encounter/invalid-component-too-big.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.components[\"tiny-arena/rules\"]"
+      }
+    },
+    {
+      "name": "invalid/count-zero.json",
+      "input": {
+        "record": "worlds/encounter/invalid-count-zero.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves[0].creatures[0].count"
+      }
+    },
+    {
+      "name": "invalid/empty-wave.json",
+      "input": {
+        "record": "worlds/encounter/invalid-empty-wave.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves[0].creatures"
+      }
+    },
+    {
+      "name": "invalid/empty-waves.json",
+      "input": {
+        "record": "worlds/encounter/invalid-empty-waves.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves"
+      }
+    },
+    {
+      "name": "invalid/extension-without-like.json",
+      "input": {
+        "record": "worlds/encounter/invalid-extension-without-like.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves[1].creatures[0].like"
+      }
+    },
+    {
+      "name": "invalid/like-not-core.json",
+      "input": {
+        "record": "worlds/encounter/invalid-like-not-core.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves[1].creatures[0].like"
+      }
+    },
+    {
+      "name": "invalid/no-description.json",
+      "input": {
+        "record": "worlds/encounter/invalid-no-description.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.description"
+      }
+    },
+    {
+      "name": "invalid/no-rating.json",
+      "input": {
+        "record": "worlds/encounter/invalid-no-rating.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.rating"
+      }
+    },
+    {
+      "name": "invalid/no-vocab.json",
+      "input": {
+        "record": "worlds/encounter/invalid-no-vocab.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.vocab"
+      }
+    },
+    {
+      "name": "invalid/no-waves.json",
+      "input": {
+        "record": "worlds/encounter/invalid-no-waves.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves"
+      }
+    },
+    {
+      "name": "invalid/too-many-waves.json",
+      "input": {
+        "record": "worlds/encounter/invalid-too-many-waves.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.waves"
+      }
+    },
+    {
+      "name": "invalid/wrong-kind.json",
+      "input": {
+        "record": "worlds/encounter/invalid-wrong-kind.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.kind"
+      }
+    }
+  ]
+}
