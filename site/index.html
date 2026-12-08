@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Continuum</title>
-<meta name="description" content="An open standard on Sui for games that build on each other's objects.">
+<meta name="description" content="A small open format for game pieces, so games can build on each other's characters, items and worlds, with credit.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://codecustard.github.io/continuum/">
 <meta property="og:title" content="Continuum: games that build on each other">
-<meta property="og:description" content="An open standard on Sui. Read, extend and derive from any game's objects.">
+<meta property="og:description" content="A small open format for game pieces. Show, extend and build on any game's characters, items and worlds, with credit.">
 <meta property="og:image" content="https://codecustard.github.io/continuum/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Continuum: games that build on each other">
-<meta name="twitter:description" content="An open standard on Sui. Read, extend and derive from any game's objects.">
+<meta name="twitter:description" content="A small open format for game pieces. Show, extend and build on any game's characters, items and worlds, with credit.">
 <meta name="twitter:image" content="https://codecustard.github.io/continuum/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,22 +158,23 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     Continuum
   </a>
   <a class="l" href="story/">Why Continuum</a>
-  <a class="l" href="#rules">Standard</a>
+  <a class="l opt" href="#rules">How it works</a>
   <a class="l opt" href="#levels">Integrate</a>
   <a class="l opt" href="#roadmap">Roadmap</a>
   <a class="l" href="demo/">Demo</a>
+  <a class="l" href="hub/">Hub</a>
   <a class="l" href="https://github.com/codecustard/continuum">GitHub</a>
 </div></nav>
 
 <header class="band hero" id="top"><div class="wrap">
   <h1>Games that build on each other.</h1>
   <div>
-    <p class="lede">Continuum is an open standard on Sui. Any game can read another game's objects, attach its own data to them, and make new things from them, with lineage anyone can check. No permission or partnership needed.</p>
+    <p class="lede">Continuum is a small open format for game pieces: characters, items, places, whole worlds. Any game can show another game's pieces its own way, make new things from them, and credit where they came from. No permission or partnership needed.</p>
     <div class="ctas">
-      <a class="btn p" href="https://github.com/codecustard/continuum/blob/main/docs/sui/standard.md">Read the standard</a>
+      <a class="btn p" href="https://github.com/codecustard/continuum/blob/main/docs/start.md">Start in one page</a>
       <a class="btn" href="demo/">See the demo</a>
     </div>
-    <p class="status"><b>Draft v0.</b> On Sui testnet, with a live demo: a run from one game, read and remixed in another. MIT licensed.</p>
+    <p class="status"><b>Draft v0.</b> 18 published pieces from 7 games, three demo games drawing the same pond, readers in TypeScript, C++ and Godot. MIT licensed.</p>
   </div>
 </div></header>
 
@@ -185,108 +186,94 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   </figure>
   <figure class="vid">
     <h2>What works today (testnet)</h2>
-    <video src="media/continuum-demo.mp4" poster="media/continuum-demo.jpg" muted controls playsinline preload="metadata" aria-label="60-second demo: a level from Every One Counts, registered on Sui, read and remixed in another app"></video>
-    <figcaption>60 seconds, recorded against the live sites: a level made in Every One Counts, registered on Sui, read and remixed in another app, with the link back checked on chain. <a href="demo/">Try the demo</a>.</figcaption>
+    <video src="media/continuum-demo.mp4" poster="media/continuum-demo.jpg" muted controls playsinline preload="metadata" aria-label="60-second demo: a level from Every One Counts, read and remixed in another app"></video>
+    <figcaption>60 seconds, recorded against the live sites: a level made in Every One Counts, read and remixed in another app, with the link back to where it came from. <a href="demo/">Try the demo</a>.</figcaption>
   </figure>
 </div></section>
 
 <section class="ped" aria-label="Example lineage across games">
-  <div class="fig" id="fig"><svg id="ped" role="img" aria-label="A koi from Suikoi carries a slot from Tindahan and has a dish and a dragon made from it; a badge is made from the dish. A collectible from an outside collection and an item on another chain each lead to a fan game's record."></svg></div>
+  <div class="fig" id="fig"><svg id="ped" role="img" aria-label="A koi from Suikoi carries data from Tindahan and has a dish and a dragon made from it; a badge is made from the dish. A collectible from an outside collection and an item from another system each lead to a fan game's record."></svg></div>
   <div class="legend">
-    <span><svg viewBox="0 0 42 10"><path d="M0 5H42" stroke="#fff" stroke-width="2.4"/></svg><i>Made with <code>derive</code>: verified, source was present</i></span>
-    <span><svg viewBox="0 0 42 10"><path d="M2 5H42" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/></svg><i>Made with <code>claim</code>: unverified, other chain</i></span>
-    <span><svg viewBox="0 0 42 10"><path d="M0 5H42" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 4"/></svg><i>Another game's data in an open slot</i></span>
+    <span><svg viewBox="0 0 42 10"><path d="M0 5H42" stroke="#fff" stroke-width="2.4"/></svg><i>Made from: credit link, checked</i></span>
+    <span><svg viewBox="0 0 42 10"><path d="M2 5H42" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/></svg><i>Made from: credit link, claimed</i></span>
+    <span><svg viewBox="0 0 42 10"><path d="M0 5H42" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 4"/></svg><i>Another game's data on it</i></span>
   </div>
 </section>
 
 <section class="band" id="rules"><div class="wrap">
-  <h2>Three rules. Nothing else.</h2>
-  <p style="color:var(--muted)">A game follows the rules that apply to it. Field names, stats and everything else stay up to each game, so shared conventions can come from use instead of committees.</p>
+  <h2>One small core. Pick the rest.</h2>
+  <p style="color:var(--muted)">Every game needs the core. Everything else is prebuilt so you don't have to design it, and optional so you can skip it or do it your own way.</p>
   <div class="rules">
     <div class="rule">
-      <div><h3>Open slots</h3><p>Your object exposes <code>uid_mut</code>. Other games attach their data under a key struct only they can create, so no game can touch another's slot. Owners can lock an object to stop new slots.</p></div>
-      <pre><code><span class="k">public fun</span> uid_mut(koi: &amp;<span class="k">mut</span> Koi): &amp;<span class="k">mut</span> UID {
-    <span class="k">assert!</span>(!koi.locked, ELocked);
-    &amp;<span class="k">mut</span> koi.id
-}</code></pre>
+      <div><h3>The core: a record</h3><p>A small JSON file: which game, what kind, who made it, what it was made from, its license, and a body. Pieces say what they <code>is</code> and what they're <code>like</code>, so a game that doesn't know a koi still draws a creature. Read it, check it, draw it.</p></div>
+      <pre><code>{ <span class="s">"is"</span>: <span class="s">"suikoi/koi"</span>,
+  <span class="s">"like"</span>: <span class="s">"creature"</span>,
+  <span class="s">"name"</span>: <span class="s">"Showa"</span>,
+  <span class="s">"description"</span>: <span class="s">"Black, red and white."</span> }</code></pre>
     </div>
     <div class="rule">
-      <div><h3>Verified provenance</h3><p>Anything made from another object stores a record from <code>derive</code>. The source has to be in the same transaction, so the link can't be faked. Sources on other chains use <code>claim</code> and are marked unverified.</p></div>
-      <pre><code><span class="k">let</span> from = provenance::derive(MyGame {}, &amp;koi, ctx);
-<span class="c">// from.is_verified() == true
-// from.source_is&lt;Koi&gt;() == true</span></code></pre>
+      <div><h3>Prebuilt: pick any</h3><p>Ready-made pieces for what most games need. <b>Worlds</b> (places, exits, doors). <b>Shared rolls</b>, so a catch comes out the same in every game. <b>Take-outs</b>: players keep what they got and carry it on. <b>Packs and runs</b>. <b>Sizes, owners, 3D models, pictures.</b> Use one, all or none.</p></div>
+      <pre><code><span class="c">// a catch every game agrees on</span>
+roll(table, seed)
+  <span class="c">// → { "is": "suikoi/koi", … }</span></code></pre>
     </div>
     <div class="rule">
-      <div><h3>Manifest</h3><p>Link a manifest from your package's record in Sui's Move Registry. It says what your fields mean, which types you make and read, and how your art and data are licensed.</p></div>
-      <pre><code>package_info.set_metadata(
-    <span class="s">"continuum.manifest"</span>,
-    <span class="s">"https://…/manifest.json"</span>);</code></pre>
+      <div><h3>Your own: anything else</h3><p>Think you have a better way? Use your own words and data, namespaced to your game (<code>mygame/…</code>). Other games ignore what they don't know and fall back to <code>like</code>. Shared pieces come from use: when several games do the same thing, it can become prebuilt.</p></div>
+      <pre><code><span class="s">"components"</span>: {
+  <span class="s">"size"</span>: { <span class="s">"value"</span>: 31, <span class="s">"unit"</span>: <span class="s">"cm"</span> },
+  <span class="s">"mygame/charm"</span>: { <span class="s">"guests"</span>: 3 } }</code></pre>
     </div>
   </div>
-  <p class="out"><b>Left out on purpose:</b> trust and anti-cheat, balance, shared stat names, economy. Each game decides what it trusts.</p>
+  <p class="out"><b>Left out on purpose:</b> art style, balance, shared stat names, economy, trust. Each game decides how pieces look and how much to trust what comes in.</p>
 </div></section>
 
 <section class="band why"><div class="wrap">
   <h2>Why build on it</h2>
   <div class="three">
-    <div><h3>Start with players</h3><p>Your game can open with objects people already own and care about, instead of an empty inventory.</p></div>
-    <div><h3>Outlive your game</h3><p>What players earn stays on chain in their wallets. The next game, or a remix of yours, can pick it up.</p></div>
-    <div><h3>Players never see the chain</h3><p>Social sign-in and sponsored gas mean no wallet popups during play. On-chain moments are rare and batched into one transaction.</p></div>
+    <div><h3>Start with players</h3><p>Your game can open with characters and things people already made and care about, instead of an empty inventory.</p></div>
+    <div><h3>Outlive your game</h3><p>What players make and keep is a record anyone can load. The next game, or a remix of yours, can pick it up.</p></div>
+    <div><h3>Credit travels</h3><p>Every piece carries its maker, its license and what it came from, so reuse links back to the original instead of erasing it.</p></div>
   </div>
 </div></section>
 
 <section class="band" id="levels"><div class="wrap">
   <h2>Join at any level</h2>
-  <p style="color:var(--muted)">Each level is optional and they stack. An existing Sui game can add them with a normal package upgrade.</p>
+  <p style="color:var(--muted)">Pick what your game needs. Each level has its own tests, so you know when you're done.</p>
   <ol class="levels">
-    <li><span class="n">0</span><div><h3>Read</h3><p>Do nothing. Read any object over RPC.</p></div><p class="get">Use other games' objects in yours.</p></li>
-    <li><span class="n">1</span><div><h3>Manifest</h3><p>Publish a manifest and link it from your MVR record.</p></div><p class="get">Other builders can find you and know what your fields mean.</p></li>
-    <li><span class="n">2</span><div><h3>Derive</h3><p>Use <code>derive</code> when you make things from others' objects.</p></div><p class="get">Verified lineage back to the source.</p></li>
-    <li><span class="n">3</span><div><h3>Open slots</h3><p>Expose <code>uid_mut</code> with a lock flag.</p></div><p class="get">Other games can build on your objects.</p></li>
+    <li><span class="n">1</span><div><h3>Reader</h3><p>Load other games' things and worlds, check them, draw them your way.</p></div><p class="get">Your game shows pieces from other games.</p></li>
+    <li><span class="n">2</span><div><h3>Roller</h3><p>Add shared rolls and take-outs.</p></div><p class="get">Catches and drops match everywhere; players carry them between games.</p></li>
+    <li><span class="n">3</span><div><h3>Publisher</h3><p>Put your own pieces out as records.</p></div><p class="get">Other games can build on yours, and credit you.</p></li>
+    <li><span class="n">+</span><div><h3>Credit on Sui (optional)</h3><p>A small object per record whose made-from link can't be faked.</p></div><p class="get">Verified lineage, when you need it.</p></li>
   </ol>
 </div></section>
 
 <section class="band" style="background:var(--soft)"><div class="wrap ex">
   <div>
-    <h2>A second game, in a few lines</h2>
-    <p style="color:var(--muted)">A restaurant game shows off a player's koi, keeps a count of guests it charmed on the koi itself, and cooks a signature dish in its pattern. It never asked the koi game for anything.</p>
-    <p style="color:var(--muted)">Collections that don't know about Continuum work too: keep a record your game owns that points at the item through <code>derive</code>.</p>
+    <h2>Show another game's piece, in a few lines</h2>
+    <p style="color:var(--muted)">Load a published record, check it, and draw it as your own piece for its <code>like</code>, or its 3D model if you can. It never asked the other game for anything.</p>
+    <p style="color:var(--muted)">Readers ready to copy: TypeScript, a one-header C++ library, and a Godot addon. Using a coding agent? Point it at <a href="https://github.com/codecustard/continuum/blob/main/AGENTS.md">AGENTS.md</a>.</p>
   </div>
   <div class="codebox">
     <button class="copy" type="button" id="copy">Copy</button>
-<pre id="excode"><code><span class="k">use</span> continuum::provenance::{Self, Provenance};
-<span class="k">use</span> sui::dynamic_field <span class="k">as</span> df;
+<pre id="excode"><code><span class="k">import</span> { validateThingRecord } <span class="k">from</span> <span class="s">'@continuum/world'</span>;
 
-<span class="k">public struct</span> Tindahan <span class="k">has</span> drop {}            <span class="c">// your witness</span>
-<span class="k">public struct</span> GuestsCharmed <span class="k">has</span> copy, drop, store {}
+<span class="k">const</span> rec = <span class="k">await</span> fetch(aggregator + blobId).then(r =&gt; r.json());
+<span class="k">const</span> check = validateThingRecord(rec);
+<span class="k">if</span> (!check.ok) <span class="k">throw new</span> Error(check.errors[0].message);
 
-<span class="k">public struct</span> Dish <span class="k">has</span> key, store {
-    id: UID,
-    from: Provenance,
-}
-
-<span class="k">public fun</span> charm_guest(koi: &amp;<span class="k">mut</span> Koi) {
-    <span class="c">// keep our own count on their object</span>
-    <span class="k">let</span> uid = koi.uid_mut();
-    <span class="k">if</span> (df::exists(uid, GuestsCharmed {})) {
-        <span class="k">let</span> n: &amp;<span class="k">mut</span> u64 = df::borrow_mut(uid, GuestsCharmed {});
-        *n = *n + 1;
-    } <span class="k">else</span> {
-        df::add(uid, GuestsCharmed {}, 1u64);
-    };
-}
-
-<span class="k">public fun</span> cook(koi: &amp;Koi, ctx: &amp;<span class="k">mut</span> TxContext): Dish {
-    <span class="c">// a signature dish in the koi's pattern, with verified lineage</span>
-    <span class="k">let</span> from = provenance::derive(Tindahan {}, koi, ctx);
-    Dish { id: object::new(ctx), from }
-}</code></pre>
+<span class="k">const</span> t = rec.body.thing;
+<span class="c">// your own piece for what it's like: a creature, a rock, a light…</span>
+spawn(t.components?.model ?? myPieceFor(t.like ?? t.is), {
+  name: t.name,
+  credit: rec.origin.author,      <span class="c">// who made it</span>
+  license: rec.license,
+});</code></pre>
   </div>
 </div></section>
 
 <section class="band" id="roadmap"><div class="wrap">
   <h2>Where it stands</h2>
-  <p style="color:var(--muted)">The proof is two games sharing one object. The final spec gets written after that, from what actually got used.</p>
+  <p style="color:var(--muted)">The proof is games that didn't plan it sharing pieces. The final spec gets written from what actually got used.</p>
   <table class="stack">
     <thead><tr><th>Status</th><th>Step</th><th>Notes</th></tr></thead>
     <tbody id="road"></tbody>
@@ -296,14 +283,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <section class="band help"><div class="wrap">
   <h2>Help build it</h2>
   <div class="asks">
-    <div><h3>Build the second game</h3><p>Read koi, attach a slot, derive something new. Small and weird is welcome.</p></div>
-    <div><h3>TypeScript SDK</h3><p>Read helpers and transaction builders, including <code style="background:rgba(255,255,255,.18);color:#fff">derive</code> on items held in a Kiosk.</p></div>
-    <div><h3>Indexer</h3><p>Follow the events, build lineage trees, keep snapshots for testnet resets.</p></div>
-    <div><h3>Poke holes in the standard</h3><p>Read the rules and the decision log. Tell us what breaks.</p></div>
+    <div><h3>Show one object</h3><p>Put one piece from another game into yours, with credit. An afternoon. Small and weird is welcome.</p></div>
+    <div><h3>Share one object</h3><p>Turn something your players make into a record. Check it with the validator, publish it, see it in the hub.</p></div>
+    <div><h3>Port a reader</h3><p>Another language or engine. The test kit tells you when it's right.</p></div>
+    <div><h3>Poke holes</h3><p>Read the start page and the decision log. Tell us what breaks or what's too hard.</p></div>
   </div>
   <div class="ctas">
     <a class="btn w" href="https://github.com/codecustard/continuum/issues">Open an issue</a>
-    <a class="btn" href="https://github.com/codecustard/continuum/blob/main/docs/sui/integrating.md">Read the integration guide</a>
+    <a class="btn" href="https://github.com/codecustard/continuum/blob/main/docs/start.md">Start in one page</a>
     <a class="btn" href="https://github.com/codecustard/continuum/blob/main/docs/decisions.md">See the decisions</a>
   </div>
 </div></section>
@@ -316,13 +303,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <script>
 {
 const road=[
-  ['done','Package: provenance','Written and tested; manifests link through MVR'],
-  ['done','Published on Sui testnet','Package 0xc2d9…96e8; IDs in deployments/'],
-  ['next','Koi package','First object with open slots, from Suikoi'],
-  ['plan','Indexer and snapshots','Lineage from events; survives testnet wipes'],
-  ['plan','TypeScript SDK','Reads and transaction builders'],
-  ['plan','Game on an outside collection','Records through derive, no changes to the collection'],
-  ['plan','Second game on koi','The proof: two games, one object'],
+  ['done','Records and shared words','Envelope, things, worlds, vocabulary; tests any language can run'],
+  ['done','Readers in three languages','TypeScript, C++ (one header), Godot addon'],
+  ['done','Shared rolls and take-outs','Same catch in every game; keep it and carry it'],
+  ['done','Hub','Every published piece, by game, with credit'],
+  ['done','First outside game','A voxel MMO shares player sculptures'],
+  ['next','Encounters and pictures','Drafts: waves of creatures; a 2D picture any game can show'],
+  ['plan','Open index','Find pieces without a hand-kept list'],
   ['plan','One-page spec, then freeze','Written from what the games used']
 ];
 const label={done:'Done',next:'Next',plan:'Planned'};
@@ -330,12 +317,12 @@ document.getElementById('road').innerHTML=road.map(([s,a,b])=>`<tr><td><span cla
 
 const nodes=[
   {id:'koi',t:'Koi',s:'Suikoi',w:[60,60],n:[20,16]},
-  {id:'slot',slot:1,t:'Tindahan’s slot on it',w:[84,138],n:[56,88]},
+  {id:'slot',slot:1,t:'Tindahan’s data on it',w:[84,138],n:[56,88]},
   {id:'dish',t:'Dish',s:'Tindahan, in the koi’s pattern',w:[470,26],n:[150,150]},
   {id:'dragon',t:'Dragon',s:'Suikoi, ascended from the koi',w:[470,150],n:[150,302]},
   {id:'badge',t:'Badge',s:'Any game, made from the dish',w:[880,26],n:[186,226]},
   {id:'one',t:'A collectible',s:'Collection that doesn’t know us',w:[60,286],n:[20,402]},
-  {id:'eth',t:'Item on another chain',s:'eip155:1/erc721:0x…/771',w:[60,386],n:[20,560]},
+  {id:'eth',t:'Item from elsewhere',s:'another game or system',w:[60,386],n:[20,560]},
   {id:'rec',t:'Record',s:'A fan game’s record',w:[470,336],n:[150,478]}
 ];
 const edges=[['koi','dish','derive'],['koi','dragon','derive'],['dish','badge','derive'],['one','rec','derive'],['eth','rec','claim'],['slot','koi','slot-l']];
