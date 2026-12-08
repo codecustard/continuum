@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AI made games infinite. Nothing makes them add up. How a 2021 idea called Playerspace became Continuum: links between games, so every new game makes the ones before it more valuable.">
+<meta property="og:title" content="Games That Add Up: From Playerspace (2021) to Continuum">
+<meta property="og:description" content="AI made games infinite. Nothing makes them add up.">
+<meta property="og:image" content="https://codecustard.github.io/continuum/og.png">
+<title>Why Continuum: Games That Add Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Same look as the hub: forest #17302A, meadow #EEF4E8, pond blue #2E8BC0, koi orange #F2643A; Fredoka titles, Nunito text.
+   One long read: a narrow column, the 2021 screenshots as framed exhibits, the two diagrams redrawn in the hub palette. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#EEF4E8,#0F1C17);--card:light-dark(#FFFFFF,#18291F);--ink:light-dark(#17302A,#E7F2E4);--soft:light-dark(#4A6159,#A2B8A8);
+ --line:light-dark(#C9D8BF,#2C4436);--pill:light-dark(#E2EED8,#22382B);--forest:#17302A;--blue:#2E8BC0;--koi:#F2643A;
+ --tint:light-dark(#FDE7DE,#3A2219)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,52px);font-weight:700}
+h2{font-size:clamp(24px,3.2vw,30px);font-weight:600;margin-top:56px;margin-bottom:14px}
+a{color:light-dark(#1C5F8C,#7cc0ee)}
+a:focus-visible{outline:3px solid var(--koi);outline-offset:2px}
+header{background:var(--forest);color:#F4F8EF;position:sticky;top:0;z-index:5}
+header .wrap{max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.logo{display:flex;align-items:center;gap:10px;font:700 24px Fredoka;color:#F4F8EF;text-decoration:none}
+header nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}header nav a{color:#F4F8EF;text-decoration:none}
+header nav a[aria-current]{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--koi);text-decoration-thickness:3px}
+article{max-width:720px;margin:0 auto;padding:48px 24px 80px}
+.lede{font:600 clamp(22px,3vw,27px)/1.35 Fredoka,system-ui,sans-serif;margin:22px 0 8px}
+.by{color:var(--soft);font-weight:700;font-size:15px;margin:10px 0 28px}
+p{margin:0 0 18px}
+ul,ol{padding-left:24px;margin:0 0 20px}li{margin-bottom:10px}
+strong{font-weight:800}
+figure{margin:28px 0 30px}
+figure.shot{margin-inline:-8px}
+figure.shot img{display:block;width:100%;height:auto;border-radius:14px;border:2px solid var(--line);background:#FAFAF7}
+figure.diagram{background:var(--card);border-radius:20px;padding:18px 18px 8px;box-shadow:0 2px 0 var(--line)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--soft);font-size:15px;margin-top:10px;font-style:italic}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:8px 0 24px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 16px Fredoka,system-ui,sans-serif}
+td:first-child{font-weight:800}
+th:last-child,td:last-child{background:var(--tint)}
+.end{margin-top:40px;padding:24px 26px;background:var(--forest);color:#F4F8EF;border-radius:22px}
+.end p{margin:0 0 12px}.end a{color:#9fd6f7}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:999px;font:800 16px Nunito;text-decoration:none;background:var(--koi);color:#1B0F0A}
+.btn.ghost{background:transparent;color:#F4F8EF;border:2px solid #F4F8EF}
+/* diagram colours */
+.d-edge{stroke:light-dark(#8AA595,#5F7C6C)}.d-fill-edge{fill:light-dark(#8AA595,#5F7C6C)}
+.d-box{fill:none;stroke:light-dark(#8AA595,#5F7C6C);stroke-width:1.25}
+.d-hot{fill:var(--tint);stroke:var(--koi);stroke-width:2}
+.d-ink{fill:var(--ink)}.d-soft{fill:var(--soft)}
+@media(max-width:600px){figure.diagram svg{min-width:600px}body{font-size:17px}header .wrap{padding:10px 16px}article{padding:32px 16px 64px}figure.shot{margin-inline:0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="../"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
+  <nav aria-label="Main"><a href="./" aria-current="page">Why Continuum</a><a href="../hub/">Hub</a><a href="../portals/">Demo</a><a href="https://github.com/codecustard/continuum">GitHub</a></nav>
+</div></header>
+
+<article>
+<h1>Games That Add Up: From Playerspace (2021) to Continuum</h1>
+<p class="by">By 0xccgg · November 21, 2026</p>
+
+<p class="lede">AI made games infinite. Nothing makes them add up.</p>
+<p>Anyone can now prompt a game into existence in an afternoon. Thousands of them ship every week. Almost all of them are islands: their characters, items, levels and stories die with the tab they were played in. The next game starts from zero.</p>
+<p>I think the next big thing in games isn't a better generator. It's a way for games to build on each other, so every new game makes the ones before it more valuable instead of burying them.</p>
+
+<h2>Where this started: Playerspace, 2021</h2>
+<p>In April 2021 I started a mind map called <strong>Playerspace</strong>. The one-line pitch was "like NPM, but for games." The notes said:</p>
+<figure class="shot"><img src="img/idea-files.webp" width="1600" height="211" alt="My idea files: Playerspace, started 4/24/2021" loading="lazy"><figcaption>My idea notes: Playerspace started April 24, 2021.</figcaption></figure>
+<ul>
+<li><strong>Intertwined communities.</strong> A platform where game creators build communities that overlap with other games, the way YouTubers shout out each other's channels.</li>
+<li><strong>Cross-promotion that respects players.</strong> An RPG adds a side quest built with another creator. It's fun on its own, and it introduces the player to the other game. Advertising that's actually content.</li>
+<li><strong>Playerspace files.</strong> "The simplest interface to share game data between games." A file describes a level or object by type and position. A first-person shooter can load a 2D platformer level and render it in 3D. Creators include as much or as little as they want; more attributes give others more to work with.</li>
+<li><strong>Cloud assets.</strong> Creators host their assets once. Other games reference them, so nobody maintains copies.</li>
+</ul>
+<figure class="shot"><img src="img/overview.webp" width="1600" height="785" alt="Playerspace overview mind map" loading="lazy"><figcaption>The original overview: cross-promotion, "like NPM but for games," and an API for cross-play.</figcaption></figure>
+<figure class="shot"><img src="img/playerspace-file.webp" width="1600" height="888" alt="Playerspace File and Cloud Assets notes" loading="lazy"><figcaption>The Playerspace File: a shooter loading a 2D platformer level and rendering it its own way.</figcaption></figure>
+<p>The use-case map linked virtual worlds (Birdpals, Jackoland, Toonkins, Kingfall) to shared spaces like a town and an arcade room, minigames played across all of them, a Twitch channel whose viewers played along, and a real-world restaurant business tied to a cooking minigame.</p>
+<figure class="shot"><img src="img/use-cases.webp" width="1292" height="1070" alt="Playerspace use-case map: virtual worlds, shared town and arcade, minigames, Twitch, a real restaurant" loading="lazy"><figcaption>The 2021 use-case map.</figcaption></figure>
+<p>Then I shelved it. Interop between games felt like a job for a well-funded studio, not one developer. Two things changed: AI made building games cheap enough for one person, and chains like Sui made it possible to share objects between games without anyone owning the middle.</p>
+
+<h2>The problem: a flood of silos</h2>
+<p>Indie games already have a discovery problem, and AI multiplies it. Every platform is its own island:</p>
+<ul>
+<li><strong>Stores</strong> (Steam, itch.io, Newgrounds) list games side by side. Games compete for the same attention; they never help each other.</li>
+<li><strong>Creation platforms</strong> (Roblox, Fortnite, the new AI game makers) let you remix, but only inside their walls. Your creation lives and dies on their servers, ranked by their algorithm.</li>
+<li><strong>AI generators</strong> make the flood bigger. More games, same silos, so each new one is harder to find than the last.</li>
+</ul>
+<p>Remixing alone isn't new. TikTok, Newgrounds and Steam Workshop have done it for years. What's missing is the part the web figured out long ago: links between independent sites, and a way to find things by following them.</p>
+
+<h2>The idea: backlinks for games</h2>
+<p>Continuum is Playerspace grown up: when one game uses another game's objects, that's a link, and links are how games get found.</p>
+<p>Think of how the early web worked. A page that many other pages linked to was probably worth reading, and search engines ranked it higher. Site owners linked to each other because links brought visitors both ways.</p>
+<p>Now apply that to games:</p>
+<ul>
+<li>A koi bred in my fishing game shows up in someone else's racing game. That's a link back to the fishing game.</li>
+<li>A player meets that koi, sees where it came from, and can follow it home.</li>
+<li>Games whose objects get used, extended and played elsewhere rise in discovery. Games that build on popular objects inherit an audience on day one.</li>
+</ul>
+<p>It's not remix, it's <strong>mixing</strong>. Each new game is a hop, and players carry their stuff, and its story, from hop to hop.</p>
+
+<h2>Every medium that grew had links. Games only link out.</h2>
+<p>The web, YouTube and Twitch each found a way for independent creators to send audiences to each other. That link is why they snowball. Games have socials, but those are word of mouth: Discord, trailers and streams point at a game from outside it. A backlink lives inside the page, a collab inside the video, a raid inside the stream. Games have no link inside the medium itself.</p>
+<figure class="diagram wide">
+<svg viewBox="0 0 760 392" role="img" aria-label="Games get the link that the web, YouTube and Twitch already have" font-size="13" font-family="Nunito, system-ui, sans-serif">
+<defs><marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill-edge"/></marker></defs>
+<text x="24" y="34" font-size="16" font-weight="700" class="d-ink" font-family="Fredoka, system-ui, sans-serif">Games get the link that the web, YouTube and Twitch already have</text>
+<text x="24" y="80" font-size="12" class="d-soft">What you make</text><text x="264" y="80" font-size="12" class="d-soft">The link</text><text x="520" y="80" font-size="12" class="d-soft">What flows back</text>
+<g>
+<rect x="24" y="96" width="200" height="56" rx="8" class="d-box"/><rect x="264" y="96" width="216" height="56" rx="8" class="d-box"/><rect x="520" y="96" width="216" height="56" rx="8" class="d-box"/>
+<path d="M224 124H264" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/><path d="M480 124H520" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/>
+<text x="40" y="120" font-weight="800" class="d-ink">Web page</text><text x="40" y="136" font-size="12" class="d-soft">an independent site</text>
+<text x="280" y="120" font-weight="800" class="d-ink">Backlink</text><text x="280" y="136" font-size="12" class="d-soft">another site links to you</text>
+<text x="536" y="120" font-weight="800" class="d-ink">Visitors and search rank</text><text x="536" y="136" font-size="12" class="d-soft">most-linked pages rise</text>
+</g>
+<g>
+<rect x="24" y="168" width="200" height="56" rx="8" class="d-box"/><rect x="264" y="168" width="216" height="56" rx="8" class="d-box"/><rect x="520" y="168" width="216" height="56" rx="8" class="d-box"/>
+<path d="M224 196H264" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/><path d="M480 196H520" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/>
+<text x="40" y="192" font-weight="800" class="d-ink">YouTube video</text><text x="40" y="208" font-size="12" class="d-soft">a creator's channel</text>
+<text x="280" y="192" font-weight="800" class="d-ink">Shoutout or collab</text><text x="280" y="208" font-size="12" class="d-soft">a creator features another</text>
+<text x="536" y="192" font-weight="800" class="d-ink">Subscribers both ways</text><text x="536" y="208" font-size="12" class="d-soft">audiences follow the thread</text>
+</g>
+<g>
+<rect x="24" y="240" width="200" height="56" rx="8" class="d-box"/><rect x="264" y="240" width="216" height="56" rx="8" class="d-box"/><rect x="520" y="240" width="216" height="56" rx="8" class="d-box"/>
+<path d="M224 268H264" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/><path d="M480 268H520" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/>
+<text x="40" y="264" font-weight="800" class="d-ink">Twitch stream</text><text x="40" y="280" font-size="12" class="d-soft">a live channel</text>
+<text x="280" y="264" font-weight="800" class="d-ink">Raid</text><text x="280" y="280" font-size="12" class="d-soft">streamer sends viewers over</text>
+<text x="536" y="264" font-weight="800" class="d-ink">Viewers arrive live</text><text x="536" y="280" font-size="12" class="d-soft">the next stream starts full</text>
+</g>
+<g>
+<rect x="24" y="312" width="200" height="56" rx="8" class="d-hot"/><rect x="264" y="312" width="216" height="56" rx="8" class="d-hot"/><rect x="520" y="312" width="216" height="56" rx="8" class="d-hot"/>
+<path d="M224 340H264" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/><path d="M480 340H520" fill="none" class="d-edge" stroke-width="1.25" marker-end="url(#arA)"/>
+<text x="40" y="336" font-weight="800" class="d-ink">Game</text><text x="40" y="352" font-size="12" class="d-ink">objects anyone can use</text>
+<text x="280" y="336" font-weight="800" class="d-ink">Object link</text><text x="280" y="352" font-size="12" class="d-ink">a game uses another's koi</text>
+<text x="536" y="336" font-weight="800" class="d-ink">Players and discovery</text><text x="536" y="352" font-size="12" class="d-ink">most-used games rise</text>
+</g>
+</svg>
+<figcaption>The same link, four mediums. Games are the one missing it.</figcaption>
+</figure>
+<ul>
+<li><strong>The web: backlinks.</strong> Pages that others link to get visitors and rank higher. Linking out costs nothing and helps both sides. Continuum ranks games the same way: by how much other games use their objects, weighted by real play.</li>
+<li><strong>YouTube: shoutouts and collabs.</strong> A collab video is good content on its own, and it introduces viewers to another channel. That was the 2021 Playerspace side-quest idea: an RPG adds a quest built with another creator, fun to play and a door to the other game.</li>
+<li><strong>Twitch: raids.</strong> When a stream ends, the streamer sends the whole live audience to someone else's channel. The 2021 map had Twitch viewers playing minigames shared across virtual worlds. In Continuum, finishing one game can open the next, with your stuff coming along.</li>
+</ul>
+<p>In each case the link is content, not an ad. That's the bar for game links too: the koi that shows up in another game should be fun there, not a banner.</p>
+
+<h2>How it works</h2>
+<p>The standard is deliberately tiny: three rules, nothing else.</p>
+<ol>
+<li><strong>Open slots.</strong> An object leaves room for other games to attach their own data, without touching the original.</li>
+<li><strong>Verified provenance.</strong> Anything derived from an object records where it came from. That record is the link.</li>
+<li><strong>A manifest.</strong> Each game publishes what it offers and what it uses, so links can be discovered and followed.</li>
+</ol>
+<p>No shared economy, no required art style, no trust rules. Each game renders objects its own way, as the 2021 Playerspace file did: a shooter can load a platformer level and draw it in 3D. Each game decides how much to trust what comes in.</p>
+<figure class="diagram wide">
+<svg viewBox="0 0 760 324" role="img" aria-label="Every game that uses an object links back to where it came from" font-size="13" font-family="Nunito, system-ui, sans-serif">
+<defs><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill-edge"/></marker></defs>
+<text x="24" y="34" font-size="16" font-weight="700" class="d-ink" font-family="Fredoka, system-ui, sans-serif">Every game that uses an object links back to where it came from</text>
+<g fill="none" class="d-edge" stroke-width="1.25"><path d="M470 112L262 140" marker-end="url(#arB)"/><path d="M470 192L262 160" marker-end="url(#arB)"/><path d="M470 272L262 180" marker-end="url(#arB)"/></g>
+<text x="365" y="76" text-anchor="middle" font-size="12" class="d-soft">each use = a link back</text>
+<rect x="40" y="124" width="220" height="72" rx="8" class="d-hot"/>
+<text x="56" y="148" font-weight="800" class="d-ink">Suikoi</text><text x="56" y="164" font-size="12" class="d-ink">origin of the koi</text><text x="56" y="180" font-size="12" class="d-ink">ranks higher with each link</text>
+<rect x="470" y="84" width="250" height="56" rx="8" class="d-box"/><text x="486" y="108" font-weight="800" class="d-ink">Gang Wars</text><text x="486" y="126" font-size="12" class="d-soft">uses a koi</text>
+<rect x="470" y="164" width="250" height="56" rx="8" class="d-box"/><text x="486" y="188" font-weight="800" class="d-ink">Tindahan</text><text x="486" y="206" font-size="12" class="d-soft">uses a koi</text>
+<rect x="470" y="244" width="250" height="56" rx="8" class="d-box"/><text x="486" y="268" font-weight="800" class="d-ink">Your game</text><text x="486" y="286" font-size="12" class="d-soft">uses a koi</text>
+</svg>
+<figcaption>The link graph: one origin, three games building on it.</figcaption>
+</figure>
+<p>Discovery ranks by links weighted by real play, so integrating with games people actually play counts, and link spam doesn't. The links live on a public chain, so no platform owns the graph or decides the rankings.</p>
+
+<h2>Why it snowballs instead of floods</h2>
+<p>The AI flood and the silo problem are the same problem: lots of supply that doesn't connect. Links turn that supply into growth.</p>
+<ul>
+<li><strong>Weak games still add something.</strong> A small game that uses a popular object still sends players back to it, the way small blogs make Wikipedia stronger.</li>
+<li><strong>New games start ahead.</strong> They inherit objects, lore and an audience instead of starting from zero. AI plus inherited content means better games, not just more of them.</li>
+<li><strong>Value comes from play, not hype.</strong> This isn't a pump where someone has to exit before the dump. Games are content: people return for the habit and stay for the story, like a YouTube creator universe. The train keeps rolling on attention.</li>
+<li><strong>Objects outlive games.</strong> If a game shuts down, your objects survive and keep working in every other game that uses them. History travels with them: "this koi won shows in one game, then fought in another."</li>
+</ul>
+<p>The goal is positive-sum. Game A integrating game B helps both, so creators have a reason to collaborate instead of competing for the same front page.</p>
+
+<h2>Nostalgia is the proof</h2>
+<p>People don't just want new games. They want the things they loved to keep going. Movies run on reboots and legacy sequels, and games on remasters. Fans don't wait for permission: they rebuild what they loved themselves. Then it gets taken away.</p>
+<ul>
+<li><strong>PokeNet</strong>, a fan-made Pokémon MMO where players finally got the online Pokémon world they wanted, was <a href="https://en.wikipedia.org/wiki/Nintendo_and_fan_games">taken down in April 2010</a>.</li>
+<li><strong>AM2R</strong>, a fan remake of Metroid II, <a href="https://en.wikipedia.org/wiki/AM2R">launched free on the series' 30th anniversary after years of work</a>. Nintendo's DMCA ended it, and its Game Awards nomination was dropped. That same year Nintendo <a href="https://www.engadget.com/2016/09/05/nintendo-issues-dmca-takedown-for-hundreds-of-fan-games/">took down over 500 fan games</a>.</li>
+<li><strong>Club Penguin Rewritten</strong> revived the game Disney closed in 2017. It <a href="https://www.yahoo.com/lifestyle/club-penguin-rewritten-shut-down-044307230.html">reported over 11 million registered users</a> before Disney's copyright request led police to <a href="https://www.nme.com/news/club-penguin-fan-remake-closed-as-police-make-three-arrests-3204722">seize the site and arrest three people</a> in 2022.</li>
+<li><strong>Flash games</strong> survive only because volunteers saved them. Flashpoint Archive has preserved <a href="https://boingboing.net/2025/06/16/old-adobe-flash-games-preserved-by-flashpoint-archive.html">over 200,000 games and animations</a> from browser plugins that no longer run.</li>
+</ul>
+<p>Most of the browser virtual worlds on my 2021 map are gone the same way. Nostalgia shows the demand for continuity is huge, and today only the IP owner can satisfy it. In Continuum, what you loved doesn't die with its studio, and anyone can continue the story with credit flowing back to where it started.</p>
+
+<h2>Two objections, and what 2026 already shows</h2>
+<p>People push back on this in two ways. The past year has given evidence on both.</p>
+<p><strong>"Publishers have no reason to let players leave their IP."</strong> Fortnite already does it, and pays for it. Community-made games took <a href="https://www.pocketgamer.biz/unreal-engine-for-fortnite-creator-payouts-surpass-1bn/">47% of all Fortnite player hours in May 2026, and UEFN creators have been paid more than $1 billion</a>. Epic confirmed <a href="https://allthings.how/fortnites-2026-gaming-collabs-sonic-phantom-blade-zero-control-resonant-and-more/">30+ game crossovers for 2026</a>. Publishers let players move between worlds when traffic and credit flow back. Fortnite just keeps the whole graph inside one company. Continuum makes the same deal open: a game that lets its objects travel gets players and rank back from every game that uses them.</p>
+<p><strong>"Mixing IP doesn't create cohesion."</strong> Raw mashups don't, and that's the point. In late 2026, modders used AI to <a href="https://www.videogameschronicle.com/news/ai-game-mashup-videos-on-social-media-spark-debate-and-backlash-among-players-and-modders/">decompile games and mash them together</a>, like skateboarding in Modern Warfare 2 or Tarkov in Skyrim. The clips went viral, which proves the demand. Modders also <a href="https://news.instant-gaming.com/en/articles/22247-on-pc-a-wave-of-ai-generated-mods-is-infuriating-modders">called it slop</a>: no creative input beyond picking two games, built on code taken without permission.</p>
+<p>That's exactly the gap Continuum fills:</p>
+<div class="wide"><table>
+<thead><tr><th></th><th>AI mashup mods</th><th>Continuum</th></tr></thead>
+<tbody>
+<tr><td>Permission</td><td>Decompiled without consent</td><td>Creators opt in by publishing objects</td></tr>
+<tr><td>Credit</td><td>None</td><td>Provenance links every use back to its origin</td></tr>
+<tr><td>Cohesion</td><td>Two games bolted together</td><td>Each game designs how the object fits and renders it its own way</td></tr>
+<tr><td>What the origin gets</td><td>Nothing, or a takedown fight</td><td>Players and discovery rank</td></tr>
+</tbody></table></div>
+<p>Cohesion comes from design, not from the pipe. Kingdom Hearts and Smash Bros mix wildly different IP and feel whole because someone designed the fit. Continuum gives creators the permission and the plumbing; the fit is their craft, like the 2021 side-quest idea.</p>
+
+<h2>Where it is today, and how to join</h2>
+<p>Continuum is open source and starting small, on purpose.</p>
+<ul>
+<li><strong>The standard:</strong> a Move package on Sui, MIT-licensed, at <a href="https://github.com/codecustard/continuum">codecustard/continuum</a>. Overview site: <a href="https://codecustard.github.io/continuum">codecustard.github.io/continuum</a>.</li>
+<li><strong>The first cluster:</strong> three of my own games link to each other first. Suikoi, a cozy koi-keeping game, supplies the first objects. Two separate games build on them: a fan game made for an existing community of Sui players, and Tindahan, a Filipino sari-sari store sim. A graph needs nodes, so I'm seeding the first few myself.</li>
+<li><strong>Why a chain, not a normal API?</strong> An API works fine until whoever runs it changes the rules. Games have lived through this. Zynga built FarmVille on Facebook, then lost much of its reach when Facebook changed its platform rules. Adobe ended Flash in 2020 and broke thousands of browser games. Unity's 2023 runtime-fee change sent developers scrambling to switch engines. Outside games, Twitter and Reddit priced out the apps built on their APIs. A shared registry of game objects needs to outlive any one company, including mine. So only the links and provenance live on chain; art, gameplay and hosting stay on normal web tech. Sui fits because its data model is built around objects. Other chains, and games with no blockchain at all, can plug in later.</li>
+</ul>
+<div class="end">
+<p>If you're building a game, especially a small or AI-assisted one, and you'd rather your work add up than disappear into a feed: use an object from another game, or make yours available for others to use. Open an issue on the repo or reach out. I've wanted this to exist since 2021; now it can.</p>
+<div class="row"><a class="btn" href="../hub/">Browse the hub</a><a class="btn ghost" href="../portals/">Try the demo</a><a class="btn ghost" href="https://github.com/codecustard/continuum/blob/main/AGENTS.md">Add your game</a></div>
+</div>
+</article>
+</body>
+</html>
