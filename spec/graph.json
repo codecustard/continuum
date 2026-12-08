@@ -93,9 +93,40 @@
       ]
     },
     {
+      "id": "encounter",
+      "name": "Encounter records (kind: encounter; draft 0007)",
+      "summary": "DRAFT 0007: waves of creatures in order, in shared words (is/like/count/boss), so any game can play another game's wave battle. Game-only data in namespaced components.",
+      "docs": [
+        "docs/content.md#encounter",
+        "docs/proposals/0007-encounters-and-kind-records.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateEncounterRecord"
+        },
+        {
+          "file": "godot/addons/continuum/validate.gd",
+          "symbol": "encounter_record"
+        }
+      ],
+      "tests": [
+        "packages/world/test/validate.test.ts",
+        "packages/world/fixtures/encounter/valid/sugar-vs-ants.json"
+      ],
+      "conformance": [
+        "encounter-validate"
+      ],
+      "depends_on": [
+        "content-record",
+        "components",
+        "vocabulary"
+      ]
+    },
+    {
       "id": "license",
       "name": "License (envelope `license`)",
-      "summary": "Optional SPDX id or LicenseRef-\u2026 on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
+      "summary": "Optional SPDX id or LicenseRef-… on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
       "docs": [
         "docs/content.md#license",
         "docs/proposals/0002-license.md"
@@ -713,6 +744,7 @@
         "envelope",
         "world-validate",
         "thing-validate",
+        "encounter-validate",
         "chunk-validate",
         "hash",
         "roll",
@@ -744,6 +776,7 @@
         "envelope",
         "world-validate",
         "thing-validate",
+        "encounter-validate",
         "chunk-validate",
         "hash",
         "roll",

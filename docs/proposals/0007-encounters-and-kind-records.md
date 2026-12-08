@@ -1,6 +1,6 @@
 # 0007: Encounters and kind records (records that explain themselves)
 
-Status: section 1 (`encounter`) **draft**, queued (two games already share wave runs: Every One Counts and Block Party); section 2 (kind records) **parked: no game needs it yet** (2026-12-03) · Author: codecustard · Games that need it: Every One Counts (runs), Suikoi (koi), Hiili (wants to show other games' content), any wave, arena or tower-defense game
+Status: section 1 (`encounter`) **draft**, built for review (reference + Godot, conformance `encounter-validate`; waiting on Every One Counts to publish one and Block Party to read it); section 2 (kind records) **parked: no game needs it yet** (2026-12-03) · Author: codecustard · Games that need it: Every One Counts (runs), Suikoi (koi), Hiili (wants to show other games' content), any wave, arena or tower-defense game
 
 ## Problem
 Worlds work in every engine because their body is written in shared words. Most other content isn't: an Every One Counts run's `body` is its own private format. To let Hiili use one, we wrote a guide into this repo (`docs/games/every-one-counts.md`). That doesn't scale and isn't a protocol:
@@ -13,42 +13,35 @@ Worlds work in every engine because their body is written in shared words. Most 
 Two pieces. After them, nothing about a specific game lives in this repo.
 
 ### 1. A shared `encounter` kind
-Many games have "waves of foes, then a boss". `kind: "encounter"` says it in shared words:
+Many games have "waves of foes, then a boss". `kind: "encounter"` says it in shared words. Spec text: [content.md#encounter](../content.md#encounter). Example, made from the real Every One Counts run *Sugar vs. Ants*: [examples/encounters/sugar-vs-ants.encounter.json](../../examples/encounters/sugar-vs-ants.encounter.json).
 
 ```json
-{
-  "schema": "continuum.content/0",
-  "game": "every-one-counts",
-  "kind": "encounter",
-  "id": "block-party",
-  "name": "Block Party",
-  "origin": { "author": "0xccgg", "parent": null, "game": "every-one-counts" },
-  "license": "CC-BY-4.0",
-  "published": "2026-12-03T00:00:00Z",
-  "describedBy": "walrus:<every-one-counts kind record>",
-  "body": {
-    "vocab": "continuum.vocab/0",
-    "blurb": "A horse-sized duck crashes the block party. Six waves, then the duck.",
-    "waves": [
-      { "name": "20 geese and 6 raccoons", "tip": "Raccoons get angry when hurt.",
-        "creatures": [ { "is": "eoc/goose", "like": "creature", "count": 20 },
-                       { "is": "eoc/raccoon", "like": "creature", "count": 6, "traits": ["enrages"] } ] },
-      { "name": "a horse-sized duck",
-        "creatures": [ { "is": "eoc/duck", "like": "creature", "count": 1, "boss": true, "size": "huge" },
-                       { "is": "eoc/goose", "like": "creature", "count": 24 } ] }
-    ],
-    "boss": { "is": "eoc/duck", "like": "creature", "name": "a horse-sized duck" },
-    "rewards": [ { "is": "eoc/relic-pizza", "like": "item" } ],
-    "goals": [ { "text": "Beat the boss without recruiting" } ],
-    "components": { "eoc/week": { "v": 1, "challenges": ["norecruit"], "synergies": true } }
-  }
+"body": {
+  "vocab": "continuum.vocab/0",
+  "rating": "everyone",
+  "description": "A horse-sized duck crashes the block party.",
+  "waves": [
+    { "name": "20 geese and 6 raccoons", "description": "Raccoons get angry when hurt.",
+      "creatures": [ { "is": "eoc/goose", "like": "creature", "count": 20 },
+                     { "is": "eoc/raccoon", "like": "creature", "count": 6 } ] },
+    { "name": "a horse-sized duck",
+      "creatures": [ { "is": "eoc/duck", "like": "creature", "boss": true, "components": { "eoc/foe": { "hp": 400 } } },
+                     { "is": "eoc/goose", "like": "creature", "count": 24 } ] }
+  ],
+  "components": { "eoc/week": { "challenges": ["norecruit"] } }
 }
 ```
 
-- `waves[]` in order; each has `creatures[]` with `is` (the game's own word, namespaced), `like` (a plain noun anyone can draw), `count`, optional `boss`, `size` (`tiny`…`huge`) and `traits` (shared verbs: `enrages`, `splits`, `charges`, `summons`, `explodes`, `breathes-fire`; added through the vocabulary rule).
-- `boss`, `rewards[]` (things a player can win, as `is`/`like`), `goals[]` (text) are optional.
-- Everything only the publishing game understands goes in `components` under its namespace, exactly like world things. The game re-reads its own components; others ignore them.
-- A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order, boss last. That's enough to play any game's encounter.
+- `waves[]` in order (1–64); each has optional `name` and `description` and `creatures[]` (1–32) with `is` (the game's word), `like` (a core noun, required when `is` isn't one), optional `name`, `count` (1–1000) and `boss: true`.
+- Everything only the publishing game understands goes in namespaced `components`, on the body or on a creature, exactly like world things. Each component is capped at 4 KB, so a game's full run file doesn't fit in one: keep the game's own record and point the encounter at it with `origin.parent` (the example does this).
+- A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order; the wave with a boss is the last fight.
+- Caps (`waves` 64, `creaturesPerWave` 32) stay out of the shared `caps` section while this is a draft.
+
+**Trimmed from the first draft (2026-12-07), until a game reads them:** top-level `boss` (the `boss` flag says it), `size` and `traits` on creatures (the vocabulary rule wants several games using a word first), `rewards`, `goals`. `blurb`/`tip` became `description`, the word every other kind uses. Each can come back as an addition.
+
+**Built:** reference `validateEncounterRecord` and the Godot addon's `encounter_record` agree on the new conformance section `encounter-validate` (18 cases). The validate CLI checks encounters in full.
+
+**Before acceptance:** a game publishes one and another game plays it. Every One Counts publishes its runs as encounters (or alongside them), and Block Party reads them (it already reads Every One Counts runs as guest lists).
 
 ### 2. Kind records: games describe their own content (parked)
 For content no shared kind fits, a game publishes one **kind record** and points its content at it with `describedBy`:
@@ -141,7 +134,7 @@ Old `kind: run` records keep working; the hub shows them with a "described by ha
 - Readers that ignore `encounter` lose nothing they had.
 
 ## Conformance
-New sections `encounter` (valid/invalid cases: wave order, counts, boss, namespaced `is` with `like`) and `kind-record` (word entries, `describes`), generated from the reference. Reference + one more implementation before acceptance.
+Section 1: `encounter-validate` (18 cases, from `packages/world/fixtures/encounter/`), passed by the reference and the Godot addon. Section 2 (parked): `kind-record`.
 
 ## Alternatives
 - **Per-game guides in this repo** (today): don't scale; rejected.
@@ -149,5 +142,6 @@ New sections `encounter` (valid/invalid cases: wave order, counts, boss, namespa
 - **Only kind records, no shared kinds**: every reader would still need per-game code. Shared kinds cover the common case; kind records the long tail.
 
 ## Open questions
-1. First trait verbs: start with the six above, or only those two unrelated games use (the vocabulary rule says three)?
-2. Should `rewards` reuse take-out tables (`continuum.roll/0`) so encounter loot rolls the same everywhere?
+1. ~~First trait verbs~~: none yet (2026-12-07); a trait becomes a shared word when several games use it. Games put their own in components.
+2. Should `rewards` (when a game needs them) reuse take-out tables (`continuum.roll/0`) so encounter loot rolls the same everywhere? Open.
+3. Art: a creature's picture today goes in the game's component (Every One Counts: `eoc/foe.art`, resolved through `assets`). A shared 2D picture component would let any game show it; add when a second game needs it.

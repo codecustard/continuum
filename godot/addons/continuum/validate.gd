@@ -1,6 +1,6 @@
 class_name ContinuumValidate
 ## Reading records safely: envelope, worlds, thing records, chunks (docs/content.md, docs/world.md).
-## Conformance sections: envelope, world-validate, thing-validate, chunk-validate.
+## Conformance sections: envelope, world-validate, thing-validate, chunk-validate, encounter-validate (draft 0007).
 ## Mirrors packages/world/src/validate.ts. Lengths count UTF-16 code units, like JavaScript.
 ##   var v := ContinuumValidate.world(rec)   # {ok, errors: [{path, message}], warnings: [...]}
 ##   if not v.ok: push_warning(v.errors[0].message)
@@ -24,6 +24,9 @@ const DESCRIPTION := 2000
 const NAME := 120
 const COMPONENTS := 32
 const COMPONENT_BYTES := 4096
+## Encounter caps (draft 0007): separate from the shared caps while the proposal is a draft.
+const WAVES := 64
+const CREATURES_PER_WAVE := 32
 
 const NOUNS := ["place", "exit", "door", "ground", "water", "path", "structure", "plant", "rock", "item", "creature", "npc", "container", "seat", "light", "sign"]
 const VERBS := ["go", "look", "talk", "say", "give", "take", "drop", "use", "open", "sit", "fish", "fight", "trade", "wave", "enter"]
@@ -90,6 +93,57 @@ static func thing_record(rec) -> Dictionary:
 		for k in ["at", "table", "count"]:
 			if t.has(k):
 				c._err("$.body.thing." + k, "not allowed on a thing record (it has no place)")
+	return c._done()
+
+
+## A record of kind "encounter" (draft proposal 0007, docs/content.md#encounter): waves of creatures in order.
+static func encounter_record(rec) -> Dictionary:
+	var c := ContinuumValidate.new()
+	if typeof(rec) != TYPE_DICTIONARY:
+		c._err("$", "must be an object")
+		return c._done()
+	c._envelope(rec, "encounter")
+	var b = rec.get("body")
+	if typeof(b) != TYPE_DICTIONARY:
+		c._err("$.body", "required object")
+		return c._done()
+	c._vocab(b)
+	c._rating(b)
+	c._description(b, "$.body")
+	c._components(b, "$.body.components")
+	var waves = b.get("waves")
+	if typeof(waves) != TYPE_ARRAY or waves.is_empty():
+		c._err("$.body.waves", "required: a list of at least one wave, in order")
+		return c._done()
+	if waves.size() > WAVES:
+		c._err("$.body.waves", "more than %d waves" % WAVES)
+	for i in waves.size():
+		var w = waves[i]
+		var p := "$.body.waves[%d]" % i
+		if typeof(w) != TYPE_DICTIONARY:
+			c._err(p, "must be an object")
+			continue
+		c._str(w, "name", p, false, NAME)
+		c._str(w, "description", p, false, DESCRIPTION)
+		var cs = w.get("creatures")
+		if typeof(cs) != TYPE_ARRAY or cs.is_empty():
+			c._err(p + ".creatures", "required: a list of at least one creature")
+			continue
+		if cs.size() > CREATURES_PER_WAVE:
+			c._err(p + ".creatures", "more than %d creatures" % CREATURES_PER_WAVE)
+		for j in cs.size():
+			var t = cs[j]
+			var q := "%s.creatures[%d]" % [p, j]
+			if typeof(t) != TYPE_DICTIONARY:
+				c._err(q, "must be an object")
+				continue
+			c._is_like(t, q)
+			c._str(t, "name", q, false, NAME)
+			if t.has("count") and not (_is_int(t["count"]) and t["count"] >= 1 and t["count"] <= 1000):
+				c._err(q + ".count", "must be an integer from 1 to 1000")
+			if t.has("boss") and typeof(t["boss"]) != TYPE_BOOL:
+				c._err(q + ".boss", "must be true or false")
+			c._components(t, q + ".components")
 	return c._done()
 
 
@@ -616,10 +670,8 @@ func _model(d: Dictionary, p: String) -> void:
 		_err(p + ".up", "must be \"y\" or \"z\"")
 
 
-func _thing_base(t, path: String) -> void:
-	if typeof(t) != TYPE_DICTIONARY:
-		_err(path, "must be an object")
-		return
+## `is` and `like` (a core noun, required when `is` isn't one): shared by things and encounter creatures.
+func _is_like(t: Dictionary, path: String) -> void:
 	var is_k := Word.MALFORMED
 	if not t.has("is"):
 		_err(path + ".is", "required")
@@ -631,6 +683,13 @@ func _thing_base(t, path: String) -> void:
 			_err(path + ".like", "must be a core noun (it is the fallback for engines that don't know \"is\")")
 	elif is_k == Word.EXTENSION or is_k == Word.UNKNOWN_CORE:
 		_err(path + ".like", "required when \"is\" is not a core noun")
+
+
+func _thing_base(t, path: String) -> void:
+	if typeof(t) != TYPE_DICTIONARY:
+		_err(path, "must be an object")
+		return
+	_is_like(t, path)
 	_str(t, "name", path, false, NAME)
 	_description(t, path)
 	if t.has("verbs"):

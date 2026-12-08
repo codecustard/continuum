@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { validateWorld, parseWorld, nounKind } from '../src/index.ts';
+import { validateWorld, parseWorld, nounKind, validateEncounterRecord } from '../src/index.ts';
 import { load, list, clone } from './helpers.ts';
 
 test('the pond is valid with no warnings', () => {
@@ -220,4 +220,13 @@ test('examples/worlds all validate', () => {
   const files = readdirSync(dir).filter((f) => f.endsWith('.world.json'));
   assert.ok(files.length >= 4);
   for (const f of files) assert.deepEqual(validateWorld(JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).errors, [], f);
+});
+
+test('encounter (draft 0007): the Sugar vs. Ants example validates; a creature with a game word needs a core like', () => {
+  const rec = JSON.parse(readFileSync(new URL('../../../examples/encounters/sugar-vs-ants.encounter.json', import.meta.url), 'utf8'));
+  const r = validateEncounterRecord(rec);
+  assert.deepEqual(r.errors, []);
+  assert.equal(rec.body.waves.at(-1).creatures.filter((c: any) => c.boss).length, 1, 'the boss is in the last wave');
+  delete rec.body.waves[0].creatures[0].like;
+  assert.equal(validateEncounterRecord(rec).ok, false);
 });

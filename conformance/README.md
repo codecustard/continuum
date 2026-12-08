@@ -24,6 +24,7 @@ Three levels. Pick the one your goal needs; everything else is an extension you 
 | `envelope` | [cases/envelope.json](cases/envelope.json) | the envelope of any record, any kind (the body may be anything) | [content.md](../docs/content.md#envelope) | Reader |
 | `world-validate` | [cases/world-validate.json](cases/world-validate.json) | reading a world record safely | [world.md](../docs/world.md#reading-a-world-record-safely) | Reader |
 | `thing-validate` | [cases/thing-validate.json](cases/thing-validate.json) | reading a record of kind `thing` | [content.md](../docs/content.md#thing) | Reader |
+| `encounter-validate` | [cases/encounter-validate.json](cases/encounter-validate.json) | reading a record of kind `encounter` (**draft 0007**: only if you read encounters) | [content.md](../docs/content.md#encounter) | extension: encounters (draft) |
 | `hash` | [cases/hash.json](cases/hash.json) | 32-bit FNV-1a over UTF-8 | [roll.md](../docs/roll.md) | Roller |
 | `roll` | [cases/roll.json](cases/roll.json) | `continuum.roll/0`: pick an outcome from a world's table | [roll.md](../docs/roll.md) | Roller |
 | `takeout` | [cases/takeout.json](cases/takeout.json) | check a take-out: re-roll it (and verify its witness, if you accept relay seeds) | [takeout.md](../docs/takeout.md) | Roller |
@@ -54,15 +55,15 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 
 ## Who passes what
 
-| Implementation | Runner | caps | envelope | world-validate | thing-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Python roll port (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
-| Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
-| Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
-| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ |
+| Implementation | Runner | caps | envelope | world-validate | thing-validate | encounter-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Python roll port (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – |
+| Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 

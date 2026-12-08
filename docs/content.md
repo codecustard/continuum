@@ -53,13 +53,14 @@ Unknown top-level fields are allowed and ignored by readers that don't know them
 
 ### Shared kinds
 
-Most kinds are game-defined. Three are defined by Continuum, so any game can read them:
+Most kinds are game-defined. Three are defined by Continuum (a fourth is a draft), so any game can read them:
 
 | `kind` | Body defined in | What it is |
 | --- | --- | --- |
 | `world` | [world.md](world.md) | A world as data: places, things, doors, outcome tables |
 | `thing` | [below](#thing) | One object on its own (a sculpture, an item, a creature) for any game to show |
 | `takeout` | [takeout.md](takeout.md) | Something a visitor took home from a world; `body.derive` credits the world |
+| `encounter` | [below](#encounter) | **Draft ([0007](proposals/0007-encounters-and-kind-records.md)), not spec yet.** Waves of creatures in order, so any game can play another game's wave battle |
 
 `translation` records ([world.md](world.md#filling-gaps-ai)) are **demo-only and frozen**: the portals demo makes them, nothing else reads them, and other games shouldn't rely on them.
 
@@ -80,6 +81,37 @@ One object, shared on its own: a player's sculpture, a weapon, a pet. The body i
 - `body.thing` takes everything a thing in a world takes (`is`, `like`, `name`, `description`, `verbs`, `hints`, `components`) except `at`, `table` and `count`, which only make sense in a place.
 - A game shows it however it likes: in an inventory, on a plinth, in a gallery. To put it in a world, a world lists it as a thing (copying it, with `origin.parent` crediting the record when it's a remix).
 - Its own 3D model goes in the shared [`model`](vocabulary.md#components-4) component. `validateThingRecord` in `packages/world` checks it.
+
+### `encounter`
+
+**Draft** ([proposal 0007](proposals/0007-encounters-and-kind-records.md)): nothing here is spec until 0007 says accepted. Implement it only if you read wave battles.
+
+Waves of creatures, in order. The body says who comes, how many, and which ones are the boss, in shared words:
+
+```json
+"body": {
+  "vocab": "continuum.vocab/0",
+  "rating": "everyone",
+  "description": "An ant army marches on the sweets, then the Queen.",
+  "waves": [
+    { "name": "30 raiders", "creatures": [ { "is": "eoc/sva-raider", "like": "creature", "name": "Raider", "count": 30 } ] },
+    { "name": "The Queen", "creatures": [
+      { "is": "eoc/sva-queen", "like": "creature", "name": "the Queen", "boss": true },
+      { "is": "eoc/sva-raider", "like": "creature", "count": 20, "components": { "eoc/foe": { "hp": 24 } } } ] }
+  ]
+}
+```
+
+| Field | Required | |
+| --- | --- | --- |
+| `vocab`, `rating`, `description` | yes | As in a world |
+| `waves` | yes | 1–64 waves, in order. Each: optional `name`, `description`; `creatures`, 1–32 |
+| `creatures[].is` / `like` | yes | The game's word and a core noun to fall back to, as for [things](world.md#things) (`like` required when `is` isn't core) |
+| `creatures[].count` | no | 1–1000, default 1 |
+| `creatures[].boss` | no | `true` for the ones to beat |
+| `components` | no | On the body or a creature: the game's own data, namespaced, 4 KB each ([limits](#limits)). Bigger game data stays in the game's own record; point to it with `origin.parent` |
+
+A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order; the wave with a boss is the last fight. Example: [examples/encounters/sugar-vs-ants.encounter.json](../examples/encounters/sugar-vs-ants.encounter.json), made from an Every One Counts run. Conformance: [`encounter-validate`](../conformance/cases/encounter-validate.json).
 
 ## `origin`
 
