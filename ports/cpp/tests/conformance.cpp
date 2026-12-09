@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read.
+// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
@@ -153,5 +153,49 @@ int main(int argc, char** argv) {
     res.push_back({c["name"].str(), ok});
   }
   report("model-read", res);
+
+  res.clear();
+  auto doc_store = load("cases/store.json");
+  for (auto& c : doc_store["cases"].items()) {
+    bool ok = false;
+    try {
+      auto& in = c["input"]; auto& e = c["expect"]; std::string g = c["group"].str();
+      StoreConfig cfg; auto& cj = in["config"];
+      if (cj.is_object()) {
+        if (cj["aggregator"].is_string()) cfg.aggregator = cj["aggregator"].s;
+        if (cj["publisher"].is_string()) cfg.publisher = cj["publisher"].s;
+        if (cj["graphql"].is_string()) cfg.graphql = cj["graphql"].s;
+        if (cj["renewWithin"].is_number()) cfg.renew_within = (int)cj["renewWithin"].n;
+      }
+      bool want = !(e.is_object() && e.get("ok") && e["ok"].type == json::Value::Bool && !e["ok"].b);
+      if (g == "ref-request") {
+        Step s = in["ref"].is_string() ? ref_request(in["ref"].s, cfg) : Step{};
+        ok = s.ok == want && (!want || (s.step == e["step"].str() && s.request.method == e["method"].str() && s.request.url == e["url"].str() && s.request.body == e["body"].str("") &&
+             s.request.headers.size() == e["headers"].fields().size()));
+        if (ok && want) for (auto& h : s.request.headers) ok = ok && e["headers"][h.first].str() == h.second;
+      } else if (g == "sui-answer") { RefFound r = sui_blob(in.str()); ok = r.ok == want && (!want || r.ref == e["ref"].str()); }
+      else if (g == "record-answer") { ok = record_answer((int)in["status"].num(), (size_t)in["bytes"].num()).ok == want; }
+      else if (g == "chunks") {
+        auto cr = chunk_refs(in); auto& ex = e.items(); ok = cr.size() == ex.size();
+        for (size_t i = 0; ok && i < cr.size(); i++) ok = cr[i].first == ex[i]["id"].str() && cr[i].second == ex[i]["ref"].str();
+      } else if (g == "upload-request") { Step s = upload_request(in["epochs"].num(), cfg); ok = s.ok == want && (!want || (s.request.method == e["method"].str() && s.request.url == e["url"].str())); }
+      else if (g == "upload-answer") {
+        Uploaded u = upload_answer((int)in["status"].num(), in["answer"].str());
+        ok = u.ok == want && (!want || (u.ref == e["ref"].str() && u.blob_id == e["blobId"].str() && u.fresh == e["fresh"].b && (e["endEpoch"].is_null() ? !u.has_end : (u.has_end && u.end_epoch == (long long)e["endEpoch"].num()))));
+      } else if (g == "plan") {
+        std::vector<std::pair<std::string, std::string>> files; std::map<std::string, StoredFile> stored;
+        for (auto& f : in["files"].items()) files.push_back({f["name"].str(), f["sha256"].str()});
+        for (auto& kv : in["stored"].fields()) { StoredFile sf; sf.sha256 = kv.second["sha256"].str(); sf.ref = kv.second["ref"].str(); if (detail::is_int(kv.second["endEpoch"])) { sf.has_end = true; sf.end_epoch = (long long)kv.second["endEpoch"].n; } stored[kv.first] = sf; }
+        auto p = publish_plan(files, stored, (long long)in["epoch"].num(), cfg); auto& ex = e.items(); ok = p.size() == ex.size();
+        for (size_t i = 0; ok && i < p.size(); i++) ok = p[i].name == ex[i]["name"].str() && p[i].action == ex[i]["action"].str();
+      } else if (g == "supersede") {
+        Superseded s = supersede(in["next"], in["previous"], in["ref"].str());
+        ok = s.ok == want && (!want || json::stringify(s.record["origin"]) == json::stringify(e["origin"]));
+      } else if (g == "sha256") { ok = sha256_b64url(in.str()) == e.str(); }
+      if (!ok) std::cout << "  store/" << g << "\n";
+    } catch (std::exception& ex) { std::cout << "  " << ex.what() << "\n"; }
+    res.push_back({c["name"].str(), ok});
+  }
+  report("store", res);
   return failed ? 1 : 0;
 }

@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -63,6 +63,19 @@ report('model-read', load('cases/model-read.json').cases.map((c: any) => {
   if (!r.ok || !c.expect.ok) return r.ok === c.expect.ok;
   return JSON.stringify(gridSummary(r.grid, fnv1a32)) === JSON.stringify({ size: c.expect.size, count: c.expect.count, cells: c.expect.cells, colors: c.expect.colors });
 }));
+{
+  const same = (got: any, want: any) => (want && typeof want === 'object' && want.ok === false ? got?.ok === false : JSON.stringify(sortKeys(got)) === JSON.stringify(sortKeys(want)));
+  const res: boolean[] = [];
+  for (const c of load('cases/store.json').cases) {
+    const i = c.input, cfg = i?.config ?? {};
+    const got = c.group === 'ref-request' ? refRequest(i.ref, cfg) : c.group === 'sui-answer' ? suiBlob(i) : c.group === 'record-answer' ? recordAnswer(i.status, i.bytes)
+      : c.group === 'chunks' ? chunkRefs(i) : c.group === 'upload-request' ? uploadRequest(i.epochs, cfg) : c.group === 'upload-answer' ? uploadAnswer(i.status, i.answer)
+      : c.group === 'plan' ? publishPlan(i.files, i.stored, i.epoch, cfg) : c.group === 'supersede' ? (() => { const r: any = supersede(i.next, i.previous, i.ref); return r.ok ? { ok: true, origin: r.record.origin } : r; })()
+      : await sha256b64url(new TextEncoder().encode(c.input));
+    res.push(same(got, c.expect));
+  }
+  report('store', res);
+}
 process.exit(fail ? 1 : 0);
 
 function sortKeys(v: any): any { return Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, sortKeys(v[k])])) : v; }

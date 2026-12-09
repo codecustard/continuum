@@ -186,6 +186,8 @@ Maps each file path the body uses to the blob ID of that file (or an `https://` 
 
 Stop a download that passes the cap, and drop a file whose first bytes don't match its type. Fetch `https://` files only from hosts you choose to trust (a URL can track who loads it); Walrus blob ids are safer because the content can't change.
 
+**In code:** `packages/world` (`refRequest`, `uploadAnswer`, `publishPlan`, `supersede`) and the C++ header (`fetch_record`, `fetch_world`, `upload`, `publish_files`, taking your own HTTP function) do these steps the same way (conformance section `store`).
+
 **Publishing a record with assets:** upload each asset first, put its blob ID in `assets`, then upload the record. On Walrus testnet each upload is one call: `PUT https://walrus-testnet-publisher.nodes.guru/v1/blobs?epochs=53` with the file's bytes as the body; the blob ID is `newlyCreated.blobObject.blobId` in the answer (or `alreadyCertified.blobId` if those bytes are already stored) and the end epoch is next to it. Same bytes, same ID, so uploading again only extends storage. Offline, or before upload, write the record with a placeholder value and the files beside it; the publisher fills in the IDs. A reader fetches assets from a Walrus aggregator it chooses. Assets are as untrusted as the record: Every One Counts shows images only when it published them itself and uses stand-ins otherwise. Other games can choose their own rule.
 
 ## Reading a record

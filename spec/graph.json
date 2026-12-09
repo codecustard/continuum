@@ -273,6 +273,47 @@
       ]
     },
     {
+      "id": "store",
+      "name": "Fetch and publish steps",
+      "summary": "Fetching by reference (walrus:, sui: ContentRef, https:) and chunks, uploading to Walrus, publishing only what changed, re-storing before expiry and superseding versions, as pure request/answer steps the game's own HTTP code runs.",
+      "docs": [
+        "docs/content.md#assets",
+        "docs/content.md#versions",
+        "docs/world.md#big-worlds-chunks"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/store.ts",
+          "symbol": "refRequest"
+        },
+        {
+          "file": "packages/world/src/store.ts",
+          "symbol": "uploadAnswer"
+        },
+        {
+          "file": "packages/world/src/store.ts",
+          "symbol": "publishPlan"
+        },
+        {
+          "file": "packages/world/src/store.ts",
+          "symbol": "supersede"
+        }
+      ],
+      "tests": [
+        "ports/cpp/tests/conformance.cpp",
+        "ports/cpp/tests/write.cpp"
+      ],
+      "conformance": [
+        "store"
+      ],
+      "depends_on": [
+        "content-record",
+        "versions",
+        "content-alive",
+        "chunks"
+      ]
+    },
+    {
       "id": "provenance",
       "name": "Rule 2: verified provenance",
       "summary": "derive(witness, &source) records what a new object was made from, verified because the source is in the same transaction; claim() for unverified sources.",
@@ -829,7 +870,8 @@
         "license",
         "layout",
         "server-relay",
-        "model-read"
+        "model-read",
+        "store"
       ]
     },
     {
@@ -914,7 +956,8 @@
         "roll",
         "license",
         "layout",
-        "model-read"
+        "model-read",
+        "store"
       ]
     }
   ]
