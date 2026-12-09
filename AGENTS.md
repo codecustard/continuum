@@ -29,6 +29,7 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 | Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | **Roller** (`hash`, `roll`, `takeout`) |
 | Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | **Roller**; + `ed25519`, `witness-message` if you accept relay seeds |
 | Play live with players from other games | The relay ([docs/relay.md](docs/relay.md)) | extension: `witness-message`, `ed25519` |
+| Let players from other games visit your MMO (your server stays in charge) | Server mode, draft ([docs/mmo.md](docs/mmo.md)) | extension: `server-relay` (draft) |
 | Credit remixes so nobody can fake who made what | A ContentRef on Sui testnet ([docs/content.md](docs/content.md#on-chain-contentref-demo-testnet)) | none yet |
 | Something not listed | Read [docs/start.md](docs/start.md), map it to the closest row, and say what's missing. If the spec can't express it, that's a [proposal](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md). | |
 

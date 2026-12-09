@@ -737,7 +737,8 @@
       "summary": "Game servers, not clients, join a shared place: signed envelopes, a place list of allowed servers, player addresses (id@server), visitor rules, results delivered to the home server.",
       "docs": [
         "docs/proposals/0010-server-relay.md#change",
-        "docs/relay.md#server-mode-draft"
+        "docs/relay.md#server-mode-draft",
+        "docs/mmo.md#what-your-server-does"
       ],
       "code": [
         {
