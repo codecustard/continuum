@@ -10,6 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { generateKeyPairSync, randomBytes, sign as edSign, type KeyObject } from 'node:crypto';
+import { checkServerEnvelope, visitorAction, visitorRules, playerAddress, SERVER_LIMITS, type PlaceList } from '@continuum/world';
 
 export const LIMITS = {
   frameBytes: 8 * 1024,
@@ -19,13 +20,26 @@ export const LIMITS = {
   playersPerWorld: 64,
   recordsKept: 50,
   recordBytes: 6 * 1024,
+  /** Server mode (draft 0010): a game server speaks for many players, so it gets a bigger frame and rate. */
+  serverFrameBytes: 16 * 1024,
+  serverMsgsPerSecond: 300,
 };
 
 export type Pos = { x: number; y: number; z?: number };
 export type Look = { shape?: string; colors?: string[]; description?: string };
 export type Player = { id: string; handle: string; engine: string; look: Look; place: string | null; at: Pos | null };
 
-type Conn = { ws: WebSocket; player: Player | null; world: string | null; tokens: number; last: number; muted: Set<string> };
+type Conn = { ws: WebSocket; player: Player | null; world: string | null; tokens: number; last: number; muted: Set<string>; srv?: Srv; queue?: Promise<void> };
+/** A game server in a shared place (server mode, draft 0010). Its players are keyed by their local id. */
+type Srv = { name: string; place: string; lastN: number; rules: string[]; joined: boolean; players: Map<string, Player> };
+/** What a local relay tells a bridge (the reference game server) about its own clients. */
+export type Bridge = {
+  joined?(world: string, p: Player): void;
+  moved?(world: string, p: Player): void;
+  /** Return true to take the act upstream (the shared relay answers it); the local relay then sends nothing. */
+  acted?(world: string, p: Player, m: { verb: string; target: string | null; seed?: unknown; result?: unknown; req?: string }): boolean | void;
+  left?(world: string, p: Player): void;
+};
 
 export type Report = { at: string; world: string; by: string; byHandle: string; about: string; aboutHandle: string; reason: string };
 
@@ -75,6 +89,10 @@ export type RelayOptions = {
   /** Demo only, not part of the protocol: keep the last few take-out records per world in memory
    *  (`record` message, `records` in snapshots) so the portals demo works without Walrus. Off by default. */
   demoRecords?: boolean;
+  /** Server mode (draft 0010): the shared places this relay hosts, each with the game servers allowed in it. */
+  places?: PlaceList[];
+  /** For a game server's own local relay: told about its clients, so it can carry them to a shared place. */
+  bridge?: Bridge;
 };
 
 export type Relay = {
@@ -85,6 +103,13 @@ export type Relay = {
   reports: Report[];
   /** Ed25519 public key, raw 32 bytes, base64url. Clients verify relay witnesses with it. */
   publicKey: string;
+  /** Players from other servers shown in this relay's worlds (a game server's visitors). They have no connection here. */
+  visitors: {
+    enter(world: string, p: Player): void;
+    move(world: string, id: string, place: string, at: Pos): void;
+    act(world: string, out: { id: string; verb: string; target: string | null; place?: string | null; seed?: string; witness?: unknown; result?: unknown; req?: string }): void;
+    exit(world: string, id: string): void;
+  };
 };
 
 export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
@@ -98,7 +123,10 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
   let nextId = 1;
 
   const server = createServer((req, res) => serveStatic(req, res, opts.staticDir));
-  const wss = new WebSocketServer({ server, maxPayload: LIMITS.frameBytes });
+  const wss = new WebSocketServer({ server, maxPayload: opts.places?.length ? LIMITS.serverFrameBytes : LIMITS.frameBytes });
+  const placeLists = new Map((opts.places ?? []).map((l) => [l.place, l]));
+  const places = new Map<string, Set<Conn>>(); // shared place -> game servers in it
+  const guests = new Map<string, Map<string, Player>>(); // world -> visitors (players of other servers)
 
   const peers = (c: Conn) => (c.world ? worlds.get(c.world) ?? new Set<Conn>() : new Set<Conn>());
   const send = (c: Conn, m: unknown) => c.ws.readyState === WebSocket.OPEN && c.ws.send(JSON.stringify(m));
@@ -110,7 +138,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
   const snapshot = (world: string) => ({
     t: 'snapshot',
     world,
-    players: [...(worlds.get(world) ?? [])].filter((p) => p.player).map((p) => p.player),
+    players: [...[...(worlds.get(world) ?? [])].filter((p) => p.player).map((p) => p.player), ...(guests.get(world)?.values() ?? [])],
     ...(opts.demoRecords ? { records: records.get(world) ?? [] } : {}),
   });
 
@@ -119,10 +147,99 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     const set = worlds.get(c.world);
     set?.delete(c);
     for (const p of set ?? []) send(p, { t: 'left', id: c.player.id });
+    opts.bridge?.left?.(c.world, c.player);
     log(`left ${c.player.handle} (${c.player.engine}) ${c.world}`);
     if (set && set.size === 0) worlds.delete(c.world);
     c.player = null;
     c.world = null;
+  }
+
+  // ---- server mode (draft 0010): game servers in shared places ----
+  const sendTo = (place: string, m: any, except?: Conn) => { for (const o of places.get(place) ?? []) if (o !== except && o.srv?.joined) send(o, m); };
+  const playerOut = (s: Srv, p: Player) => ({ player: playerAddress(p.id, s.name), handle: p.handle, look: p.look, place: p.place, at: p.at });
+  function serverLeave(c: Conn) {
+    const s = c.srv;
+    if (!s?.joined) return;
+    for (const p of s.players.values()) sendTo(s.place, { t: 'exited', player: playerAddress(p.id, s.name) }, c);
+    s.players.clear();
+    places.get(s.place)?.delete(c);
+    s.joined = false;
+    log(`server ${s.name} left ${s.place}`);
+  }
+  async function onServer(c: Conn, e: any) {
+    const fail = (why: string) => send(c, { t: 'error', error: why });
+    const list = typeof e.place === 'string' ? placeLists.get(e.place) : undefined;
+    if (!list) return fail(placeLists.size ? 'wrong-place' : 'this relay has no shared places');
+    if (c.srv && (c.srv.place !== e.place || c.srv.name !== e.from)) return fail('one server and place per connection');
+    const r = await checkServerEnvelope(e, list, c.srv?.lastN ?? -1);
+    if (!r.ok) return fail(r.error);
+    const s: Srv = c.srv ?? (c.srv = { name: e.from, place: e.place, lastN: -1, rules: [], joined: false, players: new Map() });
+    s.lastN = e.n;
+    const m: any = r.body;
+    if (m.t === 'join') {
+      if (s.joined) return fail('already joined');
+      // one connection per server name in a place: a new one replaces the old
+      for (const o of places.get(s.place) ?? []) if (o.srv?.name === s.name) { serverLeave(o); o.ws.close(); }
+      s.rules = visitorRules(m.visitors);
+      s.joined = true;
+      const set = places.get(s.place) ?? new Set<Conn>();
+      set.add(c);
+      places.set(s.place, set);
+      const here = [...set].filter((o) => o !== c).flatMap((o) => [...o.srv!.players.values()].map((p) => playerOut(o.srv!, p)));
+      log(`server ${s.name} joined ${s.place} (visitors may: ${s.rules.join(', ') || 'only be seen'})`);
+      return send(c, { t: 'welcome', place: s.place, relayKey: publicKey, servers: [...set].map((o) => o.srv!.name), players: here });
+    }
+    if (!s.joined) return fail('join first');
+    const pid = typeof m.player === 'string' && ID.test(m.player) ? m.player : null;
+    switch (m.t) {
+      case 'enter': {
+        const handle = clean(m.handle, LIMITS.handle);
+        if (!pid || !handle) return fail('enter needs player and handle');
+        if (!s.players.has(pid) && s.players.size >= SERVER_LIMITS.playersPerServer) return fail('too many players from one server');
+        const p: Player = { id: pid, handle, engine: s.name, look: look(m.look), place: null, at: null };
+        s.players.set(pid, p);
+        return sendTo(s.place, { t: 'entered', ...playerOut(s, p) }, c);
+      }
+      case 'exit': {
+        if (!pid || !s.players.delete(pid)) return fail('exit needs a player of yours');
+        return sendTo(s.place, { t: 'exited', player: playerAddress(pid, s.name) }, c);
+      }
+      case 'move': {
+        const p = pid ? s.players.get(pid) : undefined;
+        const place = typeof m.place === 'string' && ID.test(m.place) ? m.place : null;
+        const at = pos(m.at);
+        if (!p || !place || !at) return fail('move needs a player of yours, place and at');
+        p.place = place; p.at = at;
+        return sendTo(s.place, { t: 'moved', player: playerAddress(pid!, s.name), place, at }, c);
+      }
+      case 'act': {
+        const p = pid ? s.players.get(pid) : undefined;
+        const verb = typeof m.verb === 'string' && WORD.test(m.verb) ? m.verb : null;
+        if (!p || !verb) return fail('act needs a player of yours and a verb');
+        const address = playerAddress(p.id, s.name)!;
+        const target = typeof m.target === 'string' && ID.test(m.target) ? m.target : null;
+        const out: any = { t: 'acted', player: address, verb, target, place: p.place };
+        if (m.seed === 'relay') {
+          const seed = 'r-' + randomBytes(8).toString('hex');
+          const at = new Date().toISOString();
+          const msg = witnessMessage({ world: s.place, handle: address, verb, target, seed, at });
+          out.seed = seed;
+          out.witness = { by: publicKey, at, sig: edSign(null, Buffer.from(msg), key.privateKey).toString('base64url'), target, world: s.place, verb };
+        } else {
+          const seed = clean(m.seed, 200);
+          if (seed !== null) out.seed = seed;
+          if (m.result && typeof m.result === 'object' && JSON.stringify(m.result).length <= 2048) out.result = m.result;
+        }
+        // the result goes home (with the server's req); others get it only if their visitor rules accept the verb
+        send(c, { ...out, home: true, ...(typeof m.req === 'string' ? { req: m.req.slice(0, 32) } : {}) });
+        for (const o of places.get(s.place) ?? []) if (o !== c && o.srv?.joined && visitorAction(o.srv.rules, { t: 'act', verb }) === 'apply') send(o, out);
+        return;
+      }
+      case 'leave':
+        return serverLeave(c);
+      default:
+        return; // unknown messages are ignored, never an error (0010)
+    }
   }
 
   wss.on('connection', (ws) => {
@@ -132,7 +249,8 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     ws.on('message', (raw, isBinary) => {
       // Token bucket rate limit
       const now = Date.now();
-      c.tokens = Math.min(LIMITS.msgsPerSecond, c.tokens + ((now - c.last) / 1000) * LIMITS.msgsPerSecond);
+      const rate = c.srv ? LIMITS.serverMsgsPerSecond : LIMITS.msgsPerSecond;
+      c.tokens = Math.min(rate, c.tokens + ((now - c.last) / 1000) * rate);
       c.last = now;
       if (c.tokens < 1) return fail('slow down');
       c.tokens -= 1;
@@ -144,6 +262,13 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
       } catch {
         return fail('not JSON');
       }
+      if (m && typeof m === 'object' && m.v === 'continuum.server/0') {
+        if (c.player) return fail('a client connection cannot speak for a server');
+        // one at a time per connection, so counters are checked in order
+        c.queue = (c.queue ?? Promise.resolve()).then(() => onServer(c, m)).catch(() => fail('server message failed'));
+        return;
+      }
+      if (c.srv) return fail('a server connection sends only continuum.server/0 envelopes');
       if (!m || typeof m !== 'object' || typeof m.t !== 'string') return fail('missing t');
 
       if (m.t === 'join') {
@@ -162,6 +287,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         send(c, { t: 'welcome', id: c.player.id, relayKey: publicKey, snapshot: snapshot(world) });
         broadcast(c, { t: 'joined', player: c.player });
         log(`joined ${handle} (${engine}) ${world}`);
+        opts.bridge?.joined?.(world, c.player);
         return;
       }
 
@@ -175,6 +301,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
           if (!place || !at) return fail('move needs place and at {x, y} in 0..1');
           c.player.place = place;
           c.player.at = at;
+          opts.bridge?.moved?.(c.world!, c.player);
           return broadcast(c, { t: 'moved', id, place, at });
         }
         case 'act': {
@@ -182,6 +309,8 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
           if (!verb) return fail('act needs a verb');
           const target = typeof m.target === 'string' && ID.test(m.target) ? m.target : null;
           const out: any = { t: 'acted', id, verb, target, place: c.player.place };
+          const req = typeof m.req === 'string' ? m.req.slice(0, 32) : undefined;
+          if (opts.bridge?.acted?.(c.world!, c.player, { verb, target, seed: m.seed, result: m.result, req })) return;
           if (m.seed === 'relay') {
             // Relay-picked seed: the player can't choose or re-roll it. Signed, so a take-out can
             // carry proof the relay picked it (a witness). Clients roll the world's table with it.
@@ -250,13 +379,21 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
           return fail(`unknown message "${String(m.t).slice(0, 20)}"`);
       }
     });
-    ws.on('close', () => leave(c));
-    ws.on('error', () => leave(c));
+    ws.on('close', () => { leave(c); serverLeave(c); });
+    ws.on('error', () => { leave(c); serverLeave(c); });
   });
 
   await new Promise<void>((ok) => server.listen(opts.port ?? 0, opts.host ?? '127.0.0.1', ok));
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : opts.port ?? 0;
+
+  const toWorld = (world: string, m: unknown) => { for (const p of worlds.get(world) ?? []) if (p.player) send(p, m); };
+  const visitors: Relay['visitors'] = {
+    enter(world, p) { const g = guests.get(world) ?? new Map(); g.set(p.id, p); guests.set(world, g); toWorld(world, { t: 'joined', player: p }); },
+    move(world, id, place, at) { const p = guests.get(world)?.get(id); if (!p) return; p.place = place; p.at = at; toWorld(world, { t: 'moved', id, place, at }); },
+    act(world, out) { toWorld(world, { t: 'acted', ...out }); },
+    exit(world, id) { if (guests.get(world)?.delete(id)) toWorld(world, { t: 'left', id }); },
+  };
 
   return {
     server,
@@ -264,6 +401,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     worlds,
     reports,
     publicKey,
+    visitors,
     close: () =>
       new Promise<void>((ok) => {
         for (const client of wss.clients) client.terminate();

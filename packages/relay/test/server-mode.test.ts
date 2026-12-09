@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { WebSocket } from 'ws';
+import { serverMessage, verifyWitness } from '@continuum/world';
+import { startRelay } from '../src/relay.ts';
+import { startGameServer } from '../src/game-server.ts';
+
+const pond = JSON.parse(readFileSync(new URL('../../world/fixtures/pond.world.json', import.meta.url), 'utf8'));
+const PLACE = 'suikoi/world:the-pond';
+const pub = (k: any) => (k.publicKey.export({ format: 'jwk' }) as any).x as string;
+
+function client(port: number) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}`);
+  const got: any[] = [];
+  ws.on('message', (r) => got.push(JSON.parse(String(r))));
+  const until = async (f: (m: any) => boolean, ms = 3000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { const m = got.find(f); if (m) return m; await new Promise((r) => setTimeout(r, 20)); }
+    return null;
+  };
+  return { ws, got, until, open: new Promise((r) => ws.on('open', r)), send: (m: any) => ws.send(JSON.stringify(m)) };
+}
+
+test('two game servers meet in a shared place: visitors, rules, witnessed result stored at home', async () => {
+  const ka = generateKeyPairSync('ed25519'), kb = generateKeyPairSync('ed25519');
+  const shared = await startRelay({ places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }, { name: 'pixel-hop', key: pub(kb) }] }] });
+  const url = `ws://127.0.0.1:${shared.port}`;
+  const a = await startGameServer({ name: 'birdpals', key: ka, relayUrl: url, place: PLACE, visitors: ['fish', 'emote'], world: pond });
+  const b = await startGameServer({ name: 'pixel-hop', key: kb, relayUrl: url, place: PLACE, visitors: ['fish'], world: pond });
+  await Promise.all([a.ready, b.ready]);
+  try {
+    const pip = client(a.local.port), mika = client(b.local.port);
+    await Promise.all([pip.open, mika.open]);
+    mika.send({ t: 'join', world: PLACE, handle: 'mika', engine: 'pixel-hop' });
+    pip.send({ t: 'join', world: PLACE, handle: 'pip', engine: 'cozy' });
+    const welcome = await pip.until((m) => m.t === 'welcome');
+    // pip appears in pixel-hop's world as a visitor, addressed by home server
+    const seen = await mika.until((m) => m.t === 'joined' && m.player.id === `${welcome.id}@birdpals`);
+    assert.ok(seen, 'pip appears in the other server');
+    pip.send({ t: 'move', place: 'dock', at: { x: 0.5, y: 0.6 } });
+    assert.ok(await mika.until((m) => m.t === 'moved' && m.id === `${welcome.id}@birdpals` && m.place === 'dock'));
+    // a verb pixel-hop doesn't accept from visitors never reaches its clients
+    pip.send({ t: 'act', verb: 'emote', target: null });
+    assert.ok(await pip.until((m) => m.t === 'acted' && m.verb === 'emote'), 'home sees its own act');
+    // a witnessed catch: both see it, the seed is signed by the shared relay, the item is stored at home only
+    pip.send({ t: 'act', verb: 'fish', target: 'pond', seed: 'relay', req: 'r1' });
+    const mine = await pip.until((m) => m.t === 'acted' && m.verb === 'fish' && m.req === 'r1');
+    const theirs = await mika.until((m) => m.t === 'acted' && m.verb === 'fish');
+    if (!(mine && theirs)) console.log("PIP", JSON.stringify(pip.got.slice(-4)), "MIKA", JSON.stringify(mika.got.slice(-4)));
+    assert.ok(mine && theirs);
+    assert.equal(mine.seed, theirs.seed);
+    assert.equal(mine.witness.by, shared.publicKey);
+    const v = await verifyWitness(mine.witness, { world: PLACE, handle: `${welcome.id}@birdpals`, verb: 'fish', seed: mine.seed }, [shared.publicKey]);
+    assert.equal(v.ok, true, v.reason);
+    assert.equal(mika.got.some((m) => m.t === 'acted' && m.verb === 'emote'), false, 'emote is outside pixel-hop\'s visitor rules');
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(a.items.length, 1);
+    assert.equal(a.items[0].player, `${welcome.id}@birdpals`);
+    assert.equal(b.items.length, 0, 'not stored by the visitor\'s server');
+    // leaving: the visitor disappears from the other world
+    pip.ws.close();
+    assert.ok(await mika.until((m) => m.t === 'left' && m.id === `${welcome.id}@birdpals`));
+    mika.ws.close();
+  } finally {
+    await a.close(); await b.close(); await shared.close();
+  }
+});
+
+test('the shared relay refuses unsigned, unknown and replayed server messages', async () => {
+  const ka = generateKeyPairSync('ed25519'), stranger = generateKeyPairSync('ed25519');
+  const shared = await startRelay({ places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }] }] });
+  try {
+    const c = client(shared.port); await c.open;
+    const env = (from: string, key: any, n: number, body: object, signed = true) => {
+      const e: any = { v: 'continuum.server/0', place: PLACE, from, n, at: '2026-12-08T20:00:00Z', body: JSON.stringify(body) };
+      if (signed) e.sig = sign(null, Buffer.from(serverMessage(e)), key.privateKey).toString('base64url');
+      return e;
+    };
+    c.send(env('birdpals', ka, 0, { t: 'join', visitors: [] }, false));
+    assert.ok(await c.until((m) => m.t === 'error' && m.error === 'unsigned'));
+    c.send(env('stranger', stranger, 0, { t: 'join', visitors: [] }));
+    assert.ok(await c.until((m) => m.t === 'error' && m.error === 'unknown-server'));
+    c.send(env('birdpals', ka, 1, { t: 'join', visitors: [] }));
+    assert.ok(await c.until((m) => m.t === 'welcome'));
+    c.send(env('birdpals', ka, 1, { t: 'enter', player: 'pip', handle: 'pip' }));
+    assert.ok(await c.until((m) => m.t === 'error' && m.error === 'replay'));
+    c.ws.close();
+  } finally { await shared.close(); }
+});

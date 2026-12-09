@@ -49,4 +49,4 @@ A witness proves which relay picked a seed, not that the relay is honest. Propos
 
 ## Server mode (draft)
 
-For games with their own authoritative server (MMOs): the server, not each client, joins a shared place and speaks for its players, signing every message; players are addressed as `pip@birdpals`; each server says which verbs it accepts from visitors; results go to the player's home server. Proposal: [0010](proposals/0010-server-relay.md). Not in the relay yet.
+For games with their own authoritative server (MMOs): the server, not each client, joins a shared place and speaks for its players, signing every message; players are addressed as `pip@birdpals`; each server says which verbs it accepts from visitors; results go to the player's home server. Proposal: [0010](proposals/0010-server-relay.md). In the reference relay behind `places` (`--places places.json`), with a reference game server (`packages/relay/bin/game-server.ts`).

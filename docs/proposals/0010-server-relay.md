@@ -1,6 +1,6 @@
 # 0010: Server mode for the relay
 
-Status: **draft** (proposal and conformance only; the relay doesn't speak it yet) · Author: codecustard · Games that need it: MMOs and virtual worlds with their own authoritative server (a C++ voxel MMO already on Continuum; MMO kits)
+Status: **draft** (proposal, conformance, and the reference: `packages/relay` with `places`, plus a reference game server) · Author: codecustard · Games that need it: MMOs and virtual worlds with their own authoritative server (a C++ voxel MMO already on Continuum; MMO kits)
 
 ## Problem
 
@@ -84,6 +84,12 @@ The relay doesn't forward an `act` to a server whose rules don't list its verb, 
 ## Conformance
 
 New section `server-relay` (28 cases, generated from the reference): the signed text, each envelope check (including unsigned, unknown server, wrong key, changed body, replay), visitor rules (a verb outside them is ignored), addresses and home servers, and the same seed rolling the same outcome for two servers. Passes: reference (`packages/world`). Second implementation: wanted (C++ or Godot, for an MMO server).
+
+## Reference
+
+- **Shared relay:** `startRelay({ places: [placeList] })` (`node packages/relay/bin/relay.ts --places places.json`). Checks every envelope, forwards presence to all servers, forwards an `act` only to servers whose visitor rules list its verb, and sends the result home (`home: true`, with the server's `req`).
+- **Reference game server:** `startGameServer` in `packages/relay/src/game-server.ts` (`node packages/relay/bin/game-server.ts --keygen <name>` makes its key and place-list entry). Its own players connect to it with the ordinary client protocol (so the web demos work unchanged); it signs and forwards them to the shared place, shows other servers' players as visitors (`<id>@<server>`), checks its visitor rules again, and stores a witnessed result for its own player (rolled with the place's table) at home.
+- Tests: `packages/relay/test/server-mode.test.ts` (two servers meet; an `emote` outside one server's rules never reaches it; one witnessed catch seen by both, verified, stored only at home; unsigned, unknown and replayed messages refused).
 
 ## Not in this proposal
 

@@ -751,10 +751,19 @@
         {
           "file": "packages/world/src/server.ts",
           "symbol": "visitorAction"
+        },
+        {
+          "file": "packages/relay/src/relay.ts",
+          "symbol": "Bridge"
+        },
+        {
+          "file": "packages/relay/src/game-server.ts",
+          "symbol": "startGameServer"
         }
       ],
       "tests": [
-        "packages/world/test/server.test.ts"
+        "packages/world/test/server.test.ts",
+        "packages/relay/test/server-mode.test.ts"
       ],
       "conformance": [
         "server-relay"
