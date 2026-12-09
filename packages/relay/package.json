@@ -6,12 +6,21 @@
   "private": true,
   "type": "module",
   "main": "src/relay.ts",
-  "exports": { ".": "./src/relay.ts" },
-  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": "./src/relay.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "start": "node bin/relay.ts",
     "test": "node --test \"test/*.test.ts\""
   },
-  "dependencies": { "ws": "^8.18.0" },
-  "devDependencies": { "@types/ws": "^8.5.12" }
+  "dependencies": {
+    "ws": "^8.18.0",
+    "@continuum/world": "*"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.12"
+  }
 }

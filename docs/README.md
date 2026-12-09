@@ -12,6 +12,7 @@ Read in this order:
 | [takeout.md](takeout.md) | Draft: taking things home (`kind: takeout`) with credit |
 | [relay.md](relay.md) | Draft, optional: live play across engines, relay-picked seeds, witnesses |
 | [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns, verbs, shared components) world records use |
+| [mmo.md](mmo.md) | Draft: add a shared place to your MMO (server mode): one room, visitors, keys, what your server sends |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [proposals/](proposals/README.md) | How the spec changes: proposal + reference change + conformance cases + a second implementation |

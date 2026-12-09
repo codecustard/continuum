@@ -26,6 +26,13 @@ export function trackActions(session) {
     if (a.verb === 'jump') jumpAt.set(id, now);
     else if (a.verb === 'cast') castUntil.set(id, now + 9000);
     else if (a.verb === 'reel' || a.verb === 'fish') castUntil.delete(id);
+    // a relay-witnessed catch by someone else: show it now (its take-out record may never reach this game,
+    // e.g. when the catcher plays on another game server)
+    if (a.verb === 'fish' && !a.self && a.seedBy === 'relay' && a.outcome && !a.outcome.nothing && a.outcome.thing) {
+      const thing = a.outcome.thing, name = a.outcome.variant ?? thing.name ?? 'something';
+      carrying.set(id, { thing, game: session.players.get(a.id)?.engine ?? '', name });
+      caught.set(id, { text: `${a.who} caught a ${/koi/i.test(`${thing.is} ${thing.name}`) ? 'koi' : name}!`, at: now });
+    }
   });
   session.on('took', ({ record, self }) => {
     const id = self ? 'me' : idOf(record.origin?.author);
