@@ -29,6 +29,7 @@ A record's `game` is a claim: anyone can publish under any name, on Walrus or as
 - The catalog sets `publisher` on each record whose game is in that list; records are only listed after a person has looked at them.
 - The hub marks anything else, including ContentRefs on Sui sent from an address not in the list, as **unverified name**.
 - To add your game: open a PR adding its slug, a publisher name, and the Sui addresses or author handles you publish from.
+- Games not published by us show up in [conformance/README.md](../conformance/README.md#outside-games) with their record count, kinds and how many pass the reference validator. `node catalog/build.ts` writes that table; `--check` fails if it's stale.
 
 An owned name on chain comes later, when a second outside publisher exists.
 
