@@ -126,7 +126,7 @@
     {
       "id": "license",
       "name": "License (envelope `license`)",
-      "summary": "Optional SPDX id or LicenseRef-\u2026 on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
+      "summary": "Optional SPDX id or LicenseRef-… on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
       "docs": [
         "docs/content.md#license",
         "docs/proposals/0002-license.md"
@@ -535,6 +535,36 @@
       ]
     },
     {
+      "id": "model-read",
+      "name": "Reading model files into voxels",
+      "summary": "A thing's `model` files (.vox, .glb) read into a Y-up voxel grid the same way in every engine: caps, every offset checked, errors instead of crashes; glb sampled on a lattice from its lowest corner.",
+      "docs": [
+        "docs/vocabulary.md#components",
+        "docs/content.md#assets"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/model.ts",
+          "symbol": "readVox"
+        },
+        {
+          "file": "packages/world/src/model.ts",
+          "symbol": "glbToVoxels"
+        }
+      ],
+      "tests": [
+        "ports/cpp/tests/conformance.cpp",
+        "ports/cpp/tests/write.cpp"
+      ],
+      "conformance": [
+        "model-read"
+      ],
+      "depends_on": [
+        "thing-record",
+        "components"
+      ]
+    },
+    {
       "id": "expect",
       "name": "Import check (continuum.expect/0, continuum.build/0)",
       "summary": "What a world should contain (places, parts, exits) and a pass/fail check of what a game reports it built: meaning for every game, layout cells for grid games. A tool format, not a record kind.",
@@ -797,7 +827,8 @@
         "witness-message",
         "license",
         "layout",
-        "server-relay"
+        "server-relay",
+        "model-read"
       ]
     },
     {
@@ -880,7 +911,8 @@
         "hash",
         "roll",
         "license",
-        "layout"
+        "layout",
+        "model-read"
       ]
     }
   ]

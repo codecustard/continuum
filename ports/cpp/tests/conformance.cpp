@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, chunk-validate, license, layout.
+// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, chunk-validate, license, layout, model-read.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
@@ -44,6 +44,31 @@ static bool layout_eq(const Layout& L, const json::Value& e) {
     for (size_t k = 0; k < cs.size(); k++) if (!cell_eq(t.cells[k], cs[k])) return false;
   }
   return rect_eq(L.bounds, e["bounds"], false);
+}
+
+static std::string unbase64(const std::string& in) {
+  std::string out; int val = 0, bits = -8;
+  for (unsigned char c : in) {
+    int d = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '+' ? 62 : c == '/' ? 63 : -1;
+    if (d < 0) continue;
+    val = ((val << 6) | d) & 0xffffff; bits += 6;
+    if (bits >= 0) { out += char((val >> bits) & 0xff); bits -= 8; }
+  }
+  return out;
+}
+static bool grid_matches(const VoxelGrid& g, const json::Value& e) {
+  std::string text; long long count = 0; std::set<std::string> used;
+  for (int y = 0; y < g.sy; y++) for (int z = 0; z < g.sz; z++) for (int x = 0; x < g.sx; x++) {
+    uint8_t c = g.at(x, y, z); if (!c) continue;
+    std::string hex = hex_color(g.palette[c - 1]);
+    text += std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(z) + "," + hex + ";"; count++; used.insert(hex);
+  }
+  auto& sz = e["size"].items();
+  if (sz.size() != 3 || g.sx != (int)sz[0].num() || g.sy != (int)sz[1].num() || g.sz != (int)sz[2].num()) return false;
+  if (count != (long long)e["count"].num() || fnv1a32(text) != (uint32_t)e["cells"].num()) return false;
+  auto& cs = e["colors"].items(); if (cs.size() != used.size()) return false;
+  size_t i = 0; for (auto& u : used) if (cs[i++].str() != u) return false;
+  return true;
 }
 
 int main(int argc, char** argv) {
@@ -112,5 +137,20 @@ int main(int argc, char** argv) {
     res.push_back({c["name"].str(), ok});
   }
   report("layout", res);
+
+  res.clear();
+  auto doc_model = load("cases/model-read.json");
+  for (auto& c : doc_model["cases"].items()) {
+    bool ok = false;
+    try {
+      auto& in = c["input"];
+      ModelRead r = c["group"].str() == "vox" ? read_vox(unbase64(in["vox"].str()), in["up"].str("y")) : glb_to_voxels(unbase64(in["glb"].str()), in["cell_m"].num());
+      bool want = c["expect"]["ok"].b;
+      ok = r.ok == want && (!want || grid_matches(r.grid, c["expect"]));
+      if (!ok) std::cout << "  got " << (r.ok ? "ok" : r.error) << "\n";
+    } catch (std::exception& ex) { std::cout << "  " << ex.what() << "\n"; }
+    res.push_back({c["name"].str(), ok});
+  }
+  report("model-read", res);
   return failed ? 1 : 0;
 }

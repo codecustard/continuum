@@ -1,6 +1,6 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
-// Conformance sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout
-// (conformance/README.md). Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
+// Conformance sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout, model-read
+// (conformance/README.md). Models: read_vox, glb_to_voxels. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
 //
 //   #include "continuum.hpp"
 //   auto world = continuum::json::parse(text);          // any continuum.content/0 record
@@ -12,11 +12,13 @@
 // MIT. https://github.com/codecustard/continuum
 #pragma once
 #include <algorithm>
+#include <array>
 #include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <memory>
 #include <regex>
@@ -974,6 +976,293 @@ inline std::string write_glb(const VoxelGrid& g, float cell_m) {
   detail::put32(out, uint32_t(js.size())); out += "JSON"; out += js;
   detail::put32(out, uint32_t(bin.size())); out += std::string("BIN\0", 4); out += bin;
   return out;
+}
+
+// ---------------------------------------------------------------- model-read (a thing's model files into voxels)
+// Same rules as packages/world/src/model.ts (conformance section model-read). Bytes are untrusted: caps first,
+// every offset checked, an error string instead of a throw.
+struct ModelRead { bool ok = false; std::string error; VoxelGrid grid; };
+namespace detail {
+struct ModelLimits { static constexpr size_t vox_bytes = 4u << 20, glb_bytes = 16u << 20, nodes = 1024, triangles = 1000000; static constexpr int axis = 256, depth = 32; static constexpr double samples = 20000000; };
+inline ModelRead model_fail(const std::string& e) { ModelRead r; r.error = e; return r; }
+inline uint32_t get32(const std::string& b, size_t o) { uint32_t v = 0; for (int i = 3; i >= 0; i--) v = (v << 8) | uint8_t(b[o + i]); return v; }
+} // namespace detail
+/** MagicaVoxel's default palette (no RGBA chunk): colour index c is entry c - 1, as 0xRRGGBB. */
+inline const std::vector<uint32_t>& vox_default_palette() { static const std::vector<uint32_t> p{0xffffff, 0xffffcc, 0xffff99, 0xffff66, 0xffff33, 0xffff00, 0xffccff, 0xffcccc, 0xffcc99, 0xffcc66, 0xffcc33, 0xffcc00, 0xff99ff, 0xff99cc, 0xff9999, 0xff9966, 0xff9933, 0xff9900, 0xff66ff, 0xff66cc, 0xff6699, 0xff6666, 0xff6633, 0xff6600, 0xff33ff, 0xff33cc, 0xff3399, 0xff3366, 0xff3333, 0xff3300, 0xff00ff, 0xff00cc, 0xff0099, 0xff0066, 0xff0033, 0xff0000, 0xccffff, 0xccffcc, 0xccff99, 0xccff66, 0xccff33, 0xccff00, 0xccccff, 0xcccccc, 0xcccc99, 0xcccc66, 0xcccc33, 0xcccc00, 0xcc99ff, 0xcc99cc, 0xcc9999, 0xcc9966, 0xcc9933, 0xcc9900, 0xcc66ff, 0xcc66cc, 0xcc6699, 0xcc6666, 0xcc6633, 0xcc6600, 0xcc33ff, 0xcc33cc, 0xcc3399, 0xcc3366, 0xcc3333, 0xcc3300, 0xcc00ff, 0xcc00cc, 0xcc0099, 0xcc0066, 0xcc0033, 0xcc0000, 0x99ffff, 0x99ffcc, 0x99ff99, 0x99ff66, 0x99ff33, 0x99ff00, 0x99ccff, 0x99cccc, 0x99cc99, 0x99cc66, 0x99cc33, 0x99cc00, 0x9999ff, 0x9999cc, 0x999999, 0x999966, 0x999933, 0x999900, 0x9966ff, 0x9966cc, 0x996699, 0x996666, 0x996633, 0x996600, 0x9933ff, 0x9933cc, 0x993399, 0x993366, 0x993333, 0x993300, 0x9900ff, 0x9900cc, 0x990099, 0x990066, 0x990033, 0x990000, 0x66ffff, 0x66ffcc, 0x66ff99, 0x66ff66, 0x66ff33, 0x66ff00, 0x66ccff, 0x66cccc, 0x66cc99, 0x66cc66, 0x66cc33, 0x66cc00, 0x6699ff, 0x6699cc, 0x669999, 0x669966, 0x669933, 0x669900, 0x6666ff, 0x6666cc, 0x666699, 0x666666, 0x666633, 0x666600, 0x6633ff, 0x6633cc, 0x663399, 0x663366, 0x663333, 0x663300, 0x6600ff, 0x6600cc, 0x660099, 0x660066, 0x660033, 0x660000, 0x33ffff, 0x33ffcc, 0x33ff99, 0x33ff66, 0x33ff33, 0x33ff00, 0x33ccff, 0x33cccc, 0x33cc99, 0x33cc66, 0x33cc33, 0x33cc00, 0x3399ff, 0x3399cc, 0x339999, 0x339966, 0x339933, 0x339900, 0x3366ff, 0x3366cc, 0x336699, 0x336666, 0x336633, 0x336600, 0x3333ff, 0x3333cc, 0x333399, 0x333366, 0x333333, 0x333300, 0x3300ff, 0x3300cc, 0x330099, 0x330066, 0x330033, 0x330000, 0x00ffff, 0x00ffcc, 0x00ff99, 0x00ff66, 0x00ff33, 0x00ff00, 0x00ccff, 0x00cccc, 0x00cc99, 0x00cc66, 0x00cc33, 0x00cc00, 0x0099ff, 0x0099cc, 0x009999, 0x009966, 0x009933, 0x009900, 0x0066ff, 0x0066cc, 0x006699, 0x006666, 0x006633, 0x006600, 0x0033ff, 0x0033cc, 0x003399, 0x003366, 0x003333, 0x003300, 0x0000ff, 0x0000cc, 0x000099, 0x000066, 0x000033, 0xee0000, 0xdd0000, 0xbb0000, 0xaa0000, 0x880000, 0x770000, 0x550000, 0x440000, 0x220000, 0x110000, 0x00ee00, 0x00dd00, 0x00bb00, 0x00aa00, 0x008800, 0x007700, 0x005500, 0x004400, 0x002200, 0x001100, 0x0000ee, 0x0000dd, 0x0000bb, 0x0000aa, 0x000088, 0x000077, 0x000055, 0x000044, 0x000022, 0x000011, 0xeeeeee, 0xdddddd, 0xbbbbbb, 0xaaaaaa, 0x888888, 0x777777, 0x555555, 0x444444, 0x222222, 0x111111}; return p; }
+
+/** Read the first model of a .vox file into a Y-up grid. up: the file's up axis as the model component says ("y"
+ *  default; "z" for MagicaVoxel's own: file voxel (x, y, z) of size (X, Y, Z) -> grid (x, z, Y - 1 - y)). */
+inline ModelRead read_vox(const std::string& b, const std::string& up = "y") {
+  using detail::get32; using detail::model_fail;
+  if (b.size() > detail::ModelLimits::vox_bytes) return model_fail("too big");
+  if (b.size() < 20 || b.compare(0, 4, "VOX ") != 0 || b.compare(8, 4, "MAIN") != 0) return model_fail("not a vox file");
+  bool has_size = false, has_vox = false; uint32_t size[3] = {0, 0, 0}; size_t vox_at = 0; uint32_t count = 0; long long rgba = -1;
+  for (size_t o = 20; o < b.size();) {
+    if (o + 12 > b.size()) return model_fail("truncated");
+    uint64_t n = get32(b, o + 4), m = get32(b, o + 8), body = o + 12;
+    if (body + n + m > b.size()) return model_fail("truncated");
+    std::string kind = b.substr(o, 4);
+    if (kind == "SIZE" && !has_size) {
+      if (n < 12) return model_fail("truncated");
+      for (int i = 0; i < 3; i++) size[i] = get32(b, body + 4 * i);
+      has_size = true;
+    } else if (kind == "XYZI" && has_size && !has_vox) {
+      if (n < 4) return model_fail("truncated");
+      count = get32(b, body);
+      if (count > (n - 4) / 4.0) return model_fail("truncated");
+      vox_at = body + 4; has_vox = true;
+    } else if (kind == "RGBA" && rgba < 0) {
+      if (n < 1024) return model_fail("truncated");
+      rgba = (long long)body;
+    }
+    o = size_t(body + n + m);
+  }
+  if (!has_size || !has_vox) return model_fail("no model");
+  for (auto s : size) if (s < 1 || s > uint32_t(detail::ModelLimits::axis)) return model_fail("size out of range");
+  const bool z_up = up == "z";
+  const int X = int(size[0]), Y = int(size[1]), Z = int(size[2]);
+  ModelRead r; VoxelGrid& g = r.grid;
+  g.sx = X; g.sy = z_up ? Z : Y; g.sz = z_up ? Y : Z;
+  g.cells.assign(size_t(g.sx) * g.sy * g.sz, 0);
+  for (uint32_t i = 0; i < count; i++) {
+    size_t p = vox_at + 4 * size_t(i);
+    int x = uint8_t(b[p]), y = uint8_t(b[p + 1]), z = uint8_t(b[p + 2]); uint8_t c = uint8_t(b[p + 3]);
+    if (x >= X || y >= Y || z >= Z) return model_fail("voxel outside size");
+    if (!c) continue;
+    int gx = x, gy = z_up ? z : y, gz = z_up ? Y - 1 - y : z;
+    g.cells[(size_t(gy) * g.sz + gz) * g.sx + gx] = c;
+  }
+  if (rgba < 0) g.palette = vox_default_palette();
+  else for (int i = 0; i < 255; i++) { size_t p = size_t(rgba) + 4 * i; g.palette.push_back((uint32_t(uint8_t(b[p])) << 16) | (uint32_t(uint8_t(b[p + 1])) << 8) | uint8_t(b[p + 2])); }
+  r.ok = true;
+  return r;
+}
+
+namespace detail {
+using Mat4 = std::array<double, 16>; // column-major, as glTF
+inline Mat4 mat_mul(const Mat4& a, const Mat4& b) {
+  Mat4 r{};
+  for (int c = 0; c < 4; c++) for (int row = 0; row < 4; row++) { double s = 0; for (int k = 0; k < 4; k++) s += a[k * 4 + row] * b[c * 4 + k]; r[c * 4 + row] = s; }
+  return r;
+}
+inline bool num_list(const json::Value* v, size_t n, std::vector<double>& out, std::vector<double> d) {
+  if (!v) { out = std::move(d); return true; }
+  if (!v->is_array() || v->items().size() != n) return false;
+  out.clear(); for (auto& x : v->items()) { if (!x.is_number() || !std::isfinite(x.n)) return false; out.push_back(x.n); }
+  return true;
+}
+inline bool node_matrix(const json::Value& node, Mat4& m) {
+  std::vector<double> v;
+  if (node.get("matrix")) { if (!num_list(node.get("matrix"), 16, v, {})) return false; std::copy(v.begin(), v.end(), m.begin()); return true; }
+  std::vector<double> t, q, s;
+  if (!num_list(node.get("translation"), 3, t, {0, 0, 0}) || !num_list(node.get("rotation"), 4, q, {0, 0, 0, 1}) || !num_list(node.get("scale"), 3, s, {1, 1, 1})) return false;
+  double x = q[0], y = q[1], z = q[2], w = q[3];
+  double r[16] = {1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0,
+                  2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0,
+                  2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0, 0, 0, 0, 1};
+  m = {r[0] * s[0], r[1] * s[0], r[2] * s[0], 0, r[4] * s[1], r[5] * s[1], r[6] * s[1], 0, r[8] * s[2], r[9] * s[2], r[10] * s[2], 0, t[0], t[1], t[2], 1};
+  return true;
+}
+inline int to_srgb8(double c) {
+  double v = c <= 0 ? 0 : c >= 1 ? 1 : c <= 0.0031308 ? 12.92 * c : 1.055 * std::pow(c, 1 / 2.4) - 0.055;
+  return int(std::floor(v * 255 + 0.5));
+}
+inline bool index_of(const json::Value* v, size_t size, size_t& out) {
+  if (!v || !v->is_number() || !std::isfinite(v->n) || std::floor(v->n) != v->n || v->n < 0 || v->n >= double(size)) return false;
+  out = size_t(v->n); return true;
+}
+struct Accessor { size_t count = 0; int comps = 0, type = 0, size = 0; size_t base = 0, stride = 0; const std::string* bin = nullptr;
+  double get(size_t k, int c) const {
+    size_t p = base + k * stride + size_t(c) * size; const unsigned char* d = reinterpret_cast<const unsigned char*>(bin->data()) + p;
+    switch (type) {
+      case 5126: { float f; std::memcpy(&f, d, 4); return f; }
+      case 5125: { uint32_t u; std::memcpy(&u, d, 4); return u; }
+      case 5123: { uint16_t u; std::memcpy(&u, d, 2); return u; }
+      case 5121: return d[0];
+      case 5122: { int16_t u; std::memcpy(&u, d, 2); return u; }
+      default: return int8_t(d[0]);
+    }
+  }
+};
+} // namespace detail
+
+/** Turn a .glb into voxels, cell_m metres per cell (see packages/world/src/model.ts glbToVoxels for the exact
+ *  rule): default scene, node matrix/TRS, triangles, COLOR_0 times baseColorFactor, surface only, lattice from
+ *  the lowest corner of the triangles, palette in order of first use. Textures are not read. */
+inline ModelRead glb_to_voxels(const std::string& b, double cell_m) {
+  using detail::get32; using detail::model_fail; using detail::Mat4; using detail::Accessor;
+  if (!(cell_m > 0 && std::isfinite(cell_m))) return model_fail("bad cell size");
+  if (b.size() > detail::ModelLimits::glb_bytes) return model_fail("too big");
+  if (b.size() < 20 || b.compare(0, 4, "glTF") != 0) return model_fail("not a glb file");
+  if (get32(b, 4) != 2) return model_fail("not glTF 2");
+  if (get32(b, 8) != b.size()) return model_fail("length mismatch");
+  uint64_t jlen = get32(b, 12);
+  if (get32(b, 16) != 0x4e4f534au || 20 + jlen > b.size()) return model_fail("bad json chunk");
+  json::Value gl;
+  try { gl = json::parse(b.substr(20, size_t(jlen))); } catch (...) { return model_fail("bad json chunk"); }
+  if (!gl.is_object()) return model_fail("bad json chunk");
+  std::string bin; bool has_bin = false;
+  uint64_t bo = 20 + jlen;
+  if (bo + 8 <= b.size()) {
+    uint64_t blen = get32(b, size_t(bo));
+    if (get32(b, size_t(bo + 4)) != 0x004e4942u || bo + 8 + blen > b.size()) return model_fail("bad bin chunk");
+    bin = b.substr(size_t(bo + 8), size_t(blen)); has_bin = true;
+  }
+  const auto& accessors = gl["accessors"].items(); const auto& views = gl["bufferViews"].items(); const auto& buffers = gl["buffers"].items();
+  const auto& meshes = gl["meshes"].items(); const auto& nodes = gl["nodes"].items(); const auto& materials = gl["materials"].items();
+  if (nodes.size() > detail::ModelLimits::nodes) return model_fail("too many nodes");
+  auto nonneg_int = [](const json::Value* v, double d, double& out) {
+    if (!v) { out = d; return d >= 0; }
+    if (!v->is_number() || !std::isfinite(v->n) || std::floor(v->n) != v->n || v->n < 0) return false;
+    out = v->n; return true;
+  };
+  auto reader = [&](const json::Value* iv, Accessor& out) -> std::string {
+    size_t ai; if (!detail::index_of(iv, accessors.size(), ai) || !accessors[ai].is_object()) return "bad accessor";
+    const auto& a = accessors[ai];
+    if (a.get("sparse")) return "sparse accessors not supported";
+    std::string t = a["type"].str();
+    int comps = t == "SCALAR" ? 1 : t == "VEC2" ? 2 : t == "VEC3" ? 3 : t == "VEC4" ? 4 : 0;
+    double ct = a["componentType"].num(-1);
+    int size = ct == 5120 || ct == 5121 ? 1 : ct == 5122 || ct == 5123 ? 2 : ct == 5125 || ct == 5126 ? 4 : 0;
+    double count;
+    if (!comps || !size || !a.get("count") || !nonneg_int(a.get("count"), 0, count)) return "bad accessor";
+    size_t vi; if (!detail::index_of(a.get("bufferView"), views.size(), vi) || !views[vi].is_object()) return "bad accessor";
+    const auto& v = views[vi];
+    size_t bi; bool has_buf = detail::index_of(v.get("buffer"), buffers.size(), bi);
+    if (!has_buf || bi != 0 || buffers[bi].get("uri") || !has_bin) return "external buffers not supported";
+    double vo, vl, ao;
+    if (!nonneg_int(v.get("byteOffset"), 0, vo) || !v.get("byteLength") || !nonneg_int(v.get("byteLength"), 0, vl) || !nonneg_int(a.get("byteOffset"), 0, ao) || vo + vl > double(bin.size())) return "bad accessor";
+    double elem = comps * size, stride;
+    if (!nonneg_int(v.get("byteStride"), elem, stride) || stride < elem) return "bad accessor";
+    if (count > 0 && ao + stride * (count - 1) + elem > vl) return "bad accessor";
+    out.count = size_t(count); out.comps = comps; out.type = int(ct); out.size = size; out.base = size_t(vo + ao); out.stride = size_t(stride); out.bin = &bin;
+    return "";
+  };
+  struct Tri { double a[4], b[4], c[4]; uint32_t rgb; };
+  std::vector<Tri> tris;
+  auto draw = [&](const json::Value& mesh, const Mat4& m) -> std::string {
+    for (const auto& prim : mesh["primitives"].items()) {
+      if (!prim.is_object()) return "bad mesh";
+      const json::Value* mode = prim.get("mode");
+      if ((mode ? mode->num(-1) : 4) != 4) continue;
+      const json::Value& attrs = prim["attributes"];
+      Accessor pos; std::string e = reader(attrs.get("POSITION"), pos);
+      if (!e.empty()) return e;
+      if (pos.type != 5126 || pos.comps != 3) return "bad accessor";
+      Accessor col; bool has_col = false;
+      if (attrs.get("COLOR_0")) {
+        e = reader(attrs.get("COLOR_0"), col); if (!e.empty()) return e;
+        if ((col.type != 5126 && col.type != 5121 && col.type != 5123) || col.comps < 3 || col.count < pos.count) return "bad accessor";
+        has_col = true;
+      }
+      Accessor idx; bool has_idx = false;
+      if (prim.get("indices")) {
+        e = reader(prim.get("indices"), idx); if (!e.empty()) return e;
+        if ((idx.type != 5121 && idx.type != 5123 && idx.type != 5125) || idx.comps != 1) return "bad accessor";
+        has_idx = true;
+      }
+      double factor[4] = {1, 1, 1, 1};
+      size_t mi;
+      if (detail::index_of(prim.get("material"), materials.size(), mi)) {
+        std::vector<double> f;
+        if (detail::num_list(materials[mi]["pbrMetallicRoughness"].get("baseColorFactor"), 4, f, {1, 1, 1, 1}) && materials[mi]["pbrMetallicRoughness"].get("baseColorFactor")) for (int i = 0; i < 4; i++) factor[i] = f[i];
+      }
+      size_t n = has_idx ? idx.count : pos.count;
+      auto vert = [&](size_t k, double out[4]) {
+        double i = has_idx ? idx.get(k, 0) : double(k);
+        if (i >= double(pos.count)) return false;
+        size_t ii = size_t(i);
+        double x = pos.get(ii, 0), y = pos.get(ii, 1), z = pos.get(ii, 2);
+        out[0] = m[0] * x + m[4] * y + m[8] * z + m[12]; out[1] = m[1] * x + m[5] * y + m[9] * z + m[13]; out[2] = m[2] * x + m[6] * y + m[10] * z + m[14]; out[3] = i;
+        return true;
+      };
+      auto colour = [&](size_t i) {
+        auto norm = [&](int c) { return !has_col ? 1.0 : col.type == 5126 ? col.get(i, c) : col.type == 5121 ? col.get(i, c) / 255 : col.get(i, c) / 65535; };
+        return (uint32_t(detail::to_srgb8(norm(0) * factor[0])) << 16) | (uint32_t(detail::to_srgb8(norm(1) * factor[1])) << 8) | uint32_t(detail::to_srgb8(norm(2) * factor[2]));
+      };
+      for (size_t t = 0; t + 2 < n; t += 3) {
+        if (tris.size() >= detail::ModelLimits::triangles) return "too many triangles";
+        Tri tr;
+        if (!vert(t, tr.a) || !vert(t + 1, tr.b) || !vert(t + 2, tr.c)) return "index out of range";
+        for (int i = 0; i < 4; i++) if (!std::isfinite(tr.a[i]) || !std::isfinite(tr.b[i]) || !std::isfinite(tr.c[i])) return "bad position";
+        tr.rgb = colour(size_t(tr.a[3]));
+        tris.push_back(tr);
+      }
+    }
+    return "";
+  };
+  std::vector<bool> seen(nodes.size(), false);
+  std::function<std::string(const json::Value*, const Mat4&, int)> visit = [&](const json::Value* nv, const Mat4& parent, int depth) -> std::string {
+    size_t ni; if (!detail::index_of(nv, nodes.size(), ni) || !nodes[ni].is_object() || seen[ni]) return "bad node";
+    if (depth > detail::ModelLimits::depth) return "nodes too deep";
+    seen[ni] = true;
+    Mat4 local; if (!detail::node_matrix(nodes[ni], local)) return "bad node";
+    Mat4 m = detail::mat_mul(parent, local);
+    if (nodes[ni].get("mesh")) {
+      size_t mi; if (!detail::index_of(nodes[ni].get("mesh"), meshes.size(), mi)) return "bad mesh";
+      std::string e = draw(meshes[mi], m); if (!e.empty()) return e;
+    }
+    for (const auto& ch : nodes[ni]["children"].items()) { std::string e = visit(&ch, m, depth + 1); if (!e.empty()) return e; }
+    return "";
+  };
+  const auto& scenes = gl["scenes"].items();
+  size_t si = 0; { const json::Value* s = gl.get("scene"); if (s && s->is_number() && std::floor(s->n) == s->n) si = s->n < 0 ? SIZE_MAX : size_t(s->n); }
+  const Mat4 id = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  if (si < scenes.size()) for (const auto& ni : scenes[si]["nodes"].items()) { std::string e = visit(&ni, id, 0); if (!e.empty()) return model_fail(e); }
+  if (tris.empty()) return model_fail("no triangles");
+
+  double lo[3] = {INFINITY, INFINITY, INFINITY};
+  for (auto& t : tris) for (const double* p : {t.a, t.b, t.c}) for (int i = 0; i < 3; i++) if (p[i] < lo[i]) lo[i] = p[i];
+  std::map<std::array<long long, 3>, uint32_t> marks; std::vector<std::array<long long, 3>> order;
+  const double half = cell_m / 2; double samples = 0;
+  for (auto& t : tris) {
+    const double* a = t.a; const double* b2 = t.b; const double* c = t.c;
+    double e1[3] = {b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]}, e2[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+    double nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    double len = std::sqrt(nx * nx + ny * ny + nz * nz);
+    if (!(len > 0)) continue;
+    double inx = -nx / len * half, iny = -ny / len * half, inz = -nz / len * half;
+    double e3[3] = {c[0] - b2[0], c[1] - b2[1], c[2] - b2[2]};
+    double edge = std::max({std::sqrt(e1[0] * e1[0] + e1[1] * e1[1] + e1[2] * e1[2]), std::sqrt(e2[0] * e2[0] + e2[1] * e2[1] + e2[2] * e2[2]), std::sqrt(e3[0] * e3[0] + e3[1] * e3[1] + e3[2] * e3[2])});
+    double kd = std::max(1.0, std::ceil(edge / half));
+    samples += kd * kd;
+    if (samples > detail::ModelLimits::samples) return model_fail("too big for cell_m");
+    long long k = (long long)kd;
+    auto mark = [&](double u, double v) {
+      double px = a[0] + u * e1[0] + v * e2[0] + inx - lo[0], py = a[1] + u * e1[1] + v * e2[1] + iny - lo[1], pz = a[2] + u * e1[2] + v * e2[2] + inz - lo[2];
+      std::array<long long, 3> key{(long long)std::floor(px / cell_m), (long long)std::floor(py / cell_m), (long long)std::floor(pz / cell_m)};
+      if (marks.emplace(key, t.rgb).second) order.push_back(key);
+    };
+    for (long long i = 0; i < k; i++) for (long long j = 0; i + j < k; j++) {
+      mark((double(i) + 1.0 / 3) / double(k), (double(j) + 1.0 / 3) / double(k));
+      if (i + j < k - 1) mark((double(i) + 2.0 / 3) / double(k), (double(j) + 2.0 / 3) / double(k));
+    }
+  }
+  if (marks.empty()) return model_fail("no triangles");
+  long long mn[3] = {LLONG_MAX, LLONG_MAX, LLONG_MAX}, mx[3] = {LLONG_MIN, LLONG_MIN, LLONG_MIN};
+  for (auto& p : order) for (int i = 0; i < 3; i++) { mn[i] = std::min(mn[i], p[i]); mx[i] = std::max(mx[i], p[i]); }
+  for (int i = 0; i < 3; i++) if (mx[i] - mn[i] + 1 > detail::ModelLimits::axis) return model_fail("too big for cell_m");
+  ModelRead r; VoxelGrid& g = r.grid;
+  g.sx = int(mx[0] - mn[0] + 1); g.sy = int(mx[1] - mn[1] + 1); g.sz = int(mx[2] - mn[2] + 1);
+  g.cells.assign(size_t(g.sx) * g.sy * g.sz, 0);
+  std::map<uint32_t, uint8_t> slot;
+  for (auto& p : order) {
+    uint32_t rgb = marks[p]; uint8_t c;
+    auto it = slot.find(rgb);
+    if (it != slot.end()) c = it->second;
+    else if (g.palette.size() < 255) { g.palette.push_back(rgb); c = uint8_t(g.palette.size()); slot[rgb] = c; }
+    else {
+      size_t best = 0; long long bd = LLONG_MAX;
+      for (size_t i = 0; i < g.palette.size(); i++) {
+        long long dr = (long long)((g.palette[i] >> 16) & 255) - ((rgb >> 16) & 255), dg = (long long)((g.palette[i] >> 8) & 255) - ((rgb >> 8) & 255), db = (long long)(g.palette[i] & 255) - (rgb & 255);
+        long long d = dr * dr + dg * dg + db * db; if (d < bd) { bd = d; best = i; }
+      }
+      c = uint8_t(best + 1);
+    }
+    g.cells[(size_t(p[1] - mn[1]) * g.sz + size_t(p[2] - mn[2])) * g.sx + size_t(p[0] - mn[0])] = c;
+  }
+  r.ok = true;
+  return r;
 }
 
 } // namespace continuum

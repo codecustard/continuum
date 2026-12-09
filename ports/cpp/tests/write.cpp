@@ -51,6 +51,18 @@ int main(int argc, char** argv) {
   check(std::fabs(accs[0]["min"].items()[0].num() - (-1 * 0.03125)) < 1e-6, "glb: centred across (origin at the middle of the bottom)");
   check(write_glb(VoxelGrid{}, 1).empty() && write_vox(VoxelGrid{}).empty(), "empty or invalid grid: no file");
 
+  // reading back what we wrote: same voxels (glb is cut to the box of its voxels)
+  auto rv = read_vox(vox, "z");
+  check(rv.ok && rv.grid.sx == 4 && rv.grid.sy == 6 && rv.grid.sz == 2 && rv.grid.cells == g.cells && rv.grid.palette[0] == 0xea6969, "read_vox(write_vox) gives the grid back");
+  auto rg = glb_to_voxels(glb, 0.03125);
+  bool same = rg.ok && rg.grid.sx == 2 && rg.grid.sy == 6 && rg.grid.sz == 2;
+  for (int y = 0; same && y < 6; y++) for (int z = 0; z < 2; z++) for (int x = 0; x < 2; x++) {
+    uint8_t a = g.at(x + 1, y, z), b = rg.grid.at(x, y, z);
+    if (bool(a) != bool(b) || (a && g.palette[a - 1] != rg.grid.palette[b - 1])) same = false;
+  }
+  check(same, "glb_to_voxels(write_glb) gives the voxels back");
+  check(!read_vox("not a vox").ok && !glb_to_voxels(vox, 0.1).ok, "wrong file type: an error, not a crash");
+
   ThingSpec s;
   s.game = "hiili"; s.id = "s-0123456789ab"; s.name = "Little \"lighthouse\""; s.author = "p-dfe0d1ca9dd9";
   s.published = rfc3339_utc(1764663219); s.license = "CC0-1.0";

@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -58,6 +58,11 @@ for (const c of tk.cases) {
 report('takeout', tres);
 report('layout', load('cases/layout.json').cases.map((c: any) => JSON.stringify(sortKeys(layoutWorld(c.input))) === JSON.stringify(sortKeys(c.expect))));
 report('license', load('cases/license.json').cases.map((c: any) => isLicense(c.input) === c.expect.valid && reuseOf(c.input) === c.expect.reuse));
+report('model-read', load('cases/model-read.json').cases.map((c: any) => {
+  const r = c.group === 'vox' ? readVox(Buffer.from(c.input.vox, 'base64'), c.input.up) : glbToVoxels(Buffer.from(c.input.glb, 'base64'), c.input.cell_m);
+  if (!r.ok || !c.expect.ok) return r.ok === c.expect.ok;
+  return JSON.stringify(gridSummary(r.grid, fnv1a32)) === JSON.stringify({ size: c.expect.size, count: c.expect.count, cells: c.expect.cells, colors: c.expect.colors });
+}));
 process.exit(fail ? 1 : 0);
 
 function sortKeys(v: any): any { return Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, sortKeys(v[k])])) : v; }
