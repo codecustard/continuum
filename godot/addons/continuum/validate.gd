@@ -30,7 +30,7 @@ const CREATURES_PER_WAVE := 32
 
 const NOUNS := ["place", "exit", "door", "ground", "water", "path", "structure", "plant", "rock", "item", "creature", "npc", "container", "seat", "light", "sign"]
 const VERBS := ["go", "look", "talk", "say", "give", "take", "drop", "use", "open", "sit", "fish", "fight", "trade", "wave", "enter"]
-const SHARED_COMPONENTS := ["size", "holdable", "owner", "model"]
+const SHARED_COMPONENTS := ["size", "holdable", "owner", "model", "picture"]
 const DIRS := ["n", "e", "s", "w", "up", "down", "in", "out"]
 const SIZES := ["small", "medium", "large"]
 const RATINGS := ["everyone", "teen", "mature"]
@@ -647,6 +647,8 @@ func _components(o: Dictionary, path: String) -> void:
 				_err(p, "owner must be {handle: string}")
 			if name == "model":
 				_model(d, p)
+			if name == "picture":
+				_picture(d, p)
 
 
 func _model(d: Dictionary, p: String) -> void:
@@ -668,6 +670,18 @@ func _model(d: Dictionary, p: String) -> void:
 			_err(p + ".cell_m", "required with vox: the size of one voxel in metres (0 < cell_m <= 10)")
 	if d.has("up") and d.up != "y" and d.up != "z":
 		_err(p + ".up", "must be \"y\" or \"z\"")
+
+
+## picture (draft 0009): a 2D image with alt text.
+func _picture(d: Dictionary, p: String) -> void:
+	var v = d.get("image")
+	if typeof(v) != TYPE_STRING or v.is_empty() or _len16(v) > 1024:
+		_err(p + ".image", "required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)")
+	elif not _m(v, P_MODEL_REF) and assets != null and not assets.has(v):
+		_err(p + ".image", "\"%s\" is not in the record's assets" % v)
+	var a = d.get("alt")
+	if typeof(a) != TYPE_STRING or a.strip_edges().is_empty() or _len16(a) > 240:
+		_err(p + ".alt", "required: what the picture shows, in words (1 to 240 characters)")
 
 
 ## `is` and `like` (a core noun, required when `is` isn't one): shared by things and encounter creatures.

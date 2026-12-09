@@ -57,7 +57,7 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
 | `wave` | Emote, greet | player, `npc` |
 | `enter` | Step through a door into another world | `door` |
 
-## Components (4)
+## Components
 
 Shared [components](world.md#components): data any game may read. A game's own components are namespaced (`suikoi/koi`).
 
@@ -66,6 +66,7 @@ Shared [components](world.md#components): data any game may read. A game's own c
 | `size` | `{ "value": 31, "unit": "cm" }` | How big. Rolled sizes travel as this. |
 | `holdable` | `{}` | Can be carried and kept. |
 | `owner` | `{ "handle": "…" }` | Who it belongs to (a pseudonymous handle, per [content.md](content.md)). |
+| `picture` | `{ "image": "art/ant.webp", "alt": "A red cartoon ant holding a sugar cube" }` | **Draft ([0009](proposals/0009-picture.md)).** A 2D picture of the thing: portrait, sprite or concept art. `image` is a file name in the record's `assets` or a `walrus:`/`https:` reference (`.png`, `.jpg`, `.webp`, 4 MB: [content.md](content.md#assets)); `alt` (required, up to 240 characters) says what it shows. Games that show images show it; others draw `like`. |
 | `model` | `{ "glb": "statue.glb", "vox": "statue.vox", "cell_m": 0.03125, "up": "y" }` | The thing's own shape. `glb` is a glTF binary (metres, Y up); `vox` is MagicaVoxel voxels, `cell_m` metres per voxel (required with `vox`); `up` is the up axis **of the file as written** (`y` default; glb is always Y up). MagicaVoxel files are natively Z up: write them that way with `"up": "z"`, converting from a Y-up game by rotating (x, y, z) → (x, depth − 1 − z, y), not by swapping axes (that mirrors it). `vox` alone is fine: engines without a voxel loader draw `like`. Each is a file name in the record's `assets` or a `walrus:`/`https:` reference. Engines that can load one draw it; others draw `like`. Load only what you can afford: caps and type checks in [content.md](content.md#assets) (glb 16 MB, vox 4 MB). |
 
 ## Versioning
@@ -74,6 +75,8 @@ Shared [components](world.md#components): data any game may read. A game's own c
 - A world record names the version it was written against (`body.vocab`). Readers that know an older version still read it: newer words are simply unknown words (rule 4).
 
 ## Changes
+
+- 2026-12-07: component `picture` added as a draft ([0009](proposals/0009-picture.md)): a 2D image with alt text. Every One Counts packs and Block Party guests already share 2D art.
 
 - 2026-12-02: component `model` added (a thing's own glTF/voxel shape). Asked for by the first outside game to publish (a voxel MMO sharing player sculptures), and needed by every engine that wants to draw another game's objects as they are rather than as their `like`.
 

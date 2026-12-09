@@ -293,7 +293,7 @@ inline Word word_kind(const json::Value* v, const std::set<std::string>& core) {
 }
 inline const std::set<std::string>& nouns() { static const std::set<std::string> s{"place", "exit", "door", "ground", "water", "path", "structure", "plant", "rock", "item", "creature", "npc", "container", "seat", "light", "sign"}; return s; }
 inline const std::set<std::string>& verbs() { static const std::set<std::string> s{"go", "look", "talk", "say", "give", "take", "drop", "use", "open", "sit", "fish", "fight", "trade", "wave", "enter"}; return s; }
-inline const std::set<std::string>& shared_components() { static const std::set<std::string> s{"size", "holdable", "owner", "model"}; return s; }
+inline const std::set<std::string>& shared_components() { static const std::set<std::string> s{"size", "holdable", "owner", "model", "picture"}; return s; }
 
 struct V {
   Validation r; bool newer_vocab = false; bool has_assets = false; std::set<std::string> assets;
@@ -347,6 +347,15 @@ struct V {
     if (d.get("vox")) { auto c = d.get("cell_m"); if (!(c && c->is_number() && c->n > 0 && c->n <= 10)) err(p + ".cell_m", "required with vox: the size of one voxel in metres (0 < cell_m <= 10)"); }
     if (auto up = d.get("up")) if (!up->is_string() || (up->s != "y" && up->s != "z")) err(p + ".up", "must be \"y\" or \"z\"");
   }
+  // picture (draft 0009): a 2D image with alt text.
+  void picture(const json::Value& d, const std::string& p) {
+    auto v = d.get("image");
+    if (!v || !v->is_string() || v->s.empty() || len16(v->s) > 1024) err(p + ".image", "required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)");
+    else if (!match(v->s, MODEL_REF) && has_assets && !assets.count(v->s)) err(p + ".image", "\"" + v->s + "\" is not in the record's assets");
+    auto a = d.get("alt");
+    bool blank = true; if (a && a->is_string()) for (char ch : a->s) if (!isspace((unsigned char)ch)) { blank = false; break; }
+    if (!a || !a->is_string() || blank || len16(a->s) > 240) err(p + ".alt", "required: what the picture shows, in words (1 to 240 characters)");
+  }
   void components(const json::Value* v, const std::string& path) {
     if (!v) return;
     if (!v->is_object()) { err(path, "must be an object of component name -> data"); return; }
@@ -366,6 +375,7 @@ struct V {
           if (!val || !val->is_number() || !std::isfinite(val->n) || !u || !u->is_string() || u->s.empty()) err(p, "size must be {value: number, unit: string}"); }
         if (kv.first == "owner") { auto h = d.get("handle"); if (!h || !h->is_string() || h->s.empty() || len16(h->s) > 128) err(p, "owner must be {handle: string}"); }
         if (kv.first == "model") model(d, p);
+        if (kv.first == "picture") picture(d, p);
       }
     }
   }

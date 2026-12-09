@@ -68,7 +68,7 @@
       "summary": "One object shared on its own (body.thing, no place); its own glTF/voxel shape in the shared `model` component.",
       "docs": [
         "docs/content.md#thing",
-        "docs/vocabulary.md#components-4",
+        "docs/vocabulary.md#components",
         "docs/proposals/0004-thing-and-model.md"
       ],
       "code": [
@@ -398,7 +398,7 @@
       "docs": [
         "docs/world.md#components",
         "docs/world.md#continuum-is-ecs-across-games",
-        "docs/vocabulary.md#components-4"
+        "docs/vocabulary.md#components"
       ],
       "code": [
         {

@@ -34,6 +34,26 @@
       }
     },
     {
+      "name": "valid/picture-walrus-ref.json",
+      "input": {
+        "record": "worlds/thing/valid-picture-walrus-ref.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
+      "name": "valid/picture.json",
+      "input": {
+        "record": "worlds/thing/valid-picture.json"
+      },
+      "expect": {
+        "ok": true,
+        "first_error_path": null
+      }
+    },
+    {
       "name": "invalid/bad-envelope.json",
       "input": {
         "record": "worlds/thing/invalid-bad-envelope.json"
@@ -111,6 +131,46 @@
       "expect": {
         "ok": false,
         "first_error_path": "$.body.vocab"
+      }
+    },
+    {
+      "name": "invalid/picture-blank-alt.json",
+      "input": {
+        "record": "worlds/thing/invalid-picture-blank-alt.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.thing.components[\"picture\"].alt"
+      }
+    },
+    {
+      "name": "invalid/picture-no-alt.json",
+      "input": {
+        "record": "worlds/thing/invalid-picture-no-alt.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.thing.components[\"picture\"].alt"
+      }
+    },
+    {
+      "name": "invalid/picture-no-image.json",
+      "input": {
+        "record": "worlds/thing/invalid-picture-no-image.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.thing.components[\"picture\"].image"
+      }
+    },
+    {
+      "name": "invalid/picture-not-in-assets.json",
+      "input": {
+        "record": "worlds/thing/invalid-picture-not-in-assets.json"
+      },
+      "expect": {
+        "ok": false,
+        "first_error_path": "$.body.thing.components[\"picture\"].image"
       }
     },
     {

@@ -127,6 +127,7 @@ function components(c: Ctx, v: any, path: string) {
       if (name === 'size' && (typeof data.value !== 'number' || !Number.isFinite(data.value) || typeof data.unit !== 'string' || !data.unit)) err(c, p, 'size must be {value: number, unit: string}');
       if (name === 'owner' && (typeof data.handle !== 'string' || !data.handle || data.handle.length > 128)) err(c, p, 'owner must be {handle: string}');
       if (name === 'model') modelComponent(c, data, p);
+      if (name === 'picture') pictureComponent(c, data, p);
     }
   }
 }
@@ -142,6 +143,13 @@ function modelComponent(c: Ctx, d: any, p: string) {
   }
   if (d.vox !== undefined && !(typeof d.cell_m === 'number' && d.cell_m > 0 && d.cell_m <= 10)) err(c, `${p}.cell_m`, 'required with vox: the size of one voxel in metres (0 < cell_m <= 10)');
   if (d.up !== undefined && d.up !== 'y' && d.up !== 'z') err(c, `${p}.up`, 'must be "y" or "z"');
+}
+
+// picture (draft 0009): a 2D image of the thing (portrait, sprite, concept art), with alt text for anyone who can't see it.
+function pictureComponent(c: Ctx, d: any, p: string) {
+  if (typeof d.image !== 'string' || !d.image || d.image.length > 1024) err(c, `${p}.image`, 'required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)');
+  else if (!MODEL_REF.test(d.image) && c.assets && !c.assets.has(d.image)) err(c, `${p}.image`, `"${d.image}" is not in the record's assets`);
+  if (typeof d.alt !== 'string' || !d.alt.trim() || d.alt.length > 240) err(c, `${p}.alt`, 'required: what the picture shows, in words (1 to 240 characters)');
 }
 
 // `is` (any word) and `like` (a core noun, required when `is` isn't one): shared by things and encounter creatures.
