@@ -1,0 +1,938 @@
+{
+  "section": "store",
+  "spec": "https://github.com/codecustard/continuum/blob/main/docs/content.md#assets",
+  "description": "Fetch and publish as pure steps; the game's own HTTP code does the network. ref-request: refRequest(ref, config) -> the request (method, url, body, headers; step \"record\" or \"content-ref\") or ok false. sui-answer: suiBlob(answer text) -> walrus: ref. record-answer: recordAnswer(status, bytes) (2xx and at most 512 KB). chunks: chunkRefs(world) -> [{id, ref}] in order. upload-request: uploadRequest(epochs, config) (1 to 53). upload-answer: uploadAnswer(status, answer text) -> ref, blobId, endEpoch (or null), fresh. plan: publishPlan(files, stored, epoch, config) -> upload / renew (ends within renewWithin, default 7, or unknown) / keep. supersede: supersede(next, previous, previousRef) -> the new origin, or ok false. sha256: base64url, no padding. Defaults: aggregator https://aggregator.walrus-testnet.walrus.space, publisher https://walrus-testnet-publisher.nodes.guru, graphql https://graphql.testnet.sui.io/graphql. Compare ok and every field shown; error text optional.",
+  "cases": [
+    {
+      "group": "ref-request",
+      "name": "walrus",
+      "input": {
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "config": null
+      },
+      "expect": {
+        "ok": true,
+        "step": "record",
+        "method": "GET",
+        "url": "https://aggregator.walrus-testnet.walrus.space/v1/blobs/ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "walrus, your aggregator",
+      "input": {
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "config": {
+          "aggregator": "https://agg.example",
+          "publisher": "https://pub.example",
+          "graphql": "https://gql.example/graphql"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "step": "record",
+        "method": "GET",
+        "url": "https://agg.example/v1/blobs/ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "walrus id too short",
+      "input": {
+        "ref": "walrus:abc",
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "not a fetchable reference (walrus:, sui: or https://)"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "sui ContentRef",
+      "input": {
+        "ref": "sui:0x1980cb84",
+        "config": null
+      },
+      "expect": {
+        "ok": true,
+        "step": "content-ref",
+        "method": "POST",
+        "url": "https://graphql.testnet.sui.io/graphql",
+        "body": "{\"query\":\"{ object(address: \\\"0x1980cb84\\\") { asMoveObject { contents { json } } } }\"}",
+        "headers": {
+          "content-type": "application/json"
+        }
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "sui ContentRef, your GraphQL",
+      "input": {
+        "ref": "sui:0x1980cb84",
+        "config": {
+          "aggregator": "https://agg.example",
+          "publisher": "https://pub.example",
+          "graphql": "https://gql.example/graphql"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "step": "content-ref",
+        "method": "POST",
+        "url": "https://gql.example/graphql",
+        "body": "{\"query\":\"{ object(address: \\\"0x1980cb84\\\") { asMoveObject { contents { json } } } }\"}",
+        "headers": {
+          "content-type": "application/json"
+        }
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "sui id too long",
+      "input": {
+        "ref": "sui:0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "not a fetchable reference (walrus:, sui: or https://)"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "https",
+      "input": {
+        "ref": "https://example.org/pond.world.json",
+        "config": null
+      },
+      "expect": {
+        "ok": true,
+        "step": "record",
+        "method": "GET",
+        "url": "https://example.org/pond.world.json"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "http (not https)",
+      "input": {
+        "ref": "http://example.org/pond.world.json",
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "not a fetchable reference (walrus:, sui: or https://)"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "a file name",
+      "input": {
+        "ref": "pond.world.json",
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "not a fetchable reference (walrus:, sui: or https://)"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "a sha256 suffix (draft 0001, not here)",
+      "input": {
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac#sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "not a fetchable reference (walrus:, sui: or https://)"
+      }
+    },
+    {
+      "group": "ref-request",
+      "name": "not a string",
+      "input": {
+        "ref": 42,
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "not a fetchable reference (walrus:, sui: or https://)"
+      }
+    },
+    {
+      "group": "sui-answer",
+      "name": "a ContentRef",
+      "input": "{\"data\":{\"object\":{\"asMoveObject\":{\"contents\":{\"json\":{\"blob_id\":\"ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac\",\"kind\":\"world\"}}}}}}",
+      "expect": {
+        "ok": true,
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      }
+    },
+    {
+      "group": "sui-answer",
+      "name": "no such object",
+      "input": "{\"data\":{\"object\":null}}",
+      "expect": {
+        "ok": false,
+        "error": "not a ContentRef with a blob_id"
+      }
+    },
+    {
+      "group": "sui-answer",
+      "name": "blob_id is not a blob id",
+      "input": "{\"data\":{\"object\":{\"asMoveObject\":{\"contents\":{\"json\":{\"blob_id\":\"x\"}}}}}}",
+      "expect": {
+        "ok": false,
+        "error": "not a ContentRef with a blob_id"
+      }
+    },
+    {
+      "group": "sui-answer",
+      "name": "GraphQL errors",
+      "input": "{\"errors\":[{\"message\":\"bad\"}]}",
+      "expect": {
+        "ok": false,
+        "error": "not a ContentRef with a blob_id"
+      }
+    },
+    {
+      "group": "sui-answer",
+      "name": "not JSON",
+      "input": "<html>",
+      "expect": {
+        "ok": false,
+        "error": "answer is not JSON"
+      }
+    },
+    {
+      "group": "record-answer",
+      "name": "200, small",
+      "input": {
+        "status": 200,
+        "bytes": 1200
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "group": "record-answer",
+      "name": "200, exactly the cap",
+      "input": {
+        "status": 200,
+        "bytes": 524288
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "group": "record-answer",
+      "name": "200, over the cap",
+      "input": {
+        "status": 200,
+        "bytes": 524289
+      },
+      "expect": {
+        "ok": false,
+        "error": "over 524288 bytes"
+      }
+    },
+    {
+      "group": "record-answer",
+      "name": "404",
+      "input": {
+        "status": 404,
+        "bytes": 9
+      },
+      "expect": {
+        "ok": false,
+        "error": "HTTP 404"
+      }
+    },
+    {
+      "group": "record-answer",
+      "name": "500",
+      "input": {
+        "status": 500,
+        "bytes": 0
+      },
+      "expect": {
+        "ok": false,
+        "error": "HTTP 500"
+      }
+    },
+    {
+      "group": "chunks",
+      "name": "a world with chunks (bad refs and ids skipped)",
+      "input": {
+        "body": {
+          "chunks": [
+            {
+              "id": "forest",
+              "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+            },
+            {
+              "id": "caves",
+              "ref": "sui:0x1f"
+            },
+            {
+              "id": "bad",
+              "ref": "file.json"
+            },
+            {
+              "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            {
+              "id": "web",
+              "ref": "https://example.org/c.json"
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "id": "forest",
+          "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+        },
+        {
+          "id": "caves",
+          "ref": "sui:0x1f"
+        },
+        {
+          "id": "web",
+          "ref": "https://example.org/c.json"
+        }
+      ]
+    },
+    {
+      "group": "chunks",
+      "name": "a world without chunks",
+      "input": {
+        "body": {}
+      },
+      "expect": []
+    },
+    {
+      "group": "upload-request",
+      "name": "53 epochs",
+      "input": {
+        "epochs": 53,
+        "config": null
+      },
+      "expect": {
+        "ok": true,
+        "method": "PUT",
+        "url": "https://walrus-testnet-publisher.nodes.guru/v1/blobs?epochs=53"
+      }
+    },
+    {
+      "group": "upload-request",
+      "name": "1 epoch, your publisher",
+      "input": {
+        "epochs": 1,
+        "config": {
+          "aggregator": "https://agg.example",
+          "publisher": "https://pub.example",
+          "graphql": "https://gql.example/graphql"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "method": "PUT",
+        "url": "https://pub.example/v1/blobs?epochs=1"
+      }
+    },
+    {
+      "group": "upload-request",
+      "name": "0 epochs",
+      "input": {
+        "epochs": 0,
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "epochs must be 1 to 53"
+      }
+    },
+    {
+      "group": "upload-request",
+      "name": "54 epochs",
+      "input": {
+        "epochs": 54,
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "epochs must be 1 to 53"
+      }
+    },
+    {
+      "group": "upload-request",
+      "name": "not whole",
+      "input": {
+        "epochs": 5.5,
+        "config": null
+      },
+      "expect": {
+        "ok": false,
+        "error": "epochs must be 1 to 53"
+      }
+    },
+    {
+      "group": "upload-answer",
+      "name": "newly created",
+      "input": {
+        "status": 200,
+        "answer": "{\"newlyCreated\":{\"blobObject\":{\"id\":\"0xabc\",\"blobId\":\"ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac\",\"storage\":{\"endEpoch\":659}},\"cost\":1}}"
+      },
+      "expect": {
+        "ok": true,
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "blobId": "ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "endEpoch": 659,
+        "fresh": true
+      }
+    },
+    {
+      "group": "upload-answer",
+      "name": "already stored",
+      "input": {
+        "status": 200,
+        "answer": "{\"alreadyCertified\":{\"blobId\":\"ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac\",\"endEpoch\":640,\"event\":{}}}"
+      },
+      "expect": {
+        "ok": true,
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "blobId": "ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "endEpoch": 640,
+        "fresh": false
+      }
+    },
+    {
+      "group": "upload-answer",
+      "name": "no end epoch",
+      "input": {
+        "status": 200,
+        "answer": "{\"alreadyCertified\":{\"blobId\":\"ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac\"}}"
+      },
+      "expect": {
+        "ok": true,
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "blobId": "ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+        "endEpoch": null,
+        "fresh": false
+      }
+    },
+    {
+      "group": "upload-answer",
+      "name": "no blob id",
+      "input": {
+        "status": 200,
+        "answer": "{\"newlyCreated\":{\"blobObject\":{}}}"
+      },
+      "expect": {
+        "ok": false,
+        "error": "no blob id in the answer"
+      }
+    },
+    {
+      "group": "upload-answer",
+      "name": "HTTP 500",
+      "input": {
+        "status": 500,
+        "answer": "{}"
+      },
+      "expect": {
+        "ok": false,
+        "error": "HTTP 500"
+      }
+    },
+    {
+      "group": "upload-answer",
+      "name": "not JSON",
+      "input": {
+        "status": 200,
+        "answer": "ok"
+      },
+      "expect": {
+        "ok": false,
+        "error": "answer is not JSON"
+      }
+    },
+    {
+      "group": "plan",
+      "name": "epoch 606: keep, renew (ends in 4), upload new, upload changed",
+      "input": {
+        "files": [
+          {
+            "name": "statue.glb",
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          {
+            "name": "statue.vox",
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+          },
+          {
+            "name": "new.png",
+            "sha256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+          },
+          {
+            "name": "record.json",
+            "sha256": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+          }
+        ],
+        "stored": {
+          "statue.glb": {
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+            "endEpoch": 659
+          },
+          "statue.vox": {
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": 610
+          },
+          "record.json": {
+            "sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": null
+          }
+        },
+        "epoch": 606,
+        "config": null
+      },
+      "expect": [
+        {
+          "name": "statue.glb",
+          "action": "keep"
+        },
+        {
+          "name": "statue.vox",
+          "action": "renew"
+        },
+        {
+          "name": "new.png",
+          "action": "upload"
+        },
+        {
+          "name": "record.json",
+          "action": "upload"
+        }
+      ]
+    },
+    {
+      "group": "plan",
+      "name": "epoch 652: the far one is due too",
+      "input": {
+        "files": [
+          {
+            "name": "statue.glb",
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          {
+            "name": "statue.vox",
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+          },
+          {
+            "name": "new.png",
+            "sha256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+          },
+          {
+            "name": "record.json",
+            "sha256": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+          }
+        ],
+        "stored": {
+          "statue.glb": {
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+            "endEpoch": 659
+          },
+          "statue.vox": {
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": 610
+          },
+          "record.json": {
+            "sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": null
+          }
+        },
+        "epoch": 652,
+        "config": null
+      },
+      "expect": [
+        {
+          "name": "statue.glb",
+          "action": "renew"
+        },
+        {
+          "name": "statue.vox",
+          "action": "renew"
+        },
+        {
+          "name": "new.png",
+          "action": "upload"
+        },
+        {
+          "name": "record.json",
+          "action": "upload"
+        }
+      ]
+    },
+    {
+      "group": "plan",
+      "name": "end unknown: renew",
+      "input": {
+        "files": [
+          {
+            "name": "record.json",
+            "sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+          }
+        ],
+        "stored": {
+          "statue.glb": {
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+            "endEpoch": 659
+          },
+          "statue.vox": {
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": 610
+          },
+          "record.json": {
+            "sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": null
+          }
+        },
+        "epoch": 606,
+        "config": null
+      },
+      "expect": [
+        {
+          "name": "record.json",
+          "action": "renew"
+        }
+      ]
+    },
+    {
+      "group": "plan",
+      "name": "renew within 60",
+      "input": {
+        "files": [
+          {
+            "name": "statue.glb",
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          {
+            "name": "statue.vox",
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+          },
+          {
+            "name": "new.png",
+            "sha256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+          },
+          {
+            "name": "record.json",
+            "sha256": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+          }
+        ],
+        "stored": {
+          "statue.glb": {
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+            "endEpoch": 659
+          },
+          "statue.vox": {
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": 610
+          },
+          "record.json": {
+            "sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": null
+          }
+        },
+        "epoch": 606,
+        "config": {
+          "renewWithin": 60
+        }
+      },
+      "expect": [
+        {
+          "name": "statue.glb",
+          "action": "renew"
+        },
+        {
+          "name": "statue.vox",
+          "action": "renew"
+        },
+        {
+          "name": "new.png",
+          "action": "upload"
+        },
+        {
+          "name": "record.json",
+          "action": "upload"
+        }
+      ]
+    },
+    {
+      "group": "plan",
+      "name": "a name like toString is just a name",
+      "input": {
+        "files": [
+          {
+            "name": "toString",
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          }
+        ],
+        "stored": {
+          "statue.glb": {
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac",
+            "endEpoch": 659
+          },
+          "statue.vox": {
+            "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": 610
+          },
+          "record.json": {
+            "sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "ref": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "endEpoch": null
+          }
+        },
+        "epoch": 606,
+        "config": null
+      },
+      "expect": [
+        {
+          "name": "toString",
+          "action": "upload"
+        }
+      ]
+    },
+    {
+      "group": "supersede",
+      "name": "a new version",
+      "input": {
+        "next": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 2
+          }
+        },
+        "previous": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 1
+          }
+        },
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      },
+      "expect": {
+        "ok": true,
+        "origin": {
+          "author": "p-1",
+          "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "game": "hiili",
+          "supersedes": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+        }
+      }
+    },
+    {
+      "group": "supersede",
+      "name": "different id",
+      "input": {
+        "next": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-2",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 2
+          }
+        },
+        "previous": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 1
+          }
+        },
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      },
+      "expect": {
+        "ok": false,
+        "error": "different id: a new record, not a version"
+      }
+    },
+    {
+      "group": "supersede",
+      "name": "parent changed",
+      "input": {
+        "next": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": null,
+            "game": "hiili"
+          },
+          "body": {
+            "v": 2
+          }
+        },
+        "previous": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 1
+          }
+        },
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      },
+      "expect": {
+        "ok": false,
+        "error": "parent changed: keep the same parent in every version"
+      }
+    },
+    {
+      "group": "supersede",
+      "name": "previous ref not fetchable",
+      "input": {
+        "next": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 2
+          }
+        },
+        "previous": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 1
+          }
+        },
+        "ref": "v1.json"
+      },
+      "expect": {
+        "ok": false,
+        "error": "previous reference is not fetchable"
+      }
+    },
+    {
+      "group": "supersede",
+      "name": "no origin",
+      "input": {
+        "next": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "body": {
+            "v": 2
+          }
+        },
+        "previous": {
+          "schema": "continuum.content/0",
+          "game": "hiili",
+          "kind": "thing",
+          "id": "s-1",
+          "origin": {
+            "author": "p-1",
+            "parent": "walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "game": "hiili"
+          },
+          "body": {
+            "v": 1
+          }
+        },
+        "ref": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+      },
+      "expect": {
+        "ok": false,
+        "error": "record has no origin"
+      }
+    },
+    {
+      "group": "sha256",
+      "name": "\"\"",
+      "input": "",
+      "expect": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"
+    },
+    {
+      "group": "sha256",
+      "name": "\"abc\"",
+      "input": "abc",
+      "expect": "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"
+    },
+    {
+      "group": "sha256",
+      "name": "\"{\\\"schema\\\":\\\"continuum\"",
+      "input": "{\"schema\":\"continuum.content/0\",\"game\":\"hiili\",\"kind\":\"thing\",\"id\":\"s-1\",\"origin\":{\"author\":\"p-1\",\"parent\":\"walrus:IveTHLb_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"game\":\"hiili\"},\"body\":{\"v\":1}}",
+      "expect": "DmRdY1mJCo8rJQRyozuj433cIcWnKfDUhYbhi4YLfMw"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import {
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
   serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction,
   readVox, glbToVoxels, gridSummary,
+  refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url,
 } from '../packages/world/src/index.ts';
 
 const here = new URL('./', import.meta.url);
@@ -450,6 +451,62 @@ out('cases/model-read.json', {
   section: 'model-read', spec: SPEC + 'vocabulary.md#components',
   description: 'Reading a thing\'s model files into a Y-up voxel grid (cells[(y*sz+z)*sx+x], 0 empty, else a palette index). vox: readVox(bytes, up) with up the file\'s axis ("z": file voxel (x,y,z) of size (X,Y,Z) -> grid (x, z, Y-1-y)); first model only; later voxels win; default palette without RGBA. glb: glbToVoxels(bytes, cell_m): default scene, node matrix/TRS, triangle primitives, float POSITION, u8/u16/u32 indices, COLOR_0 (float, or normalized u8/u16) times baseColorFactor, linear -> sRGB 8-bit (round). Each triangle is cut into k x k pieces (k = max(1, ceil(longest edge / (cell_m/2)))); the centre of each piece (barycentric ((i+1/3)/k, (j+1/3)/k) and, if i+j<k-1, ((i+2/3)/k, (j+2/3)/k)) moved cell_m/2 against the face normal marks cell floor((p - lowest vertex corner)/cell_m), surface only; the first triangle to mark a cell sets its colour (its first vertex\'s); palette in order of first use; the grid is the box of marked cells. Inputs are base64. expect: ok, size [sx,sy,sz], count, cells = fnv1a32 of "x,y,z,#rrggbb;" for each voxel in y, z, x order, colors used (sorted); or ok false (error text optional to match). Caps: vox 4 MB, glb 16 MB, 256 cells per axis.',
   cases: [...voxCases, ...glbCases],
+});
+
+// ---- store: fetch and publish steps (the caller's HTTP code does the network) ----
+const blobA = 'ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac', blobB = 'IveTHLb_' + 'x'.repeat(35);
+const custom = { aggregator: 'https://agg.example', publisher: 'https://pub.example', graphql: 'https://gql.example/graphql' };
+const storeCases: any[] = [];
+const sc = (group: string, name: string, input: any, expect: any) => storeCases.push({ group, name, input, expect });
+for (const [name, ref, cfg] of [
+  ['walrus', `walrus:${blobA}`], ['walrus, your aggregator', `walrus:${blobA}`, custom], ['walrus id too short', 'walrus:abc'],
+  ['sui ContentRef', 'sui:0x1980cb84'], ['sui ContentRef, your GraphQL', 'sui:0x1980cb84', custom], ['sui id too long', 'sui:0x' + 'a'.repeat(65)],
+  ['https', 'https://example.org/pond.world.json'], ['http (not https)', 'http://example.org/pond.world.json'],
+  ['a file name', 'pond.world.json'], ['a sha256 suffix (draft 0001, not here)', `walrus:${blobA}#sha256-${'A'.repeat(43)}`], ['not a string', 42],
+] as any[]) sc('ref-request', name, { ref, config: cfg ?? null }, refRequest(ref, cfg ?? {}));
+for (const [name, answer] of [
+  ['a ContentRef', JSON.stringify({ data: { object: { asMoveObject: { contents: { json: { blob_id: blobA, kind: 'world' } } } } } })],
+  ['no such object', JSON.stringify({ data: { object: null } })],
+  ['blob_id is not a blob id', JSON.stringify({ data: { object: { asMoveObject: { contents: { json: { blob_id: 'x' } } } } } })],
+  ['GraphQL errors', JSON.stringify({ errors: [{ message: 'bad' }] })], ['not JSON', '<html>'],
+]) sc('sui-answer', name, answer, suiBlob(answer));
+for (const [name, status, bytes] of [['200, small', 200, 1200], ['200, exactly the cap', 200, 512 * 1024], ['200, over the cap', 200, 512 * 1024 + 1], ['404', 404, 9], ['500', 500, 0]] as any[])
+  sc('record-answer', name, { status, bytes }, recordAnswer(status, bytes));
+const chunked = { body: { chunks: [{ id: 'forest', ref: `walrus:${blobA}` }, { id: 'caves', ref: 'sui:0x1f' }, { id: 'bad', ref: 'file.json' }, { ref: `walrus:${blobB}` }, { id: 'web', ref: 'https://example.org/c.json' }] } };
+sc('chunks', 'a world with chunks (bad refs and ids skipped)', chunked, chunkRefs(chunked));
+sc('chunks', 'a world without chunks', { body: {} }, chunkRefs({ body: {} }));
+for (const [name, epochs, cfg] of [['53 epochs', 53], ['1 epoch, your publisher', 1, custom], ['0 epochs', 0], ['54 epochs', 54], ['not whole', 5.5]] as any[])
+  sc('upload-request', name, { epochs, config: cfg ?? null }, uploadRequest(epochs, cfg ?? {}));
+for (const [name, status, answer] of [
+  ['newly created', 200, JSON.stringify({ newlyCreated: { blobObject: { id: '0xabc', blobId: blobA, storage: { endEpoch: 659 } }, cost: 1 } })],
+  ['already stored', 200, JSON.stringify({ alreadyCertified: { blobId: blobA, endEpoch: 640, event: {} } })],
+  ['no end epoch', 200, JSON.stringify({ alreadyCertified: { blobId: blobA } })],
+  ['no blob id', 200, JSON.stringify({ newlyCreated: { blobObject: {} } })],
+  ['HTTP 500', 500, '{}'], ['not JSON', 200, 'ok'],
+] as any[]) sc('upload-answer', name, { status, answer }, uploadAnswer(status, answer));
+const stored = {
+  'statue.glb': { sha256: 'A'.repeat(43), ref: `walrus:${blobA}`, endEpoch: 659 },
+  'statue.vox': { sha256: 'B'.repeat(43), ref: `walrus:${blobB}`, endEpoch: 610 },
+  'record.json': { sha256: 'C'.repeat(43), ref: `walrus:${blobB}`, endEpoch: null },
+};
+const files = [{ name: 'statue.glb', sha256: 'A'.repeat(43) }, { name: 'statue.vox', sha256: 'B'.repeat(43) }, { name: 'new.png', sha256: 'D'.repeat(43) }, { name: 'record.json', sha256: 'E'.repeat(43) }];
+sc('plan', 'epoch 606: keep, renew (ends in 4), upload new, upload changed', { files, stored, epoch: 606, config: null }, publishPlan(files, stored, 606));
+sc('plan', 'epoch 652: the far one is due too', { files, stored, epoch: 652, config: null }, publishPlan(files, stored, 652));
+sc('plan', 'end unknown: renew', { files: [{ name: 'record.json', sha256: 'C'.repeat(43) }], stored, epoch: 606, config: null }, publishPlan([{ name: 'record.json', sha256: 'C'.repeat(43) }], stored, 606));
+sc('plan', 'renew within 60', { files, stored, epoch: 606, config: { renewWithin: 60 } }, publishPlan(files, stored, 606, { renewWithin: 60 }));
+sc('plan', 'a name like toString is just a name', { files: [{ name: 'toString', sha256: 'A'.repeat(43) }], stored, epoch: 606, config: null }, publishPlan([{ name: 'toString', sha256: 'A'.repeat(43) }], stored, 606));
+const v1 = { schema: 'continuum.content/0', game: 'hiili', kind: 'thing', id: 's-1', origin: { author: 'p-1', parent: `walrus:${blobB}`, game: 'hiili' }, body: { v: 1 } };
+const v2 = { ...v1, origin: { ...v1.origin }, body: { v: 2 } };
+for (const [name, next, prev, ref] of [
+  ['a new version', v2, v1, `walrus:${blobA}`], ['different id', { ...v2, id: 's-2' }, v1, `walrus:${blobA}`],
+  ['parent changed', { ...v2, origin: { ...v1.origin, parent: null } }, v1, `walrus:${blobA}`], ['previous ref not fetchable', v2, v1, 'v1.json'],
+  ['no origin', { ...v2, origin: undefined }, v1, `walrus:${blobA}`],
+] as any[]) { const r = supersede(next, prev, ref); sc('supersede', name, { next, previous: prev, ref }, r.ok ? { ok: true, origin: r.record.origin } : r); }
+for (const text of ['', 'abc', JSON.stringify(v1)]) sc('sha256', JSON.stringify(text.slice(0, 20)), text, await sha256b64url(new TextEncoder().encode(text)));
+out('cases/store.json', {
+  section: 'store', spec: SPEC + 'content.md#assets',
+  description: 'Fetch and publish as pure steps; the game\'s own HTTP code does the network. ref-request: refRequest(ref, config) -> the request (method, url, body, headers; step "record" or "content-ref") or ok false. sui-answer: suiBlob(answer text) -> walrus: ref. record-answer: recordAnswer(status, bytes) (2xx and at most 512 KB). chunks: chunkRefs(world) -> [{id, ref}] in order. upload-request: uploadRequest(epochs, config) (1 to 53). upload-answer: uploadAnswer(status, answer text) -> ref, blobId, endEpoch (or null), fresh. plan: publishPlan(files, stored, epoch, config) -> upload / renew (ends within renewWithin, default 7, or unknown) / keep. supersede: supersede(next, previous, previousRef) -> the new origin, or ok false. sha256: base64url, no padding. Defaults: aggregator https://aggregator.walrus-testnet.walrus.space, publisher https://walrus-testnet-publisher.nodes.guru, graphql https://graphql.testnet.sui.io/graphql. Compare ok and every field shown; error text optional.',
+  cases: storeCases,
 });
 
 console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, server-relay, ${licenseInputs.length} license, ${layoutWorlds.length} layout`);

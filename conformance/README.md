@@ -14,7 +14,7 @@ Three levels. Pick the one your goal needs; everything else is an extension you 
 | **Roller** | agree on shared outcomes and accept take-outs (a catch from someone else's pond) | Reader + `hash`, `roll`, `takeout` (the re-roll part) |
 | **Publisher** | put your own records out for other games | Reader (run it on what you publish) + `license` if you set one |
 
-**Extensions** (only if you use them): `ed25519` and `witness-message` (relay-signed seeds, checked in `takeout`'s witness part), `chunk-validate` (big worlds split into chunks; a Reader may skip chunks and show their doors closed), `layout` (block, voxel and tile games), `model-read` (voxel games drawing other games' `.vox`/`.glb` models), `server-relay` (draft: your game server joins shared places for its players).
+**Extensions** (only if you use them): `ed25519` and `witness-message` (relay-signed seeds, checked in `takeout`'s witness part), `chunk-validate` (big worlds split into chunks; a Reader may skip chunks and show their doors closed), `layout` (block, voxel and tile games), `model-read` (voxel games drawing other games' `.vox`/`.glb` models), `store` (fetching and publishing from your own code), `server-relay` (draft: your game server joins shared places for its players).
 
 ## Sections
 
@@ -34,6 +34,7 @@ Three levels. Pick the one your goal needs; everything else is an extension you 
 | `chunk-validate` | [cases/chunk-validate.json](cases/chunk-validate.json) | a chunk record against its main world | [world.md](../docs/world.md#big-worlds-chunks) | extension: chunks |
 | `layout` | [cases/layout.json](cases/layout.json) | lay a world out on a grid of cells | [layout.md](../docs/layout.md) | extension: grid games |
 | `model-read` | [cases/model-read.json](cases/model-read.json) | read a thing's `.vox` and `.glb` model files into voxels (bad files give an error, not a crash) | [vocabulary.md](../docs/vocabulary.md#components) | extension: drawing other games' models as voxels |
+| `store` | [cases/store.json](cases/store.json) | fetch and publish as steps your own HTTP code runs: refs to requests, ContentRef and publisher answers, chunks, what to upload or re-store, new versions, sha256 | [content.md](../docs/content.md#assets) | extension: fetching or publishing from your own code |
 | `server-relay` | [cases/server-relay.json](cases/server-relay.json) | **draft 0010**: game servers in a shared place: the signed text, envelope checks, visitor rules, addresses, same roll on every server | [0010](../docs/proposals/0010-server-relay.md) | extension: server mode (draft) |
 
 Most languages have Ed25519 built in or in a standard library. Use it; the section is here so you can confirm the wiring.
@@ -57,15 +58,15 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 
 ## Who passes what
 
-| Implementation | Runner | caps | envelope | world-validate | thing-validate | encounter-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout | model-read | server-relay |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | – | ✓ | – | – | – | – | – |
-| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – |
-| Python roll port (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – | – | – |
-| Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – |
-| Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – |
-| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ | ✓ | – |
+| Implementation | Runner | caps | envelope | world-validate | thing-validate | encounter-validate | hash | roll | takeout | ed25519 | witness-message | license | chunk-validate | layout | model-read | server-relay | store |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | – | ✓ | – | – | – | – | – | – |
+| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – |
+| Python roll port (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – | – | – | – |
+| Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
+| Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
+| C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | ✓ | ✓ | ✓ | ✓ | – | ✓ |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 

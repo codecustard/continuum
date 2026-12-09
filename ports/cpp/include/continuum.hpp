@@ -1,6 +1,6 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
-// Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read
-// (conformance/README.md). Models: read_vox, glb_to_voxels. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
+// Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store
+// (conformance/README.md). Models: read_vox, glb_to_voxels. Fetch/publish with your own HTTP function: fetch_record, fetch_world, upload, publish_files. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
 //
 //   #include "continuum.hpp"
 //   auto world = continuum::json::parse(text);          // any continuum.content/0 record
@@ -1318,6 +1318,232 @@ inline ModelRead glb_to_voxels(const std::string& b, double cell_m) {
   }
   r.ok = true;
   return r;
+}
+
+// ---------------------------------------------------------------- store (fetch and publish with your own HTTP code)
+// Pure steps (conformance section store): each builds a request or reads an answer. fetch_record / fetch_world /
+// upload / publish_files run them through an Http function you pass (libcurl, your engine's HTTP, anything).
+// Same rules as packages/world/src/store.ts. Testnet only by default. Bytes from the network are untrusted.
+struct HttpRequest { std::string method, url, body; std::vector<std::pair<std::string, std::string>> headers; };
+struct HttpResponse { int status = 0; std::string body; };
+using Http = std::function<HttpResponse(const HttpRequest&)>;
+struct StoreConfig {
+  std::string aggregator = "https://aggregator.walrus-testnet.walrus.space";
+  std::string publisher = "https://walrus-testnet-publisher.nodes.guru";
+  std::string graphql = "https://graphql.testnet.sui.io/graphql";
+  int max_epochs = 53;   // testnet stores at most 53 epochs (days) ahead
+  int renew_within = 7;  // re-store when a blob ends within this many epochs
+};
+struct Step { bool ok = false; std::string error, step; HttpRequest request; };
+struct Checked { bool ok = false; std::string error; };
+struct RefFound { bool ok = false; std::string error, ref; };
+struct Uploaded { bool ok = false; std::string error, ref, blob_id; bool has_end = false; long long end_epoch = 0; bool fresh = false; };
+struct StoredFile { std::string sha256, ref; bool has_end = false; long long end_epoch = 0; };
+struct PlanItem { std::string name, action; }; // action: upload, renew or keep
+struct Superseded { bool ok = false; std::string error; json::Value record; };
+
+namespace detail {
+inline const char* store_ref_error() { return "not a fetchable reference (walrus:, sui: or https://)"; }
+inline bool walrus_ref(const std::string& r, std::string* blob = nullptr) { if (!match(r, "walrus:[A-Za-z0-9_-]{43}")) return false; if (blob) *blob = r.substr(7); return true; }
+inline bool sui_ref(const std::string& r) { return match(r, "sui:0x[0-9a-fA-F]{1,64}"); }
+inline bool https_ref(const std::string& r) { return match(r, "https://[^\\s#]+"); }
+inline bool truthy(const json::Value* v) { return v && !(v->is_null() || (v->type == json::Value::Bool && !v->b) || (v->is_number() && (v->n == 0 || std::isnan(v->n))) || (v->is_string() && v->s.empty())); }
+inline bool same_value(const json::Value* a, const json::Value* b) { // JavaScript ===
+  if (!a || !b) return !a && !b;
+  if (a->type != b->type) return false;
+  switch (a->type) { case json::Value::Null: return true; case json::Value::Bool: return a->b == b->b; case json::Value::Number: return a->n == b->n; case json::Value::String: return a->s == b->s; default: return false; }
+}
+} // namespace detail
+
+/** Is this a reference a reader can fetch: walrus:<blob id>, sui:<ContentRef id>, or https://…? */
+inline bool is_fetchable_ref(const std::string& r) { return detail::len16(r) <= detail::Limits::ref && (detail::walrus_ref(r) || detail::sui_ref(r) || detail::https_ref(r)); }
+
+/** The first request for a reference: walrus: and https: GET the record ("record"); sui: POSTs a GraphQL query
+ *  ("content-ref") whose answer sui_blob turns into a walrus: reference. */
+inline Step ref_request(const std::string& ref, const StoreConfig& cfg = {}) {
+  Step s;
+  if (!is_fetchable_ref(ref)) { s.error = detail::store_ref_error(); return s; }
+  s.ok = true; s.step = "record"; s.request.method = "GET";
+  std::string blob;
+  if (detail::walrus_ref(ref, &blob)) s.request.url = cfg.aggregator + "/v1/blobs/" + blob;
+  else if (detail::sui_ref(ref)) {
+    s.step = "content-ref"; s.request.method = "POST"; s.request.url = cfg.graphql;
+    s.request.body = json::stringify(json::Value(json::Object{{"query", "{ object(address: \"" + ref.substr(4) + "\") { asMoveObject { contents { json } } } }"}}));
+    s.request.headers = {{"content-type", "application/json"}};
+  } else s.request.url = ref;
+  return s;
+}
+/** Read a ContentRef's GraphQL answer: the walrus: reference of the record it points at. */
+inline RefFound sui_blob(const std::string& answer) {
+  RefFound r; json::Value j;
+  try { j = json::parse(answer); } catch (...) { r.error = "answer is not JSON"; return r; }
+  auto& b = j["data"]["object"]["asMoveObject"]["contents"]["json"]["blob_id"];
+  if (!b.is_string() || !detail::match(b.s, "[A-Za-z0-9_-]{43}")) { r.error = "not a ContentRef with a blob_id"; return r; }
+  r.ok = true; r.ref = "walrus:" + b.s; return r;
+}
+/** Check a fetched record's answer before parsing: 2xx and at most 512 KB. */
+inline Checked record_answer(int status, size_t bytes) {
+  Checked c;
+  if (status < 200 || status >= 300) { c.error = "HTTP " + std::to_string(status); return c; }
+  if (bytes > detail::Limits::bytes) { c.error = "over " + std::to_string(detail::Limits::bytes) + " bytes"; return c; }
+  c.ok = true; return c;
+}
+/** The chunk records a world points at, in order: (chunk id, ref). Fetch them, or skip them and show their doors closed. */
+inline std::vector<std::pair<std::string, std::string>> chunk_refs(const json::Value& world) {
+  std::vector<std::pair<std::string, std::string>> out;
+  for (auto& c : world["body"]["chunks"].items()) if (c["id"].is_string() && c["ref"].is_string() && is_fetchable_ref(c["ref"].s)) out.push_back({c["id"].s, c["ref"].s});
+  return out;
+}
+/** The upload request for one file (asset or record): PUT its bytes (set request.body) to the publisher. */
+inline Step upload_request(double epochs, const StoreConfig& cfg = {}) {
+  Step s;
+  if (!(std::floor(epochs) == epochs && epochs >= 1 && epochs <= cfg.max_epochs)) { s.error = "epochs must be 1 to " + std::to_string(cfg.max_epochs); return s; }
+  s.ok = true; s.request.method = "PUT"; s.request.url = cfg.publisher + "/v1/blobs?epochs=" + std::to_string((long long)epochs);
+  return s;
+}
+/** Read the publisher's answer: the blob's reference and end epoch; fresh is false when those bytes were already stored. */
+inline Uploaded upload_answer(int status, const std::string& answer) {
+  Uploaded u;
+  if (status < 200 || status >= 300) { u.error = "HTTP " + std::to_string(status); return u; }
+  json::Value j;
+  try { j = json::parse(answer); } catch (...) { u.error = "answer is not JSON"; return u; }
+  const json::Value* fresh = j["newlyCreated"].get("blobObject");
+  bool is_fresh = detail::truthy(fresh);
+  const json::Value& id = is_fresh ? (*fresh)["blobId"] : j["alreadyCertified"]["blobId"];
+  if (!id.is_string() || !detail::match(id.s, "[A-Za-z0-9_-]{43}")) { u.error = "no blob id in the answer"; return u; }
+  const json::Value& end = is_fresh ? (*fresh)["storage"]["endEpoch"] : j["alreadyCertified"]["endEpoch"];
+  u.ok = true; u.blob_id = id.s; u.ref = "walrus:" + id.s; u.fresh = is_fresh;
+  if (detail::is_int(end)) { u.has_end = true; u.end_epoch = (long long)end.n; }
+  return u;
+}
+/** What to send when publishing again, per file (name, sha256 of its bytes): upload if new or changed; renew if
+ *  unchanged but its blob ends within renew_within epochs (or its end is unknown); else keep. Assets before the record. */
+inline std::vector<PlanItem> publish_plan(const std::vector<std::pair<std::string, std::string>>& files, const std::map<std::string, StoredFile>& stored, long long epoch, const StoreConfig& cfg = {}) {
+  std::vector<PlanItem> out;
+  for (auto& f : files) {
+    auto it = stored.find(f.first);
+    if (it == stored.end() || it->second.sha256 != f.second) out.push_back({f.first, "upload"});
+    else if (!it->second.has_end || it->second.end_epoch - epoch <= cfg.renew_within) out.push_back({f.first, "renew"});
+    else out.push_back({f.first, "keep"});
+  }
+  return out;
+}
+/** A new version of a record: same game, kind and id; origin.supersedes = the version it replaces; parent kept. */
+inline Superseded supersede(const json::Value& next, const json::Value& previous, const std::string& previous_ref) {
+  Superseded s;
+  if (!is_fetchable_ref(previous_ref)) { s.error = "previous reference is not fetchable"; return s; }
+  if (!(next.is_object() || next.is_array()) || !(previous.is_object() || previous.is_array())) { s.error = "records must be objects"; return s; }
+  for (const char* k : {"game", "kind", "id"}) if (!detail::same_value(next.get(k), previous.get(k))) { s.error = std::string("different ") + k + ": a new record, not a version"; return s; }
+  const json::Value* pp = previous["origin"].get("parent");
+  json::Value prev_parent = pp && !pp->is_null() ? *pp : json::Value();
+  json::Value rec = json::parse(json::stringify(next)); // a deep copy
+  auto origin = rec.get("origin");
+  if (!origin || !(origin->is_object() || origin->is_array())) { s.error = "record has no origin"; return s; }
+  const json::Value* np = origin->get("parent");
+  json::Value next_parent = np && !np->is_null() ? *np : json::Value();
+  if (!detail::same_value(&next_parent, &prev_parent)) { s.error = "parent changed: keep the same parent in every version"; return s; }
+  if (origin->is_object()) {
+    auto& f = *origin->o; bool set = false;
+    for (auto& kv : f) if (kv.first == "supersedes") { kv.second = previous_ref; set = true; }
+    if (!set) f.push_back({"supersedes", previous_ref});
+  }
+  s.ok = true; s.record = rec; return s;
+}
+
+/** SHA-256 of bytes as base64url without padding (43 characters): what publish_plan compares. */
+inline std::string sha256_b64url(const std::string& data) {
+  static const uint32_t K[64] = {0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
+  uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+  std::string m = data; uint64_t bits = uint64_t(data.size()) * 8;
+  m += char(0x80); while (m.size() % 64 != 56) m += char(0);
+  for (int i = 7; i >= 0; i--) m += char((bits >> (8 * i)) & 0xff);
+  auto rotr = [](uint32_t x, int n) { return (x >> n) | (x << (32 - n)); };
+  for (size_t off = 0; off < m.size(); off += 64) {
+    uint32_t w[64];
+    for (int i = 0; i < 16; i++) w[i] = (uint32_t(uint8_t(m[off + 4 * i])) << 24) | (uint32_t(uint8_t(m[off + 4 * i + 1])) << 16) | (uint32_t(uint8_t(m[off + 4 * i + 2])) << 8) | uint8_t(m[off + 4 * i + 3]);
+    for (int i = 16; i < 64; i++) { uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3), s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10); w[i] = w[i - 16] + s0 + w[i - 7] + s1; }
+    uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (int i = 0; i < 64; i++) {
+      uint32_t t1 = hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
+      uint32_t t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
+      hh = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
+    }
+    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+  }
+  std::string raw; for (auto v : h) for (int i = 3; i >= 0; i--) raw += char((v >> (8 * i)) & 0xff);
+  static const char* A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  std::string out; int val = 0, bitsn = -6;
+  for (unsigned char ch : raw) { val = ((val << 8) | ch) & 0xffffff; bitsn += 8; while (bitsn >= 0) { out += A[(val >> bitsn) & 0x3f]; bitsn -= 6; } }
+  if (bitsn > -6) out += A[(val << (-bitsn)) & 0x3f];
+  return out;
+}
+
+// ---- the same steps run through your HTTP function
+struct Fetched { bool ok = false; std::string error, text; std::vector<std::string> known_refs; };
+/** Fetch a record's text by reference (walrus:, sui: via its ContentRef, https:), capped at 512 KB. Parse and
+ *  validate it next; it's untrusted. known_refs: the refs it was fetched as (for checkTakeout-style checks). */
+inline Fetched fetch_record(const std::string& ref, const Http& http, const StoreConfig& cfg = {}) {
+  Fetched f; Step s = ref_request(ref, cfg);
+  if (!s.ok) { f.error = s.error; return f; }
+  f.known_refs.push_back(ref);
+  if (s.step == "content-ref") {
+    HttpResponse a = http(s.request);
+    if (a.status < 200 || a.status >= 300) { f.error = "HTTP " + std::to_string(a.status); return f; }
+    RefFound w = sui_blob(a.body);
+    if (!w.ok) { f.error = w.error; return f; }
+    f.known_refs.push_back(w.ref);
+    s = ref_request(w.ref, cfg);
+  }
+  HttpResponse r = http(s.request);
+  Checked c = record_answer(r.status, r.body.size());
+  if (!c.ok) { f.error = c.error; return f; }
+  f.ok = true; f.text = std::move(r.body); return f;
+}
+struct FetchedWorld { bool ok = false; std::string error; json::Value world; Validation validation; std::vector<std::pair<std::string, json::Value>> chunks; std::vector<std::pair<std::string, std::string>> skipped; };
+/** Fetch a world and (if load_chunks) each chunk it points at; each chunk is checked against the main record.
+ *  A chunk that fails is listed in skipped (chunk id, why): show its doors closed. */
+inline FetchedWorld fetch_world(const std::string& ref, const Http& http, bool load_chunks = true, const StoreConfig& cfg = {}) {
+  FetchedWorld w; Fetched f = fetch_record(ref, http, cfg);
+  if (!f.ok) { w.error = f.error; return w; }
+  w.validation = parse_world(f.text, w.world);
+  if (!w.validation.ok) { w.error = "not a valid world record"; return w; }
+  if (load_chunks) for (auto& c : chunk_refs(w.world)) {
+    Fetched cf = fetch_record(c.second, http, cfg);
+    if (!cf.ok) { w.skipped.push_back({c.first, cf.error}); continue; }
+    json::Value cv;
+    try { cv = json::parse(cf.text); } catch (...) { w.skipped.push_back({c.first, "not JSON"}); continue; }
+    Validation v = validate_chunk(cv, w.world);
+    if (!v.ok) { w.skipped.push_back({c.first, "not a valid chunk"}); continue; }
+    w.chunks.push_back({c.first, cv});
+  }
+  w.ok = true; return w;
+}
+/** Store bytes (an asset or a record) on Walrus through the publisher. Same bytes, same blob id: uploading again only extends storage. */
+inline Uploaded upload(const std::string& bytes, int epochs, const Http& http, const StoreConfig& cfg = {}) {
+  Step s = upload_request(epochs, cfg);
+  if (!s.ok) { Uploaded u; u.error = s.error; return u; }
+  s.request.body = bytes;
+  HttpResponse r = http(s.request);
+  return upload_answer(r.status, r.body);
+}
+struct PublishFile { std::string name, bytes; };
+/** Publish (again): files in order (assets first, the record last), stored = what you kept from last time (by name).
+ *  Uploads new or changed files, re-stores ones ending soon, keeps the rest; returns the new stored list.
+ *  If a record names assets by blob id, upload assets first, fill their ids in, then pass the record. */
+inline std::pair<bool, std::string> publish_files(const std::vector<PublishFile>& files, std::map<std::string, StoredFile>& stored, long long epoch, int epochs, const Http& http, const StoreConfig& cfg = {}) {
+  std::vector<std::pair<std::string, std::string>> hashed;
+  for (auto& f : files) hashed.push_back({f.name, sha256_b64url(f.bytes)});
+  auto plan = publish_plan(hashed, stored, epoch, cfg);
+  for (size_t i = 0; i < plan.size(); i++) {
+    if (plan[i].action == "keep") continue;
+    Uploaded u = upload(files[i].bytes, epochs, http, cfg);
+    if (!u.ok) return {false, files[i].name + ": " + u.error};
+    stored[files[i].name] = StoredFile{hashed[i].second, u.ref, u.has_end, u.end_epoch};
+  }
+  return {true, ""};
 }
 
 } // namespace continuum

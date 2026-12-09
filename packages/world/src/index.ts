@@ -9,3 +9,4 @@ export * from './expect.ts';
 export * from './report.ts';
 export * from './server.ts';
 export * from './model.ts';
+export * from './store.ts';

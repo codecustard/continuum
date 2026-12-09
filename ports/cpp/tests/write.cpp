@@ -78,7 +78,7 @@ int main(int argc, char** argv) {
   for (auto& e : v.errors) std::cout << "     " << e.path << ": " << e.message << "\n";
   check(v.ok, "make_thing_record passes thing-validate");
   check(rec["origin"]["parent"].is_null() && !rec["origin"].get("supersedes"), "original: parent null, no supersedes");
-  std::string text = json::stringify(rec);
+  std::string text = json::stringify(rec);  // also published below
   auto back = json::parse(text);
   check(json::stringify(back) == text && back["name"].str() == s.name, "stringify round-trips (escaped quotes)");
   check(validate_envelope(back).ok, "envelope passes");
@@ -92,6 +92,40 @@ int main(int argc, char** argv) {
     auto waves = encounter_waves(e);
     bool boss = false; for (auto& s : waves.back()) boss = boss || s.boss;
     check(ev.ok && waves.size() == 6 && boss && !waves[0].empty() && waves[0][0].count >= 1 && !waves[0][0].like.empty(), "encounter: Sugar vs. Ants reads as 6 waves, a boss in the last");
+  }
+
+  { // fetch and publish through a fake HTTP function (the game's own HTTP code goes here)
+    std::string blobW = std::string(43, 'W'), blobC = std::string(43, 'C');
+    auto world = json::Object{{"schema", "continuum.content/0"}, {"game", "demo"}, {"kind", "world"}, {"id", "w"}, {"name", "W"},
+      {"origin", json::Object{{"author", "a"}, {"parent", nullptr}, {"game", "demo"}}}, {"published", "2026-12-08T00:00:00Z"},
+      {"body", json::Object{{"world", "continuum.world/0"}, {"vocab", "continuum.vocab/0"}, {"description", "A test."}, {"rating", "everyone"},
+        {"places", json::Array{json::Object{{"id", "a"}, {"name", "A"}, {"description", "A."}, {"size", "small"}, {"exits", json::Array{json::Object{{"to", "far:b"}, {"description", "On."}}}}}}},
+        {"doors", json::Array{json::Object{{"id", "d"}, {"place", "a"}, {"description", "In."}}}},
+        {"chunks", json::Array{json::Object{{"id", "far"}, {"ref", "walrus:" + blobC}, {"description", "Far."}, {"places", json::Array{"b"}}}}}}}};
+    auto chunk = json::Object{{"schema", "continuum.content/0"}, {"game", "demo"}, {"kind", "world"}, {"id", "w#far"}, {"name", "W far"},
+      {"origin", json::Object{{"author", "a"}, {"parent", nullptr}, {"game", "demo"}}}, {"published", "2026-12-08T00:00:00Z"},
+      {"body", json::Object{{"world", "continuum.world/0"}, {"vocab", "continuum.vocab/0"}, {"chunk", "far"},
+        {"places", json::Array{json::Object{{"id", "b"}, {"name", "B"}, {"description", "B."}, {"size", "small"}, {"exits", json::Array{json::Object{{"to", "a"}, {"description", "Back."}}}}}}}}}};
+    int uploads = 0;
+    Http http = [&](const HttpRequest& r) -> HttpResponse {
+      if (r.method == "POST") return {200, "{\"data\":{\"object\":{\"asMoveObject\":{\"contents\":{\"json\":{\"blob_id\":\"" + blobW + "\"}}}}}}"};
+      if (r.url.find(blobW) != std::string::npos) return {200, json::stringify(world)};
+      if (r.url.find(blobC) != std::string::npos) return {200, json::stringify(chunk)};
+      if (r.method == "PUT") { uploads++; std::string id = sha256_b64url(r.body); return {200, "{\"newlyCreated\":{\"blobObject\":{\"blobId\":\"" + id + "\",\"storage\":{\"endEpoch\":659}}}}"}; }
+      return {404, ""};
+    };
+    auto fw = fetch_world("sui:0x1980", http);
+    for (auto& e : fw.validation.errors) std::cout << "     " << e.path << ": " << e.message << "\n";
+    check(fw.ok && fw.chunks.size() == 1 && fw.skipped.empty() && fw.world["id"].str() == "w", "fetch_world: sui ContentRef -> walrus record, plus its chunk");
+    check(!fetch_record("walrus:" + std::string(43, 'x'), http).ok && !fetch_record("file.json", http).ok, "fetch_record: 404 and bad refs fail");
+    std::map<std::string, StoredFile> stored;
+    std::vector<PublishFile> pf{{"thing.vox", vox}, {"thing.json", text}};
+    auto p1 = publish_files(pf, stored, 606, 53, http);
+    auto p2 = publish_files(pf, stored, 606, 53, http);
+    check(p1.first && p2.first && uploads == 2 && stored["thing.vox"].ref.size() == 50 && stored["thing.vox"].end_epoch == 659, "publish_files: uploads twice, then nothing changed");
+    auto p3 = publish_files(pf, stored, 655, 53, http);
+    check(p3.first && uploads == 4, "publish_files: re-stores when the end is near");
+    check(sha256_b64url("abc") == "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0", "sha256_b64url");
   }
 
   if (argc > 1) {
