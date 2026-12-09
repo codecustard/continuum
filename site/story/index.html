@@ -105,7 +105,7 @@ th:last-child,td:last-child{background:var(--tint)}
 <p>Think of how the early web worked. A page that many other pages linked to was probably worth reading, and search engines ranked it higher. Site owners linked to each other because links brought visitors both ways.</p>
 <p>Now apply that to games:</p>
 <ul>
-<li>A koi bred in my fishing game shows up in someone else's racing game. That's a link back to the fishing game.</li>
+<li>A koi caught in one game shows up in two others, each drawing it its own way. That's a link back to the pond it came from. (This part already runs, in the <a href="../portals/">demo</a>.)</li>
 <li>A player meets that koi, sees where it came from, and can follow it home.</li>
 <li>Games whose objects get used, extended and played elsewhere rise in discovery. Games that build on popular objects inherit an audience on day one.</li>
 </ul>
@@ -150,14 +150,14 @@ th:last-child,td:last-child{background:var(--tint)}
 <figcaption>The same link, four mediums. Games are the one missing it.</figcaption>
 </figure>
 <ul>
-<li><strong>The web: backlinks.</strong> Pages that others link to get visitors and rank higher. Linking out costs nothing and helps both sides. Continuum ranks games the same way: by how much other games use their objects, weighted by real play.</li>
+<li><strong>The web: backlinks.</strong> Pages that others link to get visitors and rank higher. Linking out costs nothing and helps both sides. Continuum aims to rank games the same way: by how much other games use their objects, weighted by real play.</li>
 <li><strong>YouTube: shoutouts and collabs.</strong> A collab video is good content on its own, and it introduces viewers to another channel. That was the 2021 Playerspace side-quest idea: an RPG adds a quest built with another creator, fun to play and a door to the other game.</li>
 <li><strong>Twitch: raids.</strong> When a stream ends, the streamer sends the whole live audience to someone else's channel. The 2021 map had Twitch viewers playing minigames shared across virtual worlds. In Continuum, finishing one game can open the next, with your stuff coming along.</li>
 </ul>
 <p>In each case the link is content, not an ad. That's the bar for game links too: the koi that shows up in another game should be fun there, not a banner.</p>
 
 <h2>How it works</h2>
-<p>The standard is deliberately tiny: three rules, nothing else.</p>
+<p>The standard is deliberately small. Worlds, characters, things and runs are published as small JSON records, each with a fingerprint, stored on Walrus or any host. Reading one needs no wallet and no chain. Credit lives on Sui, in three rules:</p>
 <ol>
 <li><strong>Open slots.</strong> An object leaves room for other games to attach their own data, without touching the original.</li>
 <li><strong>Verified provenance.</strong> Anything derived from an object records where it came from. That record is the link.</li>
@@ -171,21 +171,21 @@ th:last-child,td:last-child{background:var(--tint)}
 <g fill="none" class="d-edge" stroke-width="1.25"><path d="M470 112L262 140" marker-end="url(#arB)"/><path d="M470 192L262 160" marker-end="url(#arB)"/><path d="M470 272L262 180" marker-end="url(#arB)"/></g>
 <text x="365" y="76" text-anchor="middle" font-size="12" class="d-soft">each use = a link back</text>
 <rect x="40" y="124" width="220" height="72" rx="8" class="d-hot"/>
-<text x="56" y="148" font-weight="800" class="d-ink">Suikoi</text><text x="56" y="164" font-size="12" class="d-ink">origin of the koi</text><text x="56" y="180" font-size="12" class="d-ink">ranks higher with each link</text>
-<rect x="470" y="84" width="250" height="56" rx="8" class="d-box"/><text x="486" y="108" font-weight="800" class="d-ink">Gang Wars</text><text x="486" y="126" font-size="12" class="d-soft">uses a koi</text>
-<rect x="470" y="164" width="250" height="56" rx="8" class="d-box"/><text x="486" y="188" font-weight="800" class="d-ink">Tindahan</text><text x="486" y="206" font-size="12" class="d-soft">uses a koi</text>
-<rect x="470" y="244" width="250" height="56" rx="8" class="d-box"/><text x="486" y="268" font-weight="800" class="d-ink">Your game</text><text x="486" y="286" font-size="12" class="d-soft">uses a koi</text>
+<text x="56" y="148" font-weight="800" class="d-ink">The pond</text><text x="56" y="164" font-size="12" class="d-ink">origin of the koi</text><text x="56" y="180" font-size="12" class="d-ink">ranks higher with each link</text>
+<rect x="470" y="84" width="250" height="56" rx="8" class="d-box"/><text x="486" y="108" font-weight="800" class="d-ink">Top-down game</text><text x="486" y="126" font-size="12" class="d-soft">carries a koi</text>
+<rect x="470" y="164" width="250" height="56" rx="8" class="d-box"/><text x="486" y="188" font-weight="800" class="d-ink">Side-scroller</text><text x="486" y="206" font-size="12" class="d-soft">carries a koi</text>
+<rect x="470" y="244" width="250" height="56" rx="8" class="d-box"/><text x="486" y="268" font-weight="800" class="d-ink">3D game</text><text x="486" y="286" font-size="12" class="d-soft">carries a koi</text>
 </svg>
 <figcaption>The link graph: one origin, three games building on it.</figcaption>
 </figure>
-<p>Discovery ranks by links weighted by real play, so integrating with games people actually play counts, and link spam doesn't. The links live on a public chain, so no platform owns the graph or decides the rankings.</p>
+<p>The plan is for discovery to rank by links weighted by real play, so integrating with games people actually play counts, and link spam doesn't. The credit links live on a public chain (Sui, testnet today), so no platform owns the graph or decides the rankings.</p>
 
 <h2>Why it snowballs instead of floods</h2>
 <p>The AI flood and the silo problem are the same problem: lots of supply that doesn't connect. Links turn that supply into growth.</p>
 <ul>
 <li><strong>Weak games still add something.</strong> A small game that uses a popular object still sends players back to it, the way small blogs make Wikipedia stronger.</li>
 <li><strong>New games start ahead.</strong> They inherit objects, lore and an audience instead of starting from zero. AI plus inherited content means better games, not just more of them.</li>
-<li><strong>Value comes from play, not hype.</strong> This isn't a pump where someone has to exit before the dump. Games are content: people return for the habit and stay for the story, like a YouTube creator universe. The train keeps rolling on attention.</li>
+<li><strong>Value comes from play, not hype.</strong> Nobody has to cash out for it to work. Games are content: people return for the habit and stay for the story, like a YouTube creator universe. The train keeps rolling on attention.</li>
 <li><strong>Objects outlive games.</strong> If a game shuts down, your objects survive and keep working in every other game that uses them. History travels with them: "this koi won shows in one game, then fought in another."</li>
 </ul>
 <p>The goal is positive-sum. Game A integrating game B helps both, so creators have a reason to collaborate instead of competing for the same front page.</p>
@@ -202,7 +202,7 @@ th:last-child,td:last-child{background:var(--tint)}
 
 <h2>Two objections, and what 2026 already shows</h2>
 <p>People push back on this in two ways. The past year has given evidence on both.</p>
-<p><strong>"Publishers have no reason to let players leave their IP."</strong> Fortnite already does it, and pays for it. Community-made games took <a href="https://www.pocketgamer.biz/unreal-engine-for-fortnite-creator-payouts-surpass-1bn/">47% of all Fortnite player hours in May 2026, and UEFN creators have been paid more than $1 billion</a>. Epic confirmed <a href="https://allthings.how/fortnites-2026-gaming-collabs-sonic-phantom-blade-zero-control-resonant-and-more/">30+ game crossovers for 2026</a>. Publishers let players move between worlds when traffic and credit flow back. Fortnite just keeps the whole graph inside one company. Continuum makes the same deal open: a game that lets its objects travel gets players and rank back from every game that uses them.</p>
+<p><strong>"Publishers have no reason to let players leave their IP."</strong> Fortnite already does it, and pays for it. Community-made games took <a href="https://www.pocketgamer.biz/unreal-engine-for-fortnite-creator-payouts-surpass-1bn/">47% of all Fortnite player hours in May 2026, and UEFN creators have been paid more than $1 billion</a>. Epic confirmed <a href="https://allthings.how/fortnites-2026-gaming-collabs-sonic-phantom-blade-zero-control-resonant-and-more/">30+ game crossovers for 2026</a>. Publishers let players move between worlds when traffic and credit flow back. Epic is going further: <a href="https://respawn.outlookindia.com/gaming/gaming-news/unreal-engine-6-ue5-uefn-merge-for-fortnite-creators-in-2026">Unreal Engine 6 opens players' Fortnite outfits to other games</a>. But Epic still keeps the whole graph inside one company and decides who gets in. Continuum makes the same deal open: a game that lets its objects travel gets players and rank back from every game that uses them.</p>
 <p><strong>"Mixing IP doesn't create cohesion."</strong> Raw mashups don't, and that's the point. In late 2026, modders used AI to <a href="https://www.videogameschronicle.com/news/ai-game-mashup-videos-on-social-media-spark-debate-and-backlash-among-players-and-modders/">decompile games and mash them together</a>, like skateboarding in Modern Warfare 2 or Tarkov in Skyrim. The clips went viral, which proves the demand. Modders also <a href="https://news.instant-gaming.com/en/articles/22247-on-pc-a-wave-of-ai-generated-mods-is-infuriating-modders">called it slop</a>: no creative input beyond picking two games, built on code taken without permission.</p>
 <p>That's exactly the gap Continuum fills:</p>
 <div class="wide"><table>
@@ -218,9 +218,10 @@ th:last-child,td:last-child{background:var(--tint)}
 <h2>Where it is today, and how to join</h2>
 <p>Continuum is open source and starting small, on purpose.</p>
 <ul>
-<li><strong>The standard:</strong> a Move package on Sui, MIT-licensed, at <a href="https://github.com/codecustard/continuum">codecustard/continuum</a>. Overview site: <a href="https://codecustard.github.io/continuum">codecustard.github.io/continuum</a>.</li>
-<li><strong>The first cluster:</strong> three of my own games link to each other first. Suikoi, a cozy koi-keeping game, supplies the first objects. Two separate games build on them: a fan game made for an existing community of Sui players, and Tindahan, a Filipino sari-sari store sim. A graph needs nodes, so I'm seeding the first few myself.</li>
-<li><strong>Why a chain, not a normal API?</strong> An API works fine until whoever runs it changes the rules. Games have lived through this. Zynga built FarmVille on Facebook, then lost much of its reach when Facebook changed its platform rules. Adobe ended Flash in 2020 and broke thousands of browser games. Unity's 2023 runtime-fee change sent developers scrambling to switch engines. Outside games, Twitter and Reddit priced out the apps built on their APIs. A shared registry of game objects needs to outlive any one company, including mine. So only the links and provenance live on chain; art, gameplay and hosting stay on normal web tech. Sui fits because its data model is built around objects. Other chains, and games with no blockchain at all, can plug in later.</li>
+<li><strong>The standard:</strong> an open record format plus a small Move package on Sui, MIT-licensed, at <a href="https://github.com/codecustard/continuum">codecustard/continuum</a>. Overview site: <a href="https://codecustard.github.io/continuum">codecustard.github.io/continuum</a>.</li>
+<li><strong>See it:</strong> every published world, character and run, by game, on the <a href="../hub/">hub</a>. A 37-second <a href="https://github.com/codecustard/continuum/blob/main/demo/portals/portals-pitch.mp4">clip</a> shows three games sharing one pond. An AI coding agent can add Continuum to a game from one link: <a href="https://github.com/codecustard/continuum/blob/main/AGENTS.md">AGENTS.md</a>.</li>
+<li><strong>The first cluster:</strong> my own games link to each other first. A pond is shared by three different games (top-down, side-scroller and 3D): a koi caught in one is carried in the others. Every One Counts, a wave-battle web game, publishes runs and character packs. Host the Block Party, a party game in Godot, turns those runs into guest lists. Outside work is arriving too: an indie artist's Sugar vs. Ants characters (MIT) are in the catalog. A graph needs nodes, so I'm seeding the first few myself.</li>
+<li><strong>Why a chain, not a normal API?</strong> An API works fine until whoever runs it changes the rules. Games have lived through this. Zynga built FarmVille on Facebook, then lost much of its reach when Facebook changed its platform rules. Adobe ended Flash in 2020 and broke thousands of browser games. Unity's 2023 runtime-fee change sent developers scrambling to switch engines. Outside games, Twitter and Reddit priced out the apps built on their APIs. A shared registry of game objects needs to outlive any one company, including mine. So only the links and provenance live on chain; art, gameplay and hosting stay on normal web tech. Sui fits because its data model is built around objects. Reading a record already needs no chain at all, and a record can live on other hosts: in a test, a copy served from an ICP canister matched the Walrus copy byte for byte.</li>
 </ul>
 <div class="end">
 <p>If you're building a game, especially a small or AI-assisted one, and you'd rather your work add up than disappear into a feed: use an object from another game, or make yours available for others to use. Open an issue on the repo or reach out. I've wanted this to exist since 2021; now it can.</p>
