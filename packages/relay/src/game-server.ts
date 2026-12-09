@@ -6,7 +6,7 @@
 //   - a witnessed result for one of its players comes home, and the item is stored here (the home server owns it).
 import { WebSocket } from 'ws';
 import { sign as edSign, type KeyObject } from 'node:crypto';
-import { serverMessage, homeServer, visitorAction, visitorRules, roll, type WorldRecord } from '@continuum/world';
+import { serverMessage, homeServer, visitorAction, visitorRules, roll, verifyWitness, type WorldRecord } from '@continuum/world';
 import { startRelay, type Relay, type Player, type Pos } from './relay.ts';
 
 export type GameServerOptions = {
@@ -38,6 +38,7 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
   const rules = visitorRules(o.visitors);
   const items: HomeItem[] = [];
   let n = 0;
+  let sharedKey = '';
   let up: WebSocket | null = null;
   const pending: string[] = [];
   const local: Relay = await startRelay({
@@ -73,7 +74,7 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
     up.on('error', (e) => no(e));
     up.on('message', (raw) => {
       const m = JSON.parse(String(raw));
-      if (m.t === 'welcome') { for (const p of m.players ?? []) local.visitors.enter(o.place, guest(p)); log(`${o.name}: in ${o.place} with ${m.servers.join(', ')}`); return ok(); }
+      if (m.t === 'welcome') { sharedKey = m.relayKey; local.announceKey(m.relayKey); for (const p of m.players ?? []) local.visitors.enter(o.place, guest(p)); log(`${o.name}: in ${o.place} with ${m.servers.join(', ')}`); return ok(); }
       if (m.t === 'error') return log(`${o.name}: relay says ${m.error}`);
       if (typeof m.player !== 'string') return;
       // the relay already filtered by our rules; we check again (0010: servers apply their own rules too)
@@ -85,11 +86,18 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
         const out: any = { id: localId(m.player), verb: m.verb, target: m.target ?? null, place: m.place ?? null };
         for (const k of ['seed', 'witness', 'result', 'req'] as const) if (m[k] !== undefined) out[k] = m[k];
         local.visitors.act(o.place, out);
-        if (m.home && m.witness && o.world) {
-          // our player's witnessed result: roll it with the place's table and keep the item here, at home
+        if (m.witness && o.world) {
+          // a witnessed result: check the shared relay signed it, and roll it with the place's table ourselves
           const table = Object.entries((o.world.body as any).tables ?? {}).find(([, t]: any) => t.verb === m.verb)?.[0];
           const r: any = table ? roll(o.world, table, m.seed) : null;
           const entry = r && !r.nothing ? `${r.thing?.name ?? r.thing?.is ?? r.entry}${r.size ? `, ${r.size.value} ${r.size.unit}` : ''}` : null;
+          if (!m.home) {
+            // a visitor's: we only check it; their home server keeps the item
+            verifyWitness(m.witness, { world: o.place, handle: m.player, verb: m.verb, seed: m.seed }, sharedKey ? [sharedKey] : undefined)
+              .then((v) => log(`${o.name}: checked ${m.player}'s ${m.verb}: ${entry ?? 'nothing'} (${v.ok ? 'signed by the shared relay' : v.reason}); kept at ${homeServer(m.player)}`));
+            return;
+          }
+          // our player's: keep the item here, at home
           const handle = [...(local.worlds.get(o.place) ?? [])].find((c: any) => c.player?.id === out.id)?.player?.handle ?? out.id;
           items.push({ player: m.player, handle, verb: m.verb, entry, seed: m.seed, witness: m.witness, at: new Date().toISOString() });
           log(`${o.name}: stored ${entry ?? 'nothing'} for ${m.player} (seed ${m.seed}, witnessed by the shared relay)`);

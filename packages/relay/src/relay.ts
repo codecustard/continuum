@@ -103,6 +103,8 @@ export type Relay = {
   reports: Report[];
   /** Ed25519 public key, raw 32 bytes, base64url. Clients verify relay witnesses with it. */
   publicKey: string;
+  /** A game server's local relay: tell its clients to trust the shared relay's key instead (it signs the seeds). */
+  announceKey(key: string): void;
   /** Players from other servers shown in this relay's worlds (a game server's visitors). They have no connection here. */
   visitors: {
     enter(world: string, p: Player): void;
@@ -120,6 +122,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
   const banned = new Map<string, number>(); // world|handle -> until (ms)
   const key = opts.key ?? generateKeyPairSync('ed25519');
   const publicKey = (key.publicKey.export({ format: 'jwk' }) as { x: string }).x;
+  let announced = publicKey; // what clients are told to trust (a game server sets the shared relay's key)
   let nextId = 1;
 
   const server = createServer((req, res) => serveStatic(req, res, opts.staticDir));
@@ -284,7 +287,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         c.world = world;
         c.player = { id: `u${nextId++}`, handle, engine, look: look(m.look), place: null, at: null };
         set.add(c);
-        send(c, { t: 'welcome', id: c.player.id, relayKey: publicKey, snapshot: snapshot(world) });
+        send(c, { t: 'welcome', id: c.player.id, relayKey: announced, snapshot: snapshot(world) });
         broadcast(c, { t: 'joined', player: c.player });
         log(`joined ${handle} (${engine}) ${world}`);
         opts.bridge?.joined?.(world, c.player);
@@ -401,6 +404,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     worlds,
     reports,
     publicKey,
+    announceKey: (k: string) => { announced = k; },
     visitors,
     close: () =>
       new Promise<void>((ok) => {
