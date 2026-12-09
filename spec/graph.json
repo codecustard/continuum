@@ -126,7 +126,7 @@
     {
       "id": "license",
       "name": "License (envelope `license`)",
-      "summary": "Optional SPDX id or LicenseRef-… on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
+      "summary": "Optional SPDX id or LicenseRef-\u2026 on any record; reuseOf() says free, credit, share-alike or ask. No license means ask.",
       "docs": [
         "docs/content.md#license",
         "docs/proposals/0002-license.md"
@@ -730,6 +730,40 @@
         "ed25519"
       ],
       "depends_on": []
+    },
+    {
+      "id": "server-relay",
+      "name": "Server mode for the relay (draft 0010)",
+      "summary": "Game servers, not clients, join a shared place: signed envelopes, a place list of allowed servers, player addresses (id@server), visitor rules, results delivered to the home server.",
+      "docs": [
+        "docs/proposals/0010-server-relay.md#change",
+        "docs/relay.md#server-mode-draft"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/server.ts",
+          "symbol": "checkServerEnvelope"
+        },
+        {
+          "file": "packages/world/src/server.ts",
+          "symbol": "serverMessage"
+        },
+        {
+          "file": "packages/world/src/server.ts",
+          "symbol": "visitorAction"
+        }
+      ],
+      "tests": [
+        "packages/world/test/server.test.ts"
+      ],
+      "conformance": [
+        "server-relay"
+      ],
+      "depends_on": [
+        "relay",
+        "witness",
+        "roll"
+      ]
     }
   ],
   "implementations": [
@@ -752,7 +786,8 @@
         "ed25519",
         "witness-message",
         "license",
-        "layout"
+        "layout",
+        "server-relay"
       ]
     },
     {

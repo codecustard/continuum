@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
   fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
+  serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction,
 } from '../packages/world/src/index.ts';
 
 const here = new URL('./', import.meta.url);
@@ -248,4 +249,69 @@ out('cases/layout.json', {
   cases: layoutWorlds.map(([name, w]) => ({ name, input: w, expect: layoutWorld(w) })),
 });
 
-console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, ${licenseInputs.length} license, ${layoutWorlds.length} layout`);
+// ---- server-relay (draft 0010): game servers meeting in a shared place ----
+const srvKey = (fill: number) => {
+  const k = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.alloc(32, fill)]), format: 'der', type: 'pkcs8' });
+  return { k, pub: createPublicKey(k).export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64url') };
+};
+const birdpals = srvKey(11), pixelhop = srvKey(12), stranger = srvKey(13);
+const placeList = { schema: 'continuum.place/0', place: pondRef, servers: [{ name: 'birdpals', key: birdpals.pub }, { name: 'pixel-hop', key: pixelhop.pub }] };
+const envAt = '2026-12-08T20:00:00Z';
+const env = (from: string, key: { k: any }, n: number, body: unknown, extra: Record<string, unknown> = {}) => {
+  const e: any = { v: 'continuum.server/0', place: pondRef, from, n, at: envAt, body: typeof body === 'string' ? body : JSON.stringify(body), ...extra };
+  e.sig = sign(null, Buffer.from(serverMessage(e)), key.k).toString('base64url');
+  return e;
+};
+const move = { t: 'move', player: 'pip', place: 'dock', at: { x: 0.5, y: 0.6 } };
+const envCases: [string, any, number][] = [
+  ['signed by a listed server', env('birdpals', birdpals, 1, move), -1],
+  ['unsigned', (() => { const e = env('birdpals', birdpals, 1, move); delete e.sig; return e; })(), -1],
+  ['for another place', (() => { const e: any = { v: 'continuum.server/0', place: 'custard-savanna/world:the-savanna', from: 'birdpals', n: 1, at: envAt, body: JSON.stringify(move) }; e.sig = sign(null, Buffer.from(serverMessage(e)), birdpals.k).toString('base64url'); return e; })(), -1],
+  ['from a server the place does not list', env('stranger', stranger, 1, move), -1],
+  ['signed with another server\'s key', env('birdpals', pixelhop, 1, move), -1],
+  ['body changed after signing', { ...env('birdpals', birdpals, 1, move), body: JSON.stringify({ ...move, place: 'forest' }) }, -1],
+  ['counter not above the last one seen', env('birdpals', birdpals, 5, move), 5],
+  ['counter above the last one seen', env('pixel-hop', pixelhop, 6, move), 5],
+  ['signed, but the body is not a message', env('birdpals', birdpals, 1, '[1,2]'), -1],
+  ['negative counter', { ...env('birdpals', birdpals, 1, move), n: -1 }, -1],
+];
+const envResults = [];
+for (const [name, e, lastN] of envCases) {
+  const r = await checkServerEnvelope(e, placeList as any, lastN);
+  envResults.push({ name, input: { envelope: e, last_n: lastN }, expect: r.ok ? { ok: true, t: r.body.t } : { ok: false, error: r.error } });
+}
+const rules = ['look', 'fish', 'emote'];
+const visitorCases = [
+  ['move always applies', { t: 'move', player: 'pip@birdpals', place: 'dock' }],
+  ['enter always applies', { t: 'enter', player: 'pip@birdpals' }],
+  ['a listed verb applies', { t: 'act', player: 'pip@birdpals', verb: 'fish', target: 'pond' }],
+  ['a verb not listed is ignored', { t: 'act', player: 'pip@birdpals', verb: 'attack', target: 'mika@pixel-hop' }],
+  ['a namespaced verb not listed is ignored', { t: 'act', player: 'pip@birdpals', verb: 'birdpals/trade' }],
+  ['an unknown message is ignored', { t: 'trade', player: 'pip@birdpals' }],
+  ['an act with no verb is ignored', { t: 'act', player: 'pip@birdpals' }],
+].map(([name, msg]) => ({ name, input: { rules, message: msg }, expect: visitorAction(rules, msg as any) }));
+const addrCases = [
+  ['id and server', 'pip', 'birdpals'], ['bad id', 'Pip!', 'birdpals'], ['bad server', 'pip', 'Bird Pals'],
+].map(([name, id, server]) => ({ name, input: { id, server }, expect: playerAddress(id, server) }));
+const homeCases = ['pip@birdpals', 'mika@pixel-hop', 'pip', 'pip@', 'a@b@c'].map((a) => ({ name: a, input: a, expect: homeServer(a) }));
+// one relay seed, witnessed for a visitor, rolls the same catch in every server's game
+let srvSeed = ''; let srvRoll: any;
+for (let i = 0; ; i++) { srvSeed = `server-relay-${i}`; srvRoll = roll(pond, 'pond-catch', srvSeed); if (!srvRoll.nothing) break; }
+out('cases/server-relay.json', {
+  section: 'server-relay', spec: SPEC + 'proposals/0010-server-relay.md',
+  description: 'Draft 0010: game servers in a shared place. message: serverMessage(place, from, n, at, body), the text a server signs. envelope: checkServerEnvelope(envelope, place list, last counter seen) → ok (and the body\'s t) or the first error, in the order malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body (keys are raw Ed25519, base64url). visitor: visitorAction(rules, message) → apply or ignore. address: playerAddress(id, server); home: homeServer(address). same-roll: every server rolls the witnessed seed with the world\'s table and gets the same outcome (as the roll section).',
+  place: placeList,
+  cases: [
+  ...[
+    { name: 'move', input: { place: pondRef, from: 'birdpals', n: 1, at: envAt, body: JSON.stringify(move) } },
+    { name: 'unicode body', input: { place: pondRef, from: 'pixel-hop', n: 42, at: envAt, body: '{"t":"say","player":"mika","text":"🐟 ñ"}' } },
+  ].map((c) => ({ group: 'message', ...c, expect: serverMessage(c.input) })),
+  ...envResults.map((c) => ({ group: 'envelope', ...c })),
+  ...visitorCases.map((c) => ({ group: 'visitor', ...c })),
+  ...addrCases.map((c) => ({ group: 'address', ...c })),
+  ...homeCases.map((c) => ({ group: 'home', ...c })),
+  ...[{ name: 'a catch witnessed for pip@birdpals, rolled by birdpals and by pixel-hop', input: { world: 'worlds/pond.world.json', table: 'pond-catch', seed: srvSeed, servers: ['birdpals', 'pixel-hop'] }, expect: { entry: srvRoll.entry, size: srvRoll.size?.value ?? null } }].map((c) => ({ group: 'same-roll', ...c })),
+  ],
+});
+
+console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, server-relay, ${licenseInputs.length} license, ${layoutWorlds.length} layout`);

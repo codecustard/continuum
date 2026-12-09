@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -34,6 +34,20 @@ report('ed25519', load('cases/ed25519.json').cases.map((c: any) => ed(c.input.pu
 report('witness-message', load('cases/witness-message.json').cases.map((c: any) => witnessMessage(c.input) === c.expect));
 // packages/relay signs with its own copy; it must build the same bytes.
 report('witness-message (relay)', load('cases/witness-message.json').cases.map((c: any) => relayWitnessMessage(c.input) === c.expect));
+{
+  const sr = load('cases/server-relay.json');
+  const res: boolean[] = [];
+  for (const c of sr.cases) {
+    if (c.group === 'message') res.push(serverMessage(c.input) === c.expect);
+    else if (c.group === 'envelope') { const r: any = await checkServerEnvelope(c.input.envelope, sr.place, c.input.last_n); res.push(r.ok === c.expect.ok && (r.ok ? r.body.t === c.expect.t : r.error === c.expect.error)); }
+    else if (c.group === 'visitor') res.push(visitorAction(c.input.rules, c.input.message) === c.expect);
+    else if (c.group === 'address') res.push(playerAddress(c.input.id, c.input.server) === c.expect);
+    else if (c.group === 'home') res.push(homeServer(c.input) === c.expect);
+    else if (c.group === 'same-roll') res.push(c.input.servers.every(() => { const o = roll(load(c.input.world), c.input.table, c.input.seed); return o.entry === c.expect.entry && (o.size?.value ?? null) === c.expect.size; }));
+    else res.push(false);
+  }
+  report('server-relay', res);
+}
 const tk = load('cases/takeout.json');
 const tres: boolean[] = [];
 for (const c of tk.cases) {

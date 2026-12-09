@@ -46,3 +46,7 @@ A take-out made from a relay seed copies the witness into `body.derive.witness`.
 ## Trust
 
 A witness proves which relay picked a seed, not that the relay is honest. Proposed for v0: each world names the relay key it trusts in its record (`body.relay: { url, key }`); allowlists later.
+
+## Server mode (draft)
+
+For games with their own authoritative server (MMOs): the server, not each client, joins a shared place and speaks for its players, signing every message; players are addressed as `pip@birdpals`; each server says which verbs it accepts from visitors; results go to the player's home server. Proposal: [0010](proposals/0010-server-relay.md). Not in the relay yet.
