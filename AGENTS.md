@@ -36,7 +36,7 @@ Only the last row needs Sui. Loading, publishing and rolls work from any engine,
 
 1. **Get the files.** `git clone --depth 1 https://github.com/codecustard/continuum` somewhere outside their project, or fetch single files from `https://raw.githubusercontent.com/codecustard/continuum/main/<path>`. Read this file, then [docs/start.md](docs/start.md).
 2. **Look before you change anything.** In their project, find: the language and engine; where it loads levels, maps or content; how it shows things (sprites, meshes, blocks, text); how they run and test it. Check their goal still makes sense against what you see; if not, say so before building.
-3. **Pick a library** from the table in [Connect a game](#connect-a-game). None fits? Write a small module in their project with just the sections their goal needs. Skill: [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md).
+3. **Pick a library**: the prebuilt one for their language ([table](#prebuilt-first-your-own-way-allowed)). None fits? Write a small module in their project with just the sections their goal needs. Skill: [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md).
 4. **First visible win.** The smallest thing they can see working toward their goal: their sculpt as a valid record another game could load, a shared drop that rolls the same as the reference, and so on. No goal? **Share one object**: (a) *show one*: load the Little lighthouse, a sculpture a player carved in Hiili (`catalog/records/ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac.json`, or from Walrus), validate it, and put it in their game: its `model` (`.glb`/`.vox`) if they can draw that, otherwise their closest piece for its `like` (`structure`); (b) *share one*: turn something in their game (ideally something a player made) into a `thing` record and check it with `node packages/world/bin/validate.ts <file>` until it says `ok`. Publishing to Walrus testnet is a third step; ask first. Their goal is worlds? Then the first win is the pond: load `conformance/worlds/pond.world.json` (a world made by another game) and build it with their own pieces: its places as rooms or areas, its things as the closest existing objects, a plain marker for anything else. **Block, voxel or tile game?** Don't invent a layout: use [continuum.layout/0](docs/layout.md) (`layoutWorld`, or `ports/cpp`), which says which cells get water, planks, trees and lanterns, and has a block table. A debug command or test scene is fine. Don't rework their systems for this. **Check it** ([docs/expect.md](docs/expect.md)): have the game write what it built as a `continuum.build/0` report and run `node packages/world/bin/expect.ts <world> --check build.json`, which says `21/21 parts present; layout matches` or names what's missing or misplaced. Layout games also compare a top-down screenshot with `--svg`. Tell your user that line, not a feeling. A command that only logs the world, or builds nothing recognizable, is not done.
 5. **Prove you're compatible.** Copy `conformance/cases/` and `conformance/worlds/` into their tests and write a tiny runner for the sections their goal uses (the table). See [conformance/README.md](conformance/README.md).
 6. **Stop and report** to your user. Start with the [What just happened](#what-just-happened) block for each record you made or loaded, then: what you added and where, how to see it working, which sections pass, and the next steps you'd suggest. Ask before going further.
@@ -91,6 +91,18 @@ You don't have to write it by hand: `node packages/world/bin/validate.ts <file> 
 
 ## Connect a game
 
+### Prebuilt first, your own way allowed
+
+| Your game is in | Start from | It reads | It writes |
+| --- | --- | --- | --- |
+| C++ (any engine, servers too) | [`ports/cpp/include/continuum.hpp`](ports/cpp/include/continuum.hpp): one header, no dependencies | worlds, things, chunks, licenses, rolls, grid layout | thing records, `.vox` and `.glb` models (`make_thing_record`, `write_vox`, `write_glb`) |
+| Godot 4 | [`godot/addons/continuum`](docs/godot.md) | worlds, things, chunks, encounters, lineage, rolls, take-out checks | records (`make_record`) and Walrus uploads (`publish`) |
+| Web, Node, TypeScript | [`packages/world`](packages/world) (the reference) | everything | everything, plus the What just happened report |
+| Anything else | the MCP server (`packages/mcp`) from your agent, or a port | | |
+
+Writing your own instead is fine: it counts as compatible when it passes the conformance sections your goal uses ([conformance/](conformance/README.md)). Why prebuilt first: one outside C++ game's agent wrote about 7,700 lines of its own because the C++ header couldn't write records yet. It can now, so most of that is a few calls.
+
+
 Start here, in order:
 
 1. [docs/start.md](docs/start.md): the idea in one page.
@@ -105,7 +117,7 @@ Start here, in order:
 | Python (roll port) | `ports/python` | rolls, licenses |
 | Go (roll port) | `ports/go` | rolls |
 | Rust (roll port) | `ports/rust` | rolls |
-| C++ | `ports/cpp` (one header, no dependencies) | Reader + most of Roller: validation (worlds, things, chunks), rolls, licenses, [grid layout](docs/layout.md) |
+| C++ | `ports/cpp` (one header, no dependencies) | Reader + Publisher + most of Roller: validation (worlds, things, chunks), rolls, licenses, [grid layout](docs/layout.md); writes thing records and `.vox`/`.glb` models |
 | Any language, via an agent tool | `packages/mcp` (MCP server) | read and validate worlds, roll, make and check take-outs, prepare publishes |
 
 Is your language missing, or is it missing a section you need? Port it (skill: [port-to-a-language](.claude/skills/port-to-a-language/SKILL.md)), pass the conformance sections you need, and consider sending the port back as a pull request so the next game in that language gets it for free.
