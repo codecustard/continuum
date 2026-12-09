@@ -14,7 +14,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
   LIMITS, VOCAB, parseWorld, validateWorld, worldRef, roll, describeOutcome, makeTakeout, checkTakeout, verifyTakeoutWitness,
-  isLicense, reuseOf, nounKind, validateThingRecord,
+  isLicense, reuseOf, nounKind, validateThingRecord, checkAnyRecord, whatHappened,
   type WorldRecord,
 } from '@continuum/world';
 // The rule-based interpreter lives with the demo engines; same code, reused here.
@@ -123,20 +123,7 @@ async function loadCatalog(src = CATALOG): Promise<any[]> {
 }
 
 /** Envelope problems for any kind of record (worlds get the full validator). */
-function checkRecord(r: any): { ok: boolean; errors: string[]; warnings: string[] } {
-  if (r?.kind === 'world' || r?.kind === 'thing') {
-    const v = r.kind === 'world' ? validateWorld(r) : validateThingRecord(r);
-    return { ok: v.ok, errors: v.errors.map((e) => `${e.path}: ${e.message}`), warnings: v.warnings.map((e) => `${e.path}: ${e.message}`) };
-  }
-  const errors: string[] = [];
-  if (r?.schema !== 'continuum.content/0') errors.push('$.schema: must be "continuum.content/0"');
-  for (const f of ['game', 'kind', 'id', 'name', 'published']) if (typeof r?.[f] !== 'string' || !r[f]) errors.push(`$.${f}: required string`);
-  if (typeof r?.origin?.author !== 'string') errors.push('$.origin.author: required string');
-  if (r?.origin && 'parent' in r.origin && r.origin.parent !== null && typeof r.origin.parent !== 'string') errors.push('$.origin.parent: string or null');
-  if (r?.license !== undefined && !isLicense(r.license)) errors.push('$.license: SPDX id or LicenseRef-<name>');
-  if (!r || !('body' in r)) errors.push('$.body: required');
-  return { ok: errors.length === 0, errors, warnings: [] };
-}
+const checkRecord = checkAnyRecord; // validate.ts per kind (world, thing, encounter), else the envelope
 
 /** RFC 7396 JSON merge patch. */
 function mergePatch(target: any, patch: any): any {
@@ -396,12 +383,14 @@ export function createServer() {
       };
       const check = checkRecord(rec);
       return json({ ok: check.ok, errors: check.errors, warnings: check.warnings, parent, reuse_of_original: reuse,
-        note: reuse === 'share-alike' ? 'The original is share-alike, so the remix keeps its license.' : undefined, record: rec });
+        note: reuse === 'share-alike' ? 'The original is share-alike, so the remix keeps its license.' : undefined,
+        report: check.ok ? whatHappened(rec, { file: 'the remix (save it to a file; not published)' }) : undefined,
+        tell_the_user: check.ok ? 'Show the user the report block as is.' : undefined, record: rec });
     } catch (e) { return fail((e as Error).message); }
   });
 
   server.registerTool('publish', {
-    description: 'Validate a record and store it on Walrus TESTNET through a public publisher (no keys, no cost to you). Returns its walrus: ref. Only with confirm: true, after the user agreed: published records are public and can\'t be edited. Credit on Sui is a separate, signed step (prepare_publish).',
+    description: 'Validate a record and store it on Walrus TESTNET through a public publisher (no keys, no cost to you). Returns its walrus: ref and a `report` (the What just happened block) to show the user as is. Only with confirm: true, after the user agreed: published records are public and can\'t be edited. Credit on Sui is a separate, signed step (prepare_publish).',
     inputSchema: {
       record: z.string().describe('The record as JSON text'),
       confirm: z.boolean().describe('true only after the user agreed to publish this record publicly'),
@@ -420,7 +409,9 @@ export function createServer() {
       const j: any = await res.json();
       const blob = j?.newlyCreated?.blobObject?.blobId ?? j?.alreadyCertified?.blobId;
       if (!res.ok || !blob) return fail(`publisher: HTTP ${res.status} ${JSON.stringify(j).slice(0, 300)}`);
-      return json({ published: true, ref: `walrus:${blob}`, url: `${DEFAULTS.aggregator}/v1/blobs/${blob}`, end_epoch: j?.newlyCreated?.blobObject?.storage?.endEpoch ?? j?.alreadyCertified?.endEpoch ?? null, network: 'testnet',
+      const endEpoch = j?.newlyCreated?.blobObject?.storage?.endEpoch ?? j?.alreadyCertified?.endEpoch ?? null;
+      return json({ published: true, ref: `walrus:${blob}`, url: `${DEFAULTS.aggregator}/v1/blobs/${blob}`, end_epoch: endEpoch, network: 'testnet',
+        report: whatHappened(r, { ref: `walrus:${blob}`, endEpoch }), tell_the_user: 'Show the user the report block as is.',
         next: ['To list it in the catalog: add it to catalog/sources.json and open a pull request (docs/catalog.md).', 'For verified credit on Sui: prepare_publish (a person signs).'] });
     } catch (e) { return fail(`publish failed: ${(e as Error).message}`); }
   });

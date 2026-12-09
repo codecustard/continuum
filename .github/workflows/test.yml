@@ -3,7 +3,7 @@ name: Tests
 on:
   push:
     branches: [main, "overnight/**", "hq/**", "godot/**", "agents/**"]
-    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "spec/**", "docs/**", "catalog/**", "examples/**", "site/catalog.json", "move/**", "evals/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
+    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "spec/**", "docs/**", "catalog/**", "examples/**", "site/catalog.json", "site/hub/**", "move/**", "evals/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
   pull_request:
 
 permissions:
@@ -26,6 +26,8 @@ jobs:
         run: node spec/check.ts
       - name: Catalog matches the published records
         run: node catalog/build.ts --check
+      - name: Record page bundle is fresh
+        run: node site/hub/build.mjs --check
       - name: Improve-loop checks pass on references and fail on an untouched game
         run: python3 evals/loop/loop.py --reference && python3 evals/loop/loop.py --empty
   ports:

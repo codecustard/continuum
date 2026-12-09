@@ -1,0 +1,175 @@
+// The record page (site/hub/record.html): any ref or file → the record drawn, its words, license, credit chain,
+// storage and a snippet to use it. Bundled with the reference (packages/world) by site/hub/build.mjs, so it checks
+// records exactly as validate.ts does. Every string in a record is a stranger's: escaped, capped, never acted on.
+import { checkAnyRecord, layoutWorld, layoutSvg, reuseOf, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
+
+const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
+const GQL = 'https://graphql.testnet.sui.io/graphql';
+const MAX = 512 * 1024;
+const $ = (s) => document.querySelector(s);
+const esc = (s, n = 400) => String(s ?? '').slice(0, n).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const BLOB = /^[A-Za-z0-9_-]{43}$/, ADDR = /^0x[0-9a-fA-F]{1,64}$/;
+const REUSE = { free: 'Anyone may reuse it.', credit: 'Anyone may reuse it, with credit.', 'share-alike': 'Reuse keeps the same license.', ask: 'No open license: ask the author before reusing it.' };
+
+let catalog = null;
+const catalogP = fetch('../catalog.json').then((r) => (r.ok ? r.json() : null)).then((c) => (catalog = c)).catch(() => null);
+const listed = (ref) => (catalog?.records ?? []).find((r) => r.ref === ref || r.walrus === ref);
+
+async function suiContentRef(id) {
+  const q = 'query($id: SuiAddress!) { object(address: $id) { asMoveObject { contents { type { repr } json } } } }';
+  const res = await fetch(GQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q, variables: { id } }) });
+  const c = (await res.json())?.data?.object?.asMoveObject?.contents;
+  if (!c) throw new Error(`No object ${id} on Sui testnet.`);
+  if (!String(c.type?.repr).endsWith('::content_ref::ContentRef')) throw new Error(`${id} is not a ContentRef.`);
+  return c.json;
+}
+
+// → { text, ref, walrus }
+async function fetchRef(ref) {
+  ref = ref.trim();
+  if (ref.startsWith('walrus:') || BLOB.test(ref)) {
+    const blob = ref.replace(/^walrus:/, '');
+    if (!BLOB.test(blob)) throw new Error("That isn't a Walrus blob id (43 letters, digits, - or _).");
+    const r = await fetch(AGG + blob);
+    if (!r.ok) throw new Error(`Walrus doesn't have ${blob} (HTTP ${r.status}). Its storage may have ended.`);
+    return { text: await r.text(), ref: 'walrus:' + blob, walrus: 'walrus:' + blob };
+  }
+  if (ref.startsWith('sui:') || ADDR.test(ref)) {
+    const id = ref.replace(/^sui:/, '');
+    if (!ADDR.test(id)) throw new Error("That isn't a Sui object id (0x…).");
+    const cr = await suiContentRef(id);
+    const got = await fetchRef('walrus:' + cr.blob_id);
+    return { ...got, ref: 'sui:' + id, sui: cr };
+  }
+  if (/^https:\/\//.test(ref)) {
+    const r = await fetch(ref);
+    if (!r.ok) throw new Error(`HTTP ${r.status} from ${ref}`);
+    return { text: await r.text(), ref };
+  }
+  await catalogP;
+  const hit = (catalog?.records ?? []).find((r) => `${r.game}/${r.kind}:${r.id}` === ref || `${r.game}/world:${r.id}` === ref);
+  if (hit) return fetchRef(hit.walrus ?? hit.ref);
+  throw new Error('Paste a walrus:<blobId>, a sui:0x… ContentRef, or an https:// link, or drop a .json file.');
+}
+
+const assetUrl = (rec, name) => { const b = rec?.assets?.[name]; return b && BLOB.test(b) ? AGG + b : null; };
+
+function picture(rec) {
+  try {
+    if (rec.kind === 'world') return layoutSvg(layoutWorld(rec), String(rec.name ?? ''));
+    if (rec.kind === 'thing') {
+      const t = rec.body?.thing ?? {}, c = t.components ?? {};
+      const glb = c.model?.glb && assetUrl(rec, c.model.glb);
+      if (glb) return `<model-viewer src="${esc(glb, 300)}" alt="${esc(t.name ?? rec.name)}" camera-controls auto-rotate shadow-intensity="0.6" style="width:100%;height:360px;background:#D3E6BD"></model-viewer>`;
+      const img = c.picture?.image && assetUrl(rec, c.picture.image);
+      if (img) return `<img alt="${esc(c.picture.alt ?? '')}" src="${esc(img, 300)}">`;
+      return `<p class="none">No model or picture: games draw it from its words (${esc(t.is)}, like ${esc(t.like)}).</p>`;
+    }
+    if (rec.kind === 'pack') {
+      const cs = (rec.body?.characters ?? rec.body?.file?.characters ?? []).slice(0, 12);
+      if (cs.length) return `<div class="crew">${cs.map((c) => { const u = assetUrl(rec, c.art); return `<figure>${u ? `<img alt="" src="${esc(u, 300)}" loading="lazy">` : '<span></span>'}<figcaption>${esc(c.name, 40)}</figcaption></figure>`; }).join('')}</div>`;
+    }
+    const waves = rec.kind === 'encounter' ? rec.body?.waves : rec.body?.file?.waves;
+    if (Array.isArray(waves)) {
+      return `<table class="waves">${waves.slice(0, 64).map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.name, 80)}</td><td>${(w.creatures ?? w.foes ?? []).slice(0, 32).map((c) => `${Number(c.count) || 1}× ${esc(c.name ?? c.is ?? c.foe, 40)}${c.boss ? ' (boss)' : ''}`).join(', ')}</td></tr>`).join('')}</table>`;
+    }
+  } catch { /* fall through */ }
+  return `<p class="none">No drawing for a ${esc(rec.kind)} record yet.</p>`;
+}
+
+async function parentChain(rec, depth = 6) {
+  const out = [];
+  let p = rec?.origin?.parent;
+  while (p && out.length < depth) {
+    if (!/^(walrus|sui):/.test(p)) { out.push({ ref: p }); break; }
+    try { const got = await fetchRef(p); const r = JSON.parse(got.text); out.push({ ref: p, rec: r }); p = r?.origin?.parent; }
+    catch { out.push({ ref: p, gone: true }); break; }
+  }
+  return out;
+}
+
+function snippet(rec, ref) {
+  const r = ref && /^(walrus|sui):/.test(ref) ? ref : 'walrus:<blobId>';
+  const blob = r.startsWith('walrus:') ? r.slice(7) : '<blobId>';
+  return [
+    `// JavaScript / TypeScript (reference: packages/world)`,
+    `const text = await (await fetch('${AGG}${blob}')).text();`,
+    `const rec = JSON.parse(text);`,
+    `const check = checkAnyRecord(rec); // ok, errors, warnings`,
+    ``,
+    `# Godot (addons/continuum)`,
+    `var got = await Continuum.load_ref("${r}")`,
+    ``,
+    `// C++ (ports/cpp/include/continuum.hpp): fetch the bytes your way, then`,
+    `auto rec = continuum::json::parse(text);`,
+    `auto ok  = continuum::validate_${rec.kind === 'thing' ? 'thing_record' : rec.kind === 'world' ? 'world' : 'envelope'}(rec);`,
+  ].join('\n');
+}
+
+const prompt = (rec, ref) => `Add Continuum to this game: github.com/codecustard/continuum. My goal: ${useLine(rec, ref)} Credit "${String(rec.name ?? '').slice(0, 80)}" by ${String(rec.origin?.author ?? 'its author').slice(0, 40)}${rec.license ? ` (${rec.license})` : ''}.`;
+
+async function show(text, ref, extra = {}) {
+  const out = $('#out');
+  if (text.length > MAX) { out.innerHTML = `<p class="err">Over 512 KB: not a record any game will load.</p>`; return; }
+  let rec;
+  try { rec = JSON.parse(text); } catch { out.innerHTML = '<p class="err">That isn\'t JSON.</p>'; return; }
+  if (rec?.schema !== 'continuum.content/0') { out.innerHTML = '<p class="err">Not a Continuum record (its schema isn\'t continuum.content/0).</p>'; return; }
+  const check = checkAnyRecord(rec);
+  await catalogP;
+  const cat = ref ? listed(extra.walrus ?? ref) ?? listed(ref) : null;
+  const reuse = reuseOf(rec.license);
+  const desc = rec.body?.description ?? rec.body?.thing?.description ?? rec.body?.blurb ?? '';
+  const end = cat?.stored_until_epoch;
+  const stored = !ref ? 'Not published: only in the file you opened.'
+    : ref.startsWith('https://') ? `At ${esc(ref, 200)}.`
+    : `Walrus testnet, <code>${esc(extra.walrus ?? ref, 60)}</code>${end ? `, until about ${epochDate(end)} (epoch ${end})` : ` (end date not recorded here${cat ? '' : ': not in the catalog'})`}.`;
+  out.innerHTML = `
+    <article class="box rec">
+      <div class="pic">${picture(rec)}</div>
+      <div class="in">
+        <p class="meta"><span class="pill">${esc(rec.kind, 32)}</span> from ${esc(rec.game, 64)} · by ${esc(rec.origin?.author, 64)}${cat ? ' · <span class="pill">in the catalog</span>' : ''}</p>
+        <h1>${esc(rec.name, 80)}</h1>
+        ${desc ? `<p>${esc(desc, 600)}</p>` : ''}
+        <p class="${check.ok ? 'ok' : 'err'}">${check.ok ? `Valid${check.warnings.length ? `, ${check.warnings.length} warning${check.warnings.length > 1 ? 's' : ''}` : ''}: any game can load it.` : `Not valid: ${check.errors.length} problem${check.errors.length > 1 ? 's' : ''}. Games will refuse it.`}</p>
+        ${[...check.errors, ...check.warnings].length ? `<ul class="probs">${[...check.errors, ...check.warnings].slice(0, 8).map((e) => `<li>${esc(e, 200)}</li>`).join('')}</ul>` : ''}
+        <dl>
+          <dt>License</dt><dd>${esc(rec.license ?? 'none', 64)}. ${REUSE[reuse]}</dd>
+          <dt>Credit</dt><dd>${esc(rec.origin?.author, 64)}${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(rec.origin.game, 64)}` : ''}</dd>
+          <dt>Made from</dt><dd id="chain">${rec.origin?.parent ? 'Loading…' : 'Nothing: an original.'}</dd>
+          <dt>Stored</dt><dd>${stored}</dd>
+          <dt>Reference</dt><dd>${ref ? `<code>${esc(ref, 80)}</code>` : '(none yet)'}${extra.walrus && extra.walrus !== ref ? `<br><code>${esc(extra.walrus, 60)}</code>` : ''}</dd>
+        </dl>
+      </div>
+    </article>
+    <section class="box use">
+      <h2>Use this in your game</h2>
+      <p>${esc(useLine(rec, ref ?? 'the file'), 400)}</p>
+      <label for="pr">Prompt for your coding agent</label>
+      <textarea id="pr" readonly>${esc(prompt(rec, ref ?? 'the file'), 800)}</textarea>
+      <label for="sn">Code</label>
+      <pre id="sn">${esc(snippet(rec, ref), 2000)}</pre>
+      <div class="row"><button class="btn koi" id="cpP">Copy prompt</button>${ref ? '<button class="btn line" id="cpR">Copy reference</button>' : ''}${ref && /^(walrus|sui):/.test(ref) ? `<a class="btn line" href="${esc(AGG + (extra.walrus ?? ref).replace('walrus:', ''), 200)}">Raw record</a>` : ''}</div>
+    </section>`;
+  $('#cpP').onclick = () => navigator.clipboard.writeText($('#pr').value);
+  if ($('#cpR')) $('#cpR').onclick = () => navigator.clipboard.writeText(ref);
+  if (rec.origin?.parent) {
+    const chain = await parentChain(rec);
+    $('#chain').innerHTML = chain.map((c) => c.rec
+      ? `<a href="?ref=${esc(c.ref, 120)}">${esc(c.rec.name, 80)}</a> (${esc(c.rec.kind, 32)} from ${esc(c.rec.game, 64)}, by ${esc(c.rec.origin?.author, 64)})`
+      : `<code>${esc(c.ref, 80)}</code>${c.gone ? ' (no longer stored)' : ''}`).join(' ← ');
+  }
+}
+
+async function go(ref) {
+  $('#out').innerHTML = '<p class="small">Loading…</p>';
+  try { const got = await fetchRef(ref); await show(got.text, got.ref, got); }
+  catch (e) { $('#out').innerHTML = `<p class="err">${esc(e.message, 300)}</p>`; }
+}
+
+$('#f').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#q').value.trim(); if (!v) return; history.replaceState(null, '', `?ref=${encodeURIComponent(v).replace(/%3A/gi, ':')}`); go(v); });
+$('#file').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (f) { history.replaceState(null, '', location.pathname); await show(await f.text(), null); } });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', async (e) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) await show(await f.text(), null); });
+const start = new URLSearchParams(location.search).get('ref');
+if (start) { $('#q').value = start; go(start); }
+window.__recordPage = { recordPageUrl };

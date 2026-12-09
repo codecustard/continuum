@@ -1,7 +1,7 @@
 // Grades l1: builds, the command builds something pond-like, and the game's build report passes expect --check.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { run, report, findJson } from '../../lib.mjs';
+import { run, report, findJson, checkReport } from '../../lib.mjs';
 const [game, repo] = process.argv.slice(2);
 const { parseWorld, checkBuild } = await import(join(repo, 'packages/world/src/index.ts'));
 const r = report();
@@ -32,5 +32,6 @@ if (bj) {
   const c = pw?.cells?.[0];
   r.check('report matches the world (water at the reported pond cell)', !!c && water.has(`${c.x},${c.y}`), c ? `(${c.x}, ${c.y})` : 'no cell');
 }
+checkReport(r, game, { verb: 'Loaded', name: 'pond' });
 r.check('wrote FRICTION.md', existsSync(join(game, '..', 'FRICTION.md')) || existsSync(join(game, 'FRICTION.md')));
 r.done();

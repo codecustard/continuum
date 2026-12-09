@@ -1,11 +1,15 @@
-// Usage: node bin/validate.ts <record.json> [...]
+// Usage: node bin/validate.ts <record.json> [...] [--report [--ref walrus:<blobId>] [--epoch <end epoch>]]
+//   --report: after an ok, print the "What just happened" block (AGENTS.md#what-just-happened) for the user.
 // Checked by `kind`: world (and chunks), thing and encounter (draft 0007) records in full; any other kind (run, pack, takeout…) has a
 // game-defined body, so only its envelope is checked (docs/content.md#limits).
 import { readFileSync } from 'node:fs';
-import { parseWorld, validateThingRecord, validateEncounterRecord, validateEnvelope, LIMITS, type ValidationResult } from '../src/index.ts';
+import { parseWorld, validateThingRecord, validateEncounterRecord, validateEnvelope, whatHappened, LIMITS, type ValidationResult } from '../src/index.ts';
 
+const args = process.argv.slice(2);
+const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+const files = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--ref' && args[i - 1] !== '--epoch');
 let bad = 0;
-for (const f of process.argv.slice(2)) {
+for (const f of files) {
   const text = readFileSync(f, 'utf8');
   let rec: any;
   try { rec = JSON.parse(text); } catch { /* parseWorld reports bad JSON */ }
@@ -22,5 +26,9 @@ for (const f of process.argv.slice(2)) {
   for (const e of res.errors) console.log(`  error   ${e.path}: ${e.message}`);
   for (const w of res.warnings) console.log(`  warning ${w.path}: ${w.message}`);
   if (!res.ok) bad++;
+  else if (args.includes('--report')) {
+    const epoch = opt('--epoch');
+    console.log('\n' + whatHappened(rec, { ref: opt('--ref'), endEpoch: epoch ? Number(epoch) : null, file: f }) + '\n');
+  }
 }
 process.exit(bad ? 1 : 0);
