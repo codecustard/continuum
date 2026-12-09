@@ -4,6 +4,7 @@
 #include "continuum.hpp"
 #include <fstream>
 #include <iostream>
+#include <iterator>
 
 using namespace continuum;
 static int failures = 0;
@@ -82,6 +83,16 @@ int main(int argc, char** argv) {
   check(json::stringify(back) == text && back["name"].str() == s.name, "stringify round-trips (escaped quotes)");
   check(validate_envelope(back).ok, "envelope passes");
   check(json::stringify(json::Value(json::Object{{"a", 0.03125}, {"b", "x\n"}})) == "{\"a\":0.03125,\"b\":\"x\\u000a\"}", "compact, numbers as JavaScript writes them");
+
+  { // reading an encounter: the Sugar vs. Ants example (6 waves, a boss in the last)
+    std::ifstream in("../../examples/encounters/sugar-vs-ants.encounter.json", std::ios::binary);
+    std::string t((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto e = json::parse(t);
+    auto ev = validate_encounter_record(e);
+    auto waves = encounter_waves(e);
+    bool boss = false; for (auto& s : waves.back()) boss = boss || s.boss;
+    check(ev.ok && waves.size() == 6 && boss && !waves[0].empty() && waves[0][0].count >= 1 && !waves[0][0].like.empty(), "encounter: Sugar vs. Ants reads as 6 waves, a boss in the last");
+  }
 
   if (argc > 1) {
     std::string dir = argv[1];

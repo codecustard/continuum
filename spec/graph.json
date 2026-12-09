@@ -112,7 +112,8 @@
       ],
       "tests": [
         "packages/world/test/validate.test.ts",
-        "packages/world/fixtures/encounter/valid/sugar-vs-ants.json"
+        "packages/world/fixtures/encounter/valid/sugar-vs-ants.json",
+        "ports/cpp/tests/conformance.cpp"
       ],
       "conformance": [
         "encounter-validate"
@@ -907,6 +908,7 @@
         "envelope",
         "world-validate",
         "thing-validate",
+        "encounter-validate",
         "chunk-validate",
         "hash",
         "roll",

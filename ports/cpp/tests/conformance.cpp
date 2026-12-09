@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, chunk-validate, license, layout, model-read.
+// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
@@ -121,6 +121,7 @@ int main(int argc, char** argv) {
   validate_section("envelope", "cases/envelope.json", [&](const json::Value& in) { return validate_envelope(load(in["record"].str())); });
   validate_section("world-validate", "cases/world-validate.json", [&](const json::Value& in) { return validate_world(load(in["world"].str())); });
   validate_section("thing-validate", "cases/thing-validate.json", [&](const json::Value& in) { return validate_thing_record(load(in["record"].str())); });
+  validate_section("encounter-validate", "cases/encounter-validate.json", [&](const json::Value& in) { return validate_encounter_record(load(in["record"].str())); });
   validate_section("chunk-validate", "cases/chunk-validate.json", [&](const json::Value& in) { return validate_chunk(load(in["record"].str()), load(in["world"].str())); });
 
   res.clear();

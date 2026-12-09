@@ -1,5 +1,5 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
-// Conformance sections: hash, roll, envelope, world-validate, thing-validate, chunk-validate, license, layout, model-read
+// Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read
 // (conformance/README.md). Models: read_vox, glb_to_voxels. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
 //
 //   #include "continuum.hpp"
@@ -382,14 +382,17 @@ struct V {
       }
     }
   }
-  void thing_base(const json::Value& t, const std::string& path) {
-    if (!t.is_object()) { err(path, "must be an object"); return; }
+  void is_like(const json::Value& t, const std::string& path) {
     Word is = Word::Malformed;
     if (!t.get("is")) err(path + ".is", "required"); else is = word(t.get("is"), path + ".is", true);
     if (auto like = t.get("like")) {
       Word lk = word(like, path + ".like", true);
       if (lk == Word::Extension || (lk == Word::UnknownCore && !newer_vocab)) err(path + ".like", "must be a core noun (it is the fallback for engines that don't know \"is\")");
     } else if (is == Word::Extension || is == Word::UnknownCore) err(path + ".like", "required when \"is\" is not a core noun");
+  }
+  void thing_base(const json::Value& t, const std::string& path) {
+    if (!t.is_object()) { err(path, "must be an object"); return; }
+    is_like(t, path);
     str(t, "name", path, false, Limits::name);
     description(t, path);
     if (auto vb = t.get("verbs")) {
@@ -471,6 +474,58 @@ inline Validation validate_thing_record(const json::Value& r) {
     for (const char* k : {"at", "table", "count"}) if (t->get(k)) c.err(std::string("$.body.thing.") + k, "not allowed on a thing record (it has no place)");
   }
   return c.r;
+}
+
+/** Encounter caps (draft 0007; separate from the caps section while it's a draft). */
+struct EncounterLimits { static constexpr size_t waves = 64, creatures_per_wave = 32; };
+/** A record of kind "encounter" (draft 0007): waves of creatures in order. A reader's minimum: spawn each wave's
+ *  creatures (`like`, `count`, default 1) in order; `boss: true` marks the ones to beat. docs/content.md#encounter */
+inline Validation validate_encounter_record(const json::Value& r) {
+  detail::V c;
+  if (!r.is_object()) { c.err("$", "must be an object"); return c.r; }
+  c.envelope(r, "encounter");
+  auto& b = r["body"];
+  if (!b.is_object()) { c.err("$.body", "required object"); return c.r; }
+  c.vocab(b); c.rating(b);
+  c.description(b, "$.body");
+  c.components(b.get("components"), "$.body.components");
+  auto waves = b.get("waves");
+  if (!waves || !waves->is_array() || waves->items().empty()) { c.err("$.body.waves", "required: a list of at least one wave, in order"); return c.r; }
+  if (waves->items().size() > EncounterLimits::waves) c.err("$.body.waves", "more than " + std::to_string(EncounterLimits::waves) + " waves");
+  for (size_t i = 0; i < waves->items().size(); i++) {
+    auto& w = waves->items()[i]; std::string p = "$.body.waves[" + std::to_string(i) + "]";
+    if (!w.is_object()) { c.err(p, "must be an object"); continue; }
+    c.str(w, "name", p, false, detail::Limits::name);
+    c.str(w, "description", p, false, detail::Limits::description);
+    auto cr = w.get("creatures");
+    if (!cr || !cr->is_array() || cr->items().empty()) { c.err(p + ".creatures", "required: a list of at least one creature"); continue; }
+    if (cr->items().size() > EncounterLimits::creatures_per_wave) c.err(p + ".creatures", "more than " + std::to_string(EncounterLimits::creatures_per_wave) + " creatures");
+    for (size_t j = 0; j < cr->items().size(); j++) {
+      auto& t = cr->items()[j]; std::string q = p + ".creatures[" + std::to_string(j) + "]";
+      if (!t.is_object()) { c.err(q, "must be an object"); continue; }
+      c.is_like(t, q);
+      c.str(t, "name", q, false, detail::Limits::name);
+      if (auto n = t.get("count")) if (!detail::is_int(*n) || n->n < 1 || n->n > 1000) c.err(q + ".count", "must be an integer from 1 to 1000");
+      if (auto bo = t.get("boss")) if (bo->type != json::Value::Bool) c.err(q + ".boss", "must be true or false");
+      c.components(t.get("components"), q + ".components");
+    }
+  }
+  return c.r;
+}
+/** One wave as a game spawns it: each creature's words, how many, and whether it's a boss. */
+struct Spawn { std::string is, like, name; long long count = 1; bool boss = false; };
+/** The waves of a valid encounter record, in order (call validate_encounter_record first). */
+inline std::vector<std::vector<Spawn>> encounter_waves(const json::Value& r) {
+  std::vector<std::vector<Spawn>> out;
+  for (auto& w : r["body"]["waves"].items()) {
+    std::vector<Spawn> wave;
+    for (auto& t : w["creatures"].items()) {
+      Spawn s; s.is = t["is"].str(); s.like = t["like"].str(s.is); s.name = t["name"].str(); s.count = (long long)t["count"].num(1); s.boss = t["boss"].type == json::Value::Bool && t["boss"].b;
+      wave.push_back(s);
+    }
+    out.push_back(wave);
+  }
+  return out;
 }
 
 /** A world record. docs/world.md#reading-a-world-record-safely */
@@ -1124,15 +1179,15 @@ inline ModelRead glb_to_voxels(const std::string& b, double cell_m) {
     int comps = t == "SCALAR" ? 1 : t == "VEC2" ? 2 : t == "VEC3" ? 3 : t == "VEC4" ? 4 : 0;
     double ct = a["componentType"].num(-1);
     int size = ct == 5120 || ct == 5121 ? 1 : ct == 5122 || ct == 5123 ? 2 : ct == 5125 || ct == 5126 ? 4 : 0;
-    double count;
+    double count = 0;
     if (!comps || !size || !a.get("count") || !nonneg_int(a.get("count"), 0, count)) return "bad accessor";
     size_t vi; if (!detail::index_of(a.get("bufferView"), views.size(), vi) || !views[vi].is_object()) return "bad accessor";
     const auto& v = views[vi];
     size_t bi; bool has_buf = detail::index_of(v.get("buffer"), buffers.size(), bi);
     if (!has_buf || bi != 0 || buffers[bi].get("uri") || !has_bin) return "external buffers not supported";
-    double vo, vl, ao;
+    double vo = 0, vl = 0, ao = 0;
     if (!nonneg_int(v.get("byteOffset"), 0, vo) || !v.get("byteLength") || !nonneg_int(v.get("byteLength"), 0, vl) || !nonneg_int(a.get("byteOffset"), 0, ao) || vo + vl > double(bin.size())) return "bad accessor";
-    double elem = comps * size, stride;
+    double elem = comps * size, stride = 0;
     if (!nonneg_int(v.get("byteStride"), elem, stride) || stride < elem) return "bad accessor";
     if (count > 0 && ao + stride * (count - 1) + elem > vl) return "bad accessor";
     out.count = size_t(count); out.comps = comps; out.type = int(ct); out.size = size; out.base = size_t(vo + ao); out.stride = size_t(stride); out.bin = &bin;
