@@ -9,6 +9,7 @@ import {
   fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
   serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction,
+  readVox, glbToVoxels, gridSummary,
 } from '../packages/world/src/index.ts';
 
 const here = new URL('./', import.meta.url);
@@ -312,6 +313,143 @@ out('cases/server-relay.json', {
   ...homeCases.map((c) => ({ group: 'home', ...c })),
   ...[{ name: 'a catch witnessed for pip@birdpals, rolled by birdpals and by pixel-hop', input: { world: 'worlds/pond.world.json', table: 'pond-catch', seed: srvSeed, servers: ['birdpals', 'pixel-hop'] }, expect: { entry: srvRoll.entry, size: srvRoll.size?.value ?? null } }].map((c) => ({ group: 'same-roll', ...c })),
   ],
+});
+
+// ---- model-read: a thing's model files (.vox, .glb) into voxels ----
+// Files are built here, byte by byte, so the kit needs no binary fixtures.
+type G = { sx: number; sy: number; sz: number; cells: Uint8Array; palette: number[] };
+const grid = (sx: number, sy: number, sz: number, palette: number[], put: (set: (x: number, y: number, z: number, c: number) => void) => void): G => {
+  const cells = new Uint8Array(sx * sy * sz);
+  put((x, y, z, c) => { cells[(y * sz + z) * sx + x] = c; });
+  return { sx, sy, sz, cells, palette };
+};
+const u32 = (v: number) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; };
+const chunk = (id: string, content: Buffer, children = Buffer.alloc(0)) => Buffer.concat([Buffer.from(id, 'latin1'), u32(content.length), u32(children.length), content, children]);
+// .vox as docs/vocabulary.md says to write one (Z up), or Y up as-is with zUp false
+function voxFile(g: G, o: { zUp?: boolean; rgba?: boolean; extra?: Buffer[]; version?: number } = {}) {
+  const zUp = o.zUp ?? true;
+  const xyzi: number[] = [];
+  for (let y = 0; y < g.sy; y++) for (let z = 0; z < g.sz; z++) for (let x = 0; x < g.sx; x++) {
+    const c = g.cells[(y * g.sz + z) * g.sx + x];
+    if (c) xyzi.push(...(zUp ? [x, g.sz - 1 - z, y, c] : [x, y, z, c]));
+  }
+  const size = zUp ? [g.sx, g.sz, g.sy] : [g.sx, g.sy, g.sz];
+  const rgba = Buffer.alloc(1024);
+  g.palette.forEach((c, i) => { rgba[4 * i] = (c >> 16) & 255; rgba[4 * i + 1] = (c >> 8) & 255; rgba[4 * i + 2] = c & 255; rgba[4 * i + 3] = 255; });
+  const kids = Buffer.concat([...(o.extra ?? []), chunk('SIZE', Buffer.concat(size.map(u32))), chunk('XYZI', Buffer.concat([u32(xyzi.length / 4), Buffer.from(xyzi)])), ...(o.rgba === false ? [] : [chunk('RGBA', rgba)])]);
+  return Buffer.concat([Buffer.from('VOX ', 'latin1'), u32(o.version ?? 150), chunk('MAIN', Buffer.alloc(0), kids)]);
+}
+// .glb of a grid's outside faces, as ports/cpp write_glb builds it (float32, linear vertex colours)
+const f32 = (v: number) => Math.fround(v);
+const lin = (c: number) => { const v = f32(c / 255); return f32(v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); };
+function gridMesh(g: G, cell: number) {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const at = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= g.sx || y >= g.sy || z >= g.sz ? 0 : g.cells[(y * g.sz + z) * g.sx + x]);
+  const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  for (let y = 0; y < g.sy; y++) for (let z = 0; z < g.sz; z++) for (let x = 0; x < g.sx; x++) {
+    const c = at(x, y, z); if (!c) continue;
+    const rgb = g.palette[c - 1];
+    for (const d of dirs) {
+      if (at(x + d[0], y + d[1], z + d[2])) continue;
+      const axis = d[0] ? 0 : d[1] ? 1 : 2, sign = d[0] + d[1] + d[2];
+      let u = (axis + 1) % 3, v = (axis + 2) % 3; if (sign < 0) [u, v] = [v, u];
+      const base = [x, y, z]; if (sign > 0) base[axis] += 1;
+      const first = pos.length / 3;
+      for (let k = 0; k < 4; k++) {
+        const p = [...base]; if (k === 1 || k === 2) p[u] += 1; if (k === 2 || k === 3) p[v] += 1;
+        pos.push(f32((p[0] - g.sx / 2) * cell), f32(p[1] * cell), f32((p[2] - g.sz / 2) * cell));
+        col.push(lin((rgb >> 16) & 255), lin((rgb >> 8) & 255), lin(rgb & 255));
+      }
+      idx.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+  }
+  return { pos, col, idx };
+}
+type GlbOpts = { indexType?: 5121 | 5123 | 5125 | 'none'; colour?: 'float' | 'u8x4' | 'none'; factor?: number[]; node?: any; extraNodes?: any[]; sparse?: boolean; external?: boolean; badIndex?: boolean; noScene?: boolean; mode?: number };
+function glbFile(mesh: { pos: number[]; col: number[]; idx: number[] }, o: GlbOpts = {}) {
+  const parts: Buffer[] = []; let off = 0;
+  const views: any[] = [], accessors: any[] = [];
+  const add = (buf: Buffer, acc: any) => { const pad = (4 - (off % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); off += pad; } views.push({ buffer: 0, byteOffset: off, byteLength: buf.length }); parts.push(buf); off += buf.length; accessors.push({ bufferView: views.length - 1, ...acc }); return accessors.length - 1; };
+  const fl = (a: number[]) => { const b = Buffer.alloc(a.length * 4); a.forEach((v, i) => b.writeFloatLE(v, i * 4)); return b; };
+  let { pos, col, idx } = mesh;
+  if (o.indexType === 'none') { pos = idx.flatMap((i) => pos.slice(i * 3, i * 3 + 3)); col = idx.flatMap((i) => col.slice(i * 3, i * 3 + 3)); idx = []; }
+  const lo = [0, 1, 2].map((a) => Math.min(...pos.filter((_, i) => i % 3 === a))), hi = [0, 1, 2].map((a) => Math.max(...pos.filter((_, i) => i % 3 === a)));
+  const attributes: any = { POSITION: add(fl(pos), { componentType: 5126, count: pos.length / 3, type: 'VEC3', min: lo, max: hi }) };
+  if (o.sparse) accessors[attributes.POSITION].sparse = { count: 1, indices: { bufferView: 0, componentType: 5125 }, values: { bufferView: 0 } };
+  if ((o.colour ?? 'float') === 'float') attributes.COLOR_0 = add(fl(col), { componentType: 5126, count: col.length / 3, type: 'VEC3' });
+  else if (o.colour === 'u8x4') { const b = Buffer.alloc(col.length / 3 * 4); for (let i = 0; i < col.length / 3; i++) { for (let c = 0; c < 3; c++) b[i * 4 + c] = Math.round(col[i * 3 + c] * 255); b[i * 4 + 3] = 255; } attributes.COLOR_0 = add(b, { componentType: 5121, normalized: true, count: col.length / 3, type: 'VEC4' }); }
+  const prim: any = { attributes, material: 0 };
+  if (o.mode !== undefined) prim.mode = o.mode;
+  if (idx.length) {
+    const t = o.indexType ?? 5125, n = t === 5121 ? 1 : t === 5123 ? 2 : 4;
+    const ix = o.badIndex ? [...idx.slice(0, -1), pos.length / 3] : idx;
+    const b = Buffer.alloc(ix.length * n); ix.forEach((v, i) => (n === 1 ? b.writeUInt8(v, i) : n === 2 ? b.writeUInt16LE(v, i * 2) : b.writeUInt32LE(v, i * 4)));
+    prim.indices = add(b, { componentType: t, count: ix.length, type: 'SCALAR' });
+  }
+  let bin = Buffer.concat(parts); const bpad = (4 - (bin.length % 4)) % 4; bin = Buffer.concat([bin, Buffer.alloc(bpad)]);
+  const nodes = [{ mesh: 0, ...(o.node ?? {}) }, ...(o.extraNodes ?? [])];
+  const gl: any = {
+    asset: { version: '2.0', generator: 'continuum conformance' }, scene: 0, scenes: [{ nodes: o.noScene ? [] : [nodes.length > 1 && o.extraNodes ? nodes.length - 1 : 0] }], nodes,
+    meshes: [{ primitives: [prim] }], materials: [{ pbrMetallicRoughness: { baseColorFactor: o.factor ?? [1, 1, 1, 1] } }],
+    buffers: [o.external ? { byteLength: bin.length, uri: 'model.bin' } : { byteLength: bin.length }], bufferViews: views, accessors,
+  };
+  let js = Buffer.from(JSON.stringify(gl)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
+  const body = Buffer.concat([u32(js.length), Buffer.from('JSON', 'latin1'), js, u32(bin.length), Buffer.from('BIN\0', 'latin1'), bin]);
+  return Buffer.concat([Buffer.from('glTF', 'latin1'), u32(2), u32(12 + body.length), body]);
+}
+// the sculpture ports/cpp/tests/write.cpp writes: a red column with a grey cap, one grey cube off it
+const statue = grid(4, 6, 2, [0xea6969, 0xc8c8cb], (set) => { for (let y = 0; y < 5; y++) set(1, y, 0, 1); set(1, 5, 0, 2); set(2, 5, 1, 2); });
+const tight = grid(2, 6, 2, [0xea6969, 0xc8c8cb], (set) => { for (let y = 0; y < 5; y++) set(0, y, 0, 1); set(0, 5, 0, 2); set(1, 5, 1, 2); });
+const blob = grid(3, 3, 3, [0x3a7d44, 0x6b4226, 0xf2d16b], (set) => { for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) set(x, 0, z, 2); set(1, 1, 1, 1); set(0, 1, 2, 1); set(1, 2, 1, 3); });
+const sum = (r: any) => (r.ok ? { ok: true, ...gridSummary(r.grid, fnv1a32) } : { ok: false, error: r.error });
+const b64 = (b: Buffer) => b.toString('base64');
+const voxCases: any[] = [
+  ['Z up, as written for a Y-up game', voxFile(statue), 'z'],
+  ['Y up as-is', voxFile(statue, { zUp: false }), 'y'],
+  ['Z up file read as Y up (stays as the file has it)', voxFile(statue), 'y'],
+  ['no RGBA chunk: default palette', voxFile(blob, { rgba: false }), 'z'],
+  ['version 200 and scene chunks before the model', voxFile(blob, { version: 200, extra: [chunk('nTRN', Buffer.alloc(28)), chunk('PACK', u32(1))] }), 'z'],
+  ['two models: the first one', Buffer.concat([voxFile(blob).subarray(0, 8), chunk('MAIN', Buffer.alloc(0), Buffer.concat([chunk('SIZE', Buffer.concat([3, 3, 3].map(u32))), chunk('XYZI', Buffer.concat([u32(1), Buffer.from([0, 0, 0, 1])])), chunk('SIZE', Buffer.concat([1, 1, 1].map(u32))), chunk('XYZI', Buffer.concat([u32(1), Buffer.from([0, 0, 0, 2])]))]))]), 'y'],
+  ['same cell twice: the later voxel wins', Buffer.concat([voxFile(blob).subarray(0, 8), chunk('MAIN', Buffer.alloc(0), Buffer.concat([chunk('SIZE', Buffer.concat([2, 2, 2].map(u32))), chunk('XYZI', Buffer.concat([u32(3), Buffer.from([0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 5])]))]))]), 'y'],
+  ['not a vox file', Buffer.from('glTF0000000000000000000000'), 'y'],
+  ['truncated chunk', voxFile(statue).subarray(0, 50), 'y'],
+  ['voxel count larger than the chunk', (() => { const b = Buffer.from(voxFile(statue)); b.writeUInt32LE(9999, 56); return b; })(), 'y'],
+  ['voxel outside the size', Buffer.concat([voxFile(blob).subarray(0, 8), chunk('MAIN', Buffer.alloc(0), Buffer.concat([chunk('SIZE', Buffer.concat([2, 2, 2].map(u32))), chunk('XYZI', Buffer.concat([u32(1), Buffer.from([2, 0, 0, 1])]))]))]), 'y'],
+  ['size over 256', Buffer.concat([voxFile(blob).subarray(0, 8), chunk('MAIN', Buffer.alloc(0), Buffer.concat([chunk('SIZE', Buffer.concat([257, 2, 2].map(u32))), chunk('XYZI', u32(0))]))]), 'y'],
+  ['no model', Buffer.concat([voxFile(blob).subarray(0, 8), chunk('MAIN', Buffer.alloc(0), chunk('RGBA', Buffer.alloc(1024)))]), 'y'],
+].map(([name, bytes, up]: any) => ({ group: 'vox', name, input: { vox: b64(bytes), up }, expect: sum(readVox(new Uint8Array(bytes), up)) }));
+const cellM = 0.03125;
+const statueMesh = gridMesh(statue, cellM), blobMesh = gridMesh(blob, 0.1);
+const glbCases: any[] = [
+  ['grid faces (as ports/cpp writes them) back to the same voxels', glbFile(statueMesh), cellM],
+  ['u16 indices, u8 normalized RGBA colours', glbFile(statueMesh, { indexType: 5123, colour: 'u8x4' }), cellM],
+  ['u8 indices', glbFile(blobMesh, { indexType: 5121 }), 0.1],
+  ['no indices', glbFile(blobMesh, { indexType: 'none' }), 0.1],
+  ['no vertex colours: the material colour', glbFile(blobMesh, { colour: 'none', factor: [0.2, 0.5, 0.1, 1] }), 0.1],
+  ['vertex colours times the material colour', glbFile(blobMesh, { factor: [0.5, 1, 1, 1] }), 0.1],
+  ['a parent node turns the mesh a quarter turn and moves it', glbFile(blobMesh, { extraNodes: [{ children: [0], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], translation: [3, 0, -2] }] }), 0.1],
+  ['a node matrix doubling the size', glbFile(blobMesh, { node: { matrix: [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1] } }), 0.1],
+  ['coarser cells than the model', glbFile(statueMesh), cellM * 2],
+  ['points (mode 0) draw nothing', glbFile(blobMesh, { mode: 0 }), 0.1],
+  ['empty scene', glbFile(blobMesh, { noScene: true }), 0.1],
+  ['not a glb file', voxFile(blob), 0.1],
+  ['length field wrong', (() => { const b = Buffer.from(glbFile(blobMesh)); b.writeUInt32LE(b.length + 4, 8); return b; })(), 0.1],
+  ['external buffer', glbFile(blobMesh, { external: true }), 0.1],
+  ['sparse accessor', glbFile(blobMesh, { sparse: true }), 0.1],
+  ['index out of range', glbFile(blobMesh, { badIndex: true }), 0.1],
+  ['too many cells for the cell size', glbFile(blobMesh), 0.001],
+  ['cell size zero', glbFile(blobMesh), 0],
+].map(([name, bytes, cell]: any) => ({ group: 'glb', name, input: { glb: b64(bytes), cell_m: cell }, expect: sum(glbToVoxels(new Uint8Array(bytes), cell)) }));
+{ // the reference must read back what it wrote: guard the kit itself
+  const want = gridSummary(tight, fnv1a32), back = glbCases[0].expect;
+  if (JSON.stringify(want) !== JSON.stringify({ size: back.size, count: back.count, cells: back.cells, colors: back.colors })) throw new Error('model-read: glb round trip changed the voxels');
+  const vz = voxCases[0].expect, vs = gridSummary(statue, fnv1a32);
+  if (JSON.stringify(vs) !== JSON.stringify({ size: vz.size, count: vz.count, cells: vz.cells, colors: vz.colors })) throw new Error('model-read: vox round trip changed the voxels');
+}
+out('cases/model-read.json', {
+  section: 'model-read', spec: SPEC + 'vocabulary.md#components',
+  description: 'Reading a thing\'s model files into a Y-up voxel grid (cells[(y*sz+z)*sx+x], 0 empty, else a palette index). vox: readVox(bytes, up) with up the file\'s axis ("z": file voxel (x,y,z) of size (X,Y,Z) -> grid (x, z, Y-1-y)); first model only; later voxels win; default palette without RGBA. glb: glbToVoxels(bytes, cell_m): default scene, node matrix/TRS, triangle primitives, float POSITION, u8/u16/u32 indices, COLOR_0 (float, or normalized u8/u16) times baseColorFactor, linear -> sRGB 8-bit (round). Each triangle is cut into k x k pieces (k = max(1, ceil(longest edge / (cell_m/2)))); the centre of each piece (barycentric ((i+1/3)/k, (j+1/3)/k) and, if i+j<k-1, ((i+2/3)/k, (j+2/3)/k)) moved cell_m/2 against the face normal marks cell floor((p - lowest vertex corner)/cell_m), surface only; the first triangle to mark a cell sets its colour (its first vertex\'s); palette in order of first use; the grid is the box of marked cells. Inputs are base64. expect: ok, size [sx,sy,sz], count, cells = fnv1a32 of "x,y,z,#rrggbb;" for each voxel in y, z, x order, colors used (sorted); or ok false (error text optional to match). Caps: vox 4 MB, glb 16 MB, 256 cells per axis.',
+  cases: [...voxCases, ...glbCases],
 });
 
 console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, server-relay, ${licenseInputs.length} license, ${layoutWorlds.length} layout`);

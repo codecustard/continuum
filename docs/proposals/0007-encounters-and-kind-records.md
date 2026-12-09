@@ -39,7 +39,7 @@ Many games have "waves of foes, then a boss". `kind: "encounter"` says it in sha
 
 **Trimmed from the first draft (2026-12-07), until a game reads them:** top-level `boss` (the `boss` flag says it), `size` and `traits` on creatures (the vocabulary rule wants several games using a word first), `rewards`, `goals`. `blurb`/`tip` became `description`, the word every other kind uses. Each can come back as an addition.
 
-**Built:** reference `validateEncounterRecord` and the Godot addon's `encounter_record` agree on the new conformance section `encounter-validate` (18 cases). The validate CLI checks encounters in full.
+**Built:** reference `validateEncounterRecord` and the Godot addon's `encounter_record` agree on the new conformance section `encounter-validate` (18 cases); so does the C++ header (`validate_encounter_record`, `encounter_waves`). The validate CLI checks encounters in full.
 
 **Before acceptance:** a game publishes one and another game plays it. Every One Counts publishes its runs as encounters (or alongside them), and Block Party reads them (it already reads Every One Counts runs as guest lists).
 
@@ -138,7 +138,7 @@ Old `kind: run` records keep working; the hub shows them with a "described by ha
 - Readers that ignore `encounter` lose nothing they had.
 
 ## Conformance
-Section 1: `encounter-validate` (18 cases, from `packages/world/fixtures/encounter/`), passed by the reference and the Godot addon. Section 2 (parked): `kind-record`.
+Section 1: `encounter-validate` (18 cases, from `packages/world/fixtures/encounter/`), passed by the reference, the Godot addon and the C++ header. Section 2 (parked): `kind-record`.
 
 ## Alternatives
 - **Per-game guides in this repo** (today): don't scale; rejected.
