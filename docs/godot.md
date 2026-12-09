@@ -115,7 +115,7 @@ print(pub.ref)                                         # walrus:<blobId>: share 
 ```
 
 - `author` is a pseudonymous handle, never a raw player ID ([content.md](content.md)).
-- The public testnet publisher pays for storage, so publishing is free on testnet. Records last `epochs` Walrus epochs (default 5). See [content.md](content.md#keeping-content-alive).
+- The public testnet publisher pays for storage, so publishing is free on testnet. Records last `epochs` Walrus epochs (default 53, about 53 days on testnet, the most it allows). See [content.md](content.md#keeping-content-alive).
 
 ### Checked remixes
 

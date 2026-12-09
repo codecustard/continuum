@@ -213,7 +213,7 @@ func make_record(game: String, kind: String, id: String, name: String, author: S
 ## The parent goes in `origin.parent`: that credits it, but nothing checks it. For a remix
 ## that Sui checks, a ContentRef has to be made with `content_ref::remix`, which needs a
 ## signed transaction (see docs/godot.md "Checked remixes").
-func publish(record: Dictionary, epochs := 5) -> Dictionary:
+func publish(record: Dictionary, epochs := 53) -> Dictionary:
 	var errs := validate_record(record)
 	if not errs.is_empty():
 		return _fail("Record isn't valid: " + ", ".join(errs))

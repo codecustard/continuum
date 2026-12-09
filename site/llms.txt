@@ -21,13 +21,15 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 
 ## Grid games
 - [Layout on a grid](https://raw.githubusercontent.com/codecustard/continuum/main/docs/layout.md): continuum.layout/0, which cells get what, for block/voxel/tile games
-- [C++ header](https://raw.githubusercontent.com/codecustard/continuum/main/ports/cpp/include/continuum.hpp): hash, roll, license, layout; no dependencies
+- [C++ header](https://raw.githubusercontent.com/codecustard/continuum/main/ports/cpp/include/continuum.hpp): reads worlds and things, rolls, licenses, layout; writes thing records and .vox/.glb models; no dependencies
 
 ## Library
 - [catalog.json](https://codecustard.github.io/continuum/catalog.json): every published record (worlds, take-outs, game records) with refs, words, components, license and reuse ([how to use it](https://raw.githubusercontent.com/codecustard/continuum/main/docs/catalog.md))
 - [Example world: The Lantern Mine](https://raw.githubusercontent.com/codecustard/continuum/main/examples/worlds/lantern-mine.world.json) (CC-BY-4.0)
 
 ## Implementations
+Start from the prebuilt one for your language (C++: the header; Godot: the addon; web: the reference); your own is fine if it passes the conformance kit.
+- [C++ header](https://raw.githubusercontent.com/codecustard/continuum/main/ports/cpp/include/continuum.hpp)
 - [Reference (TypeScript)](https://github.com/codecustard/continuum/tree/main/packages/world)
 - [Godot addon](https://raw.githubusercontent.com/codecustard/continuum/main/docs/godot.md)
 - [MCP server](https://github.com/codecustard/continuum/tree/main/packages/mcp)
