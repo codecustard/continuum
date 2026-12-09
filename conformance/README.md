@@ -67,6 +67,14 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 
+### Outside implementations
+
+Not run by our CI; results from running the outside code against this kit, on the date shown.
+
+| Implementation | Checked | Passes | Doesn't pass yet |
+| --- | --- | --- | --- |
+| An outside C++ game (voxel MMO, its own reader, GPL) | 2026-12-08, kit at `bc37d68` | `hash` 7/7, `roll` 104/104, `world-validate` 30/30, `chunk-validate` 7/7, `envelope` 34/34, `caps` 18/18, `license` 16/16 | `thing-validate` 17/19: the two valid `picture` cases (draft 0009, newer than its reader). Skips `ed25519`, `witness-message`, `takeout`. Doesn't run `encounter-validate`, but reads the example encounter (see proposal 0007). |
+
 ## Adding your implementation
 
 1. Write a runner that reads the case files and prints one line per section: `pass  roll: 104/104`, `FAIL ...` or `skip ...`. It exits non-zero on any failure.

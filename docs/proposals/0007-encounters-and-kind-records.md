@@ -34,7 +34,7 @@ Many games have "waves of foes, then a boss". `kind: "encounter"` says it in sha
 
 - `waves[]` in order (1–64); each has optional `name` and `description` and `creatures[]` (1–32) with `is` (the game's word), `like` (a core noun, required when `is` isn't one), optional `name`, `count` (1–1000) and `boss: true`.
 - Everything only the publishing game understands goes in namespaced `components`, on the body or on a creature, exactly like world things. Each component is capped at 4 KB, so a game's full run file doesn't fit in one: keep the game's own record and point the encounter at it with `origin.parent` (the example does this).
-- A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order; the wave with a boss is the last fight.
+- A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order; the wave with a boss is the last fight. To pick one of your own creatures, match on `name` first ("Sugar ant"), then `is`; `like` is only a core noun (usually `creature`), the last fallback.
 - Caps (`waves` 64, `creaturesPerWave` 32) stay out of the shared `caps` section while this is a draft.
 
 **Trimmed from the first draft (2026-12-07), until a game reads them:** top-level `boss` (the `boss` flag says it), `size` and `traits` on creatures (the vocabulary rule wants several games using a word first), `rewards`, `goals`. `blurb`/`tip` became `description`, the word every other kind uses. Each can come back as an addition.
@@ -42,6 +42,10 @@ Many games have "waves of foes, then a boss". `kind: "encounter"` says it in sha
 **Built:** reference `validateEncounterRecord` and the Godot addon's `encounter_record` agree on the new conformance section `encounter-validate` (18 cases). The validate CLI checks encounters in full.
 
 **Before acceptance:** a game publishes one and another game plays it. Every One Counts publishes its runs as encounters (or alongside them), and Block Party reads them (it already reads Every One Counts runs as guest lists).
+
+**A game plays one (2026-12-08):** an outside C++ voxel MMO fights encounters with an admin command. Its reader, built from the first draft, takes `examples/encounters/sugar-vs-ants.encounter.json` as is: all six waves in order, every count, the boss flag on the last wave. That is the "another game plays it" half; acceptance still needs a game that publishes one. What it showed:
+- It still reads the first draft's `blurb` (body) and `tip` (wave), so our `description` lines come through empty. Readers should take `description`; a reader built from the first draft can take both.
+- `like` must be a core noun, so every creature is `like: creature` and its own animals can't be matched from it. It falls back on the namespaced `is` (`eoc/sva-raider`), which it can't match either, and draws stand-ins. The creature's `name` ("Raider", "Sugar ant") is the best hint for matching; the docs should say so. No new rule.
 
 ### 2. Kind records: games describe their own content (parked)
 For content no shared kind fits, a game publishes one **kind record** and points its content at it with `describedBy`:

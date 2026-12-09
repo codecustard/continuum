@@ -111,7 +111,7 @@ Waves of creatures, in order. The body says who comes, how many, and which ones 
 | `creatures[].boss` | no | `true` for the ones to beat |
 | `components` | no | On the body or a creature: the game's own data, namespaced, 4 KB each ([limits](#limits)). Bigger game data stays in the game's own record; point to it with `origin.parent` |
 
-A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order; the wave with a boss is the last fight. Example: [examples/encounters/sugar-vs-ants.encounter.json](../examples/encounters/sugar-vs-ants.encounter.json), made from an Every One Counts run. Conformance: [`encounter-validate`](../conformance/cases/encounter-validate.json).
+A reader's minimum: spawn each wave's creatures (`like`, `count`, scaled to taste) in order; the wave with a boss is the last fight. To pick one of your own creatures, match on `name` first ("Sugar ant"), then `is`; `like` is only a core noun (usually `creature`), the last fallback. Example: [examples/encounters/sugar-vs-ants.encounter.json](../examples/encounters/sugar-vs-ants.encounter.json), made from an Every One Counts run. Conformance: [`encounter-validate`](../conformance/cases/encounter-validate.json).
 
 ## `origin`
 
