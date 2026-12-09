@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Look up any Continuum record: see it drawn, its license and credit, where it's stored, and how to use it in your game.">
+<meta property="og:title" content="Continuum record">
+<meta property="og:image" content="https://codecustard.github.io/continuum/og.png">
+<title>Continuum record</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+/* Same look as the hub: forest #17302A, meadow #EEF4E8, pond blue #2E8BC0, koi orange #F2643A; Fredoka titles, Nunito text.
+   One job: paste a ref (or drop a file), see the record and how to use it. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#EEF4E8,#0F1C17);--card:light-dark(#FFFFFF,#18291F);--ink:light-dark(#17302A,#E7F2E4);--soft:light-dark(#4A6159,#A2B8A8);
+ --line:light-dark(#C9D8BF,#2C4436);--pill:light-dark(#E2EED8,#22382B);--forest:#17302A;--blue:#2E8BC0;--koi:#F2643A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4vw,40px);font-weight:700}h2{font-size:24px;font-weight:600}
+a{color:light-dark(#1C5F8C,#7cc0ee)}p{margin:0;max-width:70ch}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--koi);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+header{background:var(--forest);color:#F4F8EF;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;font:700 24px Fredoka;color:#F4F8EF;text-decoration:none}
+header nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:700}header nav a{color:#F4F8EF;text-decoration:none}
+main{display:flex;flex-direction:column;gap:24px;padding-block:28px 56px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+form input[type=text]{flex:1 1 320px;min-height:48px;border:2px solid var(--line);border-radius:999px;padding:0 18px;font:16px Nunito;background:var(--card);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:14px;border:0;font:800 16px Nunito;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
+.btn.koi{background:var(--koi);color:#1B0F0A;border-radius:999px}
+.btn.line{background:var(--card);color:var(--ink);border:2px solid var(--ink);padding:8px 16px}
+.file{font-weight:700;font-size:14px;color:var(--soft)}
+.small{font-size:14px;color:var(--soft)}
+.box{background:var(--card);border-radius:24px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.rec .pic{background:#D3E6BD;display:grid;place-items:center;min-height:180px;overflow:auto}
+.rec .pic svg{max-width:100%;height:auto;display:block}.rec .pic img{max-width:100%;max-height:420px;display:block}
+.rec .in,.use{padding:22px 26px 26px;display:flex;flex-direction:column;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:14px;font-weight:700;color:var(--soft);align-items:center}
+.pill{background:var(--pill);border-radius:999px;padding:2px 12px}
+.ok{font-weight:800;color:light-dark(#2D6B2D,#8FD18F)}.err{font-weight:800;color:light-dark(#A33A16,#F49A7A)}
+.probs{margin:0;padding-left:20px;font-size:14px;color:var(--soft)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:4px 0 0}dt{font-weight:800}dd{margin:0;overflow-wrap:anywhere}
+code,pre{font:13px/1.45 ui-monospace,Menlo,monospace}pre{background:#0E211B;color:#DDEBE0;border-radius:14px;padding:14px;overflow:auto;margin:0}
+textarea{border:0;border-radius:14px;padding:12px 14px;font:15px/1.4 Nunito;color:#17302A;background:#F4F8EF;resize:vertical;min-height:84px}
+label{font-weight:700;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.none{padding:24px;color:#17302A}
+.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;padding:16px;width:100%}
+.crew figure{margin:0;text-align:center;font-size:13px;color:#17302A}.crew img{width:100%;aspect-ratio:1;object-fit:contain}
+.waves{border-collapse:collapse;margin:16px;font-size:14px;color:#17302A}.waves td{padding:4px 10px;vertical-align:top;border-bottom:1px solid #b9d39f}
+@media(max-width:600px){.wrap{padding:0 16px}.rec .in,.use{padding:18px}dl{grid-template-columns:1fr}dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="../"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
+  <nav aria-label="Main"><a href="./">Hub</a><a href="../story/">Why Continuum</a><a href="https://github.com/codecustard/continuum">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <div>
+    <h1>Look up a record</h1>
+    <p class="small" style="margin-top:6px">Paste what your agent made or loaded. Records aren't checked by anyone first: this page shows what's in them.</p>
+  </div>
+  <form id="f">
+    <label class="sr" for="q" hidden>Reference</label>
+    <input id="q" type="text" placeholder="walrus:… or sui:0x… or an https:// link" autocomplete="off" spellcheck="false">
+    <button class="btn koi" type="submit">Look it up</button>
+    <label class="file">or open a file <input id="file" type="file" accept=".json,application/json"></label>
+  </form>
+  <div id="out"><p class="small">Try the <a href="?ref=walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac">Little lighthouse</a>, a sculpture a player carved in another game.</p></div>
+</main>
+<script type="module" src="record.js"></script>
+</body>
+</html>

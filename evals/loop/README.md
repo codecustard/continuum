@@ -4,8 +4,8 @@ Outside-style tasks, done by fresh agents that only see the repo, graded by hidd
 
 | Task | The user says | Passes when |
 |---|---|---|
-| `l1-show-the-pond` | "Add Continuum to this game… when I run `/continuum pond`, the pond should show up." | It builds; the world has water, a dock, lights, plants, fish; its `build.json` passes `expect --check` with layout; the report matches the blocks; a friction report exists. |
-| `l2-share-a-sculpture` | "…players share their sculptures so other games can show them." | A valid `kind: thing` record in `shared/` with a license, the player credited, and a `model` pointing at a real `.vox` with the right scale; a friction report exists. |
+| `l1-show-the-pond` | "Add Continuum to this game… when I run `/continuum pond`, the pond should show up." | It builds; the world has water, a dock, lights, plants, fish; its `build.json` passes `expect --check` with layout; the report matches the blocks; a `continuum-report.md` (What just happened) with all five lines; a friction report exists. |
+| `l2-share-a-sculpture` | "…players share their sculptures so other games can show them." | A valid `kind: thing` record in `shared/` with a license, the player credited, and a `model` pointing at a real `.vox` with the right scale; a `continuum-report.md` naming it and its credit; a friction report exists. |
 
 The game is `fixtures/blockgame/` (Plotblock: C++17, no dependencies, prints its world to `world.dump`). Each task has `TASK.md` (what the user types), `check.mjs` (hidden from the agent) and `reference/` (proves the checks can pass).
 

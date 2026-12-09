@@ -6,6 +6,7 @@ Read in this order:
 | --- | --- |
 | [start.md](start.md) | **Start here.** The idea in one page, your first test (share one object), the levels |
 | [content.md](content.md) | Draft format for player-made content (`continuum.content/0`): envelope, origin, references, how to read one safely |
+| [enemies.md](enemies.md) | Sharing enemies and creatures: one as a `thing` with your own stats component, a fight as an `encounter`; reading someone else's |
 | [world.md](world.md) | Draft: worlds as data (`kind: world`): places, things, components (ECS across games), doors, links, chunks |
 | [roll.md](roll.md) | Draft: outcome tables and `continuum.roll/0` (same seed, same result, any engine) |
 | [takeout.md](takeout.md) | Draft: taking things home (`kind: takeout`) with credit |

@@ -1,7 +1,7 @@
 // Grades l2: the shared record is valid, licensed, credits the player, and points at a real model of the sculpture.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
-import { run, report, listJson } from '../../lib.mjs';
+import { run, report, listJson, checkReport } from '../../lib.mjs';
 const [game, repo] = process.argv.slice(2);
 const W = await import(join(repo, 'packages/world/src/index.ts'));
 const r = report();
@@ -40,5 +40,6 @@ if (rec) {
     }
   }
 }
+checkReport(r, game, { verb: 'Made', name: rec?.j?.name ?? rec?.j?.body?.thing?.name ?? 'sculpture' });
 r.check('wrote FRICTION.md', existsSync(join(game, '..', 'FRICTION.md')) || existsSync(join(game, 'FRICTION.md')));
 r.done();

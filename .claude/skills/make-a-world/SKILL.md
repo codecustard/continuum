@@ -47,6 +47,6 @@ Copy it to `examples/worlds/<id>.world.json` (game slug: the user's, or `continu
 - Testnet only. Walrus storage expires (`docs/content.md#keeping-content-alive`).
 
 ## 10. Report
-Tell the user the ref, the license, what each preview drew, and anything that didn't fit the vocabulary. Then write a friction report (`docs/friction.md`).
+Start with the **What just happened** block (`AGENTS.md#what-just-happened`): `node packages/world/bin/validate.ts my.world.json --report --ref walrus:<blobId> --epoch <end epoch>` prints it (leave out `--ref` if not published), or MCP `publish` returns it as `report`. Save it as `continuum-report.md`. Then what each preview drew, and anything that didn't fit the vocabulary. Then write a friction report (`docs/friction.md`).
 
-**Done when:** the record validates, previews in at least one game, and the user has its file (and `walrus:` ref, if published).
+**Done when:** the record validates, previews in at least one game, the user has its file (and `walrus:` ref, if published), and they have the What just happened block.
