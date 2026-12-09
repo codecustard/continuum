@@ -32,6 +32,18 @@ Three levels, tested by the [conformance kit](../conformance/README.md#levels-wh
 
 Implementations you can copy: TypeScript (`packages/world`, the reference), C++ (`ports/cpp`, one header), Godot (`godot/addons/continuum`). Using a coding agent? Point it at [AGENTS.md](../AGENTS.md).
 
+## How big an integration should be
+
+Plumbing (read, check, hash, roll, write records and model files, upload) lives in the libraries, written once. Your game writes only its **mapping**: which of its things become records, and which of its pieces stand in for other games' things. Aim for the library plus a few hundred lines.
+
+| Language | Library | Your mapping, roughly |
+| --- | --- | --- |
+| C++ | `ports/cpp/include/continuum.hpp` | **Share** a sculpture: your cells → `write_vox`/`write_glb`, `make_thing_record`, one HTTP PUT (~100–200 lines). **Show** a world: fetch, `validate_world`, `layout`, place your pieces from its `as` table (~200–300). |
+| Godot | `godot/addons/continuum` | `make_record` + `publish`; `load_ref` + your scenes for each `like` (~100–300). |
+| Web / Node | `packages/world` | `whatHappened` included; the [portals demo](../demo/portals) games are ~300–400 lines each, drawing included. |
+
+A real example, before the C++ header could write: one outside voxel MMO's agent wrote about 7,300 lines of Continuum code. About 1,700 were plumbing the header now covers (JSON, checks, hash, roll, licenses, writing `.vox`/`.glb` and thing records). About 1,700 more are plumbing the header doesn't have yet: reading `.vox` and glTF into voxels, reading encounters, fetching by ref, and publishing only what changed with `supersedes`. The rest, about 3,900, is that game's own mapping, and much of it is extra it chose to build (shaping unknown things from their words, terrain around a pond). A thin first integration needs none of that extra.
+
 ## Optional: credit on Sui
 
 A record's `parent` says what it was made from, but it's a claim. If you want credit that can't be faked, a record can also get a small object on Sui whose parent link the chain verifies, and games can attach data to each other's Sui objects. None of that is needed to read, draw or share records. Details: [sui/](sui/README.md).
