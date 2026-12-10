@@ -96,7 +96,7 @@ The relay doesn't forward an `act` to a server whose rules don't list its verb, 
 
 ## Conformance
 
-New section `server-relay` (28 cases, generated from the reference): the signed text, each envelope check (including unsigned, unknown server, wrong key, changed body, replay), visitor rules (a verb outside them is ignored), addresses and home servers, and the same seed rolling the same outcome for two servers. Passes: reference (`packages/world`) and the C++ header (`ports/cpp`, with its own Ed25519).
+New section `server-relay` (28 cases, generated from the reference): the signed text, each envelope check (including unsigned, unknown server, wrong key, changed body, replay), visitor rules (a verb outside them is ignored), addresses and home servers, and the same seed rolling the same outcome for two servers. Passes: reference (`packages/world`), the C++ header (`ports/cpp`), the C# library (`ports/csharp`) and the Godot addon (pure GDScript), each with its own Ed25519.
 
 ## Reference
 

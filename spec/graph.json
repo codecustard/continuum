@@ -838,7 +838,8 @@
         "packages/world/test/server.test.ts",
         "packages/relay/test/server-mode.test.ts",
         "ports/cpp/tests/conformance.cpp",
-        "ports/csharp/Conformance/Program.cs"
+        "ports/csharp/Conformance/Program.cs",
+        "godot/tests/conformance.gd"
       ],
       "conformance": [
         "server-relay"
@@ -904,7 +905,8 @@
         "takeout",
         "ed25519",
         "witness-message",
-        "license"
+        "license",
+        "server-relay"
       ]
     },
     {
