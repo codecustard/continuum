@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, ed25519, witness-message, takeout, license.
+## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, ed25519, witness-message, takeout, license, server-relay.
 
 var kit := ""
 var fail := 0
@@ -94,6 +94,37 @@ func _initialize() -> void:
 	for c in _load("cases/license.json").cases:
 		res.append(L.is_license(c.input) == c.expect.valid and L.reuse_of(c.input) == c.expect.reuse)
 	_report("license", res)
+
+	var S = load("res://addons/continuum/server.gd")
+	res = []
+	var sr: Dictionary = _load("cases/server-relay.json")
+	for c in sr.cases:
+		var i = c.input
+		var e = c.expect
+		var ok := false
+		match c.group:
+			"message":
+				ok = S.message(i.place, i.from, int(i.n), i.at, i.body) == e
+			"envelope":
+				var r: Dictionary = S.check_envelope(i.envelope, sr.place, int(i.last_n) if i.get("last_n") != null else -1)
+				ok = r.ok == e.ok and (r.get("t") == e.t if r.ok else r.error == e.error)
+			"visitor":
+				ok = S.visitor_action(S.visitor_rules(i.rules), i.message) == e
+			"address":
+				ok = S.player_address(i.id, i.server) == ("" if e == null else e)
+			"home":
+				ok = S.home_server(i) == ("" if e == null else e)
+			"same-roll":
+				var w = _load(i.world)
+				ok = true
+				for _s in i.servers:
+					var o: Dictionary = R.roll(w, i.table, i.seed)
+					var size = o.size.value if o.has("size") else null
+					ok = ok and o.entry == int(e.entry) and ((size == null and e.size == null) or (size != null and e.size != null and size == int(e.size)))
+		if not ok:
+			printerr("  server-relay %s: %s" % [c.group, c.name])
+		res.append(ok)
+	_report("server-relay", res)
 	quit(1 if fail > 0 else 0)
 
 

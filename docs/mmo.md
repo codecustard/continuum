@@ -70,7 +70,7 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 - **Rules and checks:** pass the `server-relay` section of `conformance/` (28 cases: signed text, envelope checks, visitor rules, addresses, same roll). Reference: `packages/world/src/server.ts`.
 - **C++:** `ports/cpp/include/continuum.hpp` has it all, with its own Ed25519 (no dependency): `make_server_envelope`, `check_server_envelope`, `visitor_action`, `player_address`, `witness_message`, `ed25519_verify`, plus `roll`. Passes `ed25519`, `witness-message` and `server-relay`. If your build already has Monocypher, libsodium or OpenSSL you may use those instead. WebSocket: `continuum_ws.hpp` (optional, no sockets inside).
 - **C# (Unity, .NET):** `ports/csharp` has the same as the C++ header (`ServerMode.MakeEnvelope`, `CheckEnvelope`, `VisitorAction`, `Ed25519`), no dependencies. `System.Net.WebSockets.ClientWebSocket` is the transport in both .NET and Unity.
-- **Godot:** the addon has Ed25519 verify (`ed25519.gd`) and `roll`; signing needs a crypto extension or a small sidecar.
+- **Godot:** the addon does it in pure GDScript, no extension: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `ContinuumEd25519.sign`/`verify`/`public_key`, plus `roll`; Godot's own `WebSocketPeer` is the transport. Starting point: [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd) (joins, sends a player in and out). A sign takes about 20 ms: see [docs/godot.md](godot.md#join-a-shared-place-server-mode) for the send pattern.
 - **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~110 lines) as the worked example.
 
 ## Try it locally

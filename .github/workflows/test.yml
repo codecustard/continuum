@@ -63,3 +63,5 @@ jobs:
       - run: ./godot-bin --headless --path godot --import || true
       - run: ./godot-bin --headless --path godot --script res://tests/run_tests.gd
       - run: ./godot-bin --headless --path godot --script res://tests/conformance.gd
+      - name: Godot Ed25519 sign matches Node (fixture)
+        run: ./godot-bin --headless --path godot --script res://tests/ed25519_cross.gd

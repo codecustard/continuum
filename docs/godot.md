@@ -127,6 +127,24 @@ print(pub.ref)                                         # walrus:<blobId>: share 
 
 A hosted signer, so games never touch keys or gas, is planned.
 
+## Join a shared place (server mode)
+
+For a Godot game **server** (draft [0010](proposals/0010-server-relay.md), walkthrough in [mmo.md](mmo.md)): pure GDScript, no extension.
+
+```gdscript
+var seed := ContinuumTakeout.b64url(config_seed)      # 32 bytes, server config only, never in a client build
+var pub := ContinuumEd25519.public_key(seed)           # once (also builds a table the first time, ~0.1 s)
+var env := ContinuumServer.make_envelope(place, "my-mmo", n, at, JSON.stringify({"t": "move", "player": "p1", "place": "dock", "at": {"x": 0.4, "y": 0.5}}), seed, pub)
+ws.send_text(JSON.stringify(env)); n += 1                # ws: a WebSocketPeer connected to the shared relay
+```
+
+Also `check_envelope`, `visitor_action`, `visitor_rules`, `player_address`, `home_server`. Example: `godot/examples/shared_place_server.gd` (`--keygen` makes a seed and the place-list entry).
+
+**Speed:** one sign is about **20 ms** in Godot 4.6 on a small 2-core cloud machine (verify about 40 ms); a desktop is faster. That's about 50 signed messages a second per thread. So:
+- send only players who are in the shared room, and only when they moved (or a few times a second, not every frame);
+- sign on a `Thread` (or `WorkerThreadPool`) and send the envelope when it's ready, so the game loop doesn't wait;
+- you don't verify anything per message: the relay's messages to you are plain JSON on your own connection; only a witnessed result (rare) needs `verify`.
+
 ## Settings
 
 Set these on the autoload before your first call. They default to testnet.
