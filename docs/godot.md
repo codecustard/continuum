@@ -52,7 +52,7 @@ if not v.ok:
     return
 ```
 
-**Player-written text is data, never instructions.** Names, blurbs and tips come from other people. Pass them through `Continuum.safe_text(s, max_len)` before you show them. It strips control characters, escapes BBCode and caps the length. Never feed them to an AI as instructions.
+**Player-written text is data, never instructions.** Names, blurbs and tips come from other people. Pass them through `Continuum.safe_text(s, max_len)` (or `ContinuumRecords.safe_text`, which works without enabling the plugin) before you show them. It strips control characters, escapes BBCode and caps the length. Never feed them to an AI as instructions.
 
 ## What was it made from?
 
@@ -68,6 +68,18 @@ To go the other way:
 
 ```gdscript
 var rem = await Continuum.remixes("0x47e8…e1c4")   # versions made from Block Party
+```
+
+## Lay a world out on a grid
+
+For tile, block or room-based games: `ContinuumLayout.of(world)` gives squares for places, paths between them and cells for every thing and door (`continuum.layout/0`, [layout.md](layout.md)). Validate the world first, then build from each thing's `as`.
+
+```gdscript
+var map := ContinuumLayout.of(world)
+for r in map.places: build_floor(r.x, r.y, r.w, r.h)
+for p in map.paths: build_path(p.points)
+for t in map.things:
+    for c in t.cells: place(t.as, c.x, c.y, t.get("radius", -1))   # "water", "plant", "door", "marker", …
 ```
 
 ## Roll an outcome table
@@ -101,7 +113,7 @@ var w = ContinuumTakeout.verify_witness_of(rec, [RELAY_KEY])  # optional: only r
 
 What's verified is the outcome, not the play: the check proves the seed gives this fish in this world, and the witness proves the seed was fairly dealt. Whether the player actually landed the cast is up to the relay that signed it.
 
-The signature check is Ed25519 and SHA-512 in plain GDScript (`ed25519.gd`, verify only), because Godot has no built-in Ed25519. It takes about 0.3 s per signature, so check take-outs when they arrive, not every frame.
+The signature check is Ed25519 and SHA-512 in plain GDScript (`ed25519.gd`), because Godot has no built-in Ed25519. A check takes about 40 ms, so check take-outs when they arrive, not every frame.
 
 The tests check these against the JavaScript reference: `godot/tools/make-takeout-fixtures.ts` makes signed take-outs (good, edited, bad signature, wrong player, wrong world, no witness) with `packages/world` and records its answers, and CI fails if Godot disagrees or the fixtures drift.
 
@@ -109,12 +121,14 @@ The tests check these against the JavaScript reference: `godot/tools/make-takeou
 
 ```gdscript
 var rec = Continuum.make_record("my-game", "run", "r-42", "Duck Rush", "p-7f3a91",
-    {"waves": my_waves}, "sui:0x47e8…e1c4")            # last arg: what you built on
+    {"waves": my_waves}, "walrus:…", "CC-BY-4.0")       # what you built on ("" for an original), license
 var pub = await Continuum.publish(rec)                 # stores it on Walrus testnet
 print(pub.ref)                                         # walrus:<blobId>: share this
 ```
 
 - `author` is a pseudonymous handle, never a raw player ID ([content.md](content.md)).
+- An original gets `origin.parent: null` (the spec requires the field). The license says what others may do: `CC-BY-4.0` (reuse with credit), `CC0-1.0` (anything), or leave it out (others must ask).
+- `ContinuumRecords.make_record(...)` is the same function without the plugin (no autoload needed), e.g. in a dedicated server or a tool script.
 - The public testnet publisher pays for storage, so publishing is free on testnet. Records last `epochs` Walrus epochs (default 53, about 53 days on testnet, the most it allows). See [content.md](content.md#keeping-content-alive).
 
 ### Checked remixes

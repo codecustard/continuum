@@ -62,7 +62,7 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `packages/world` (TypeScript, reference) | `node conformance/runners/reference.ts` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `packages/relay` (witness signer) | `node conformance/runners/reference.ts` | – | – | – | – | – | – | – | – | – | ✓ | – | – | – | – | – | – |
-| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | – |
+| Godot addon (`godot/`) | `godot --headless --path godot --script res://tests/conformance.gd` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | – |
 | Python roll port (`ports/python`) | `python3 conformance/runners/python.py` | – | – | – | – | – | ✓ | ✓ | – | – | – | ✓ | – | – | – | – | – |
 | Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
 | Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |

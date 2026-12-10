@@ -906,7 +906,8 @@
         "ed25519",
         "witness-message",
         "license",
-        "server-relay"
+        "server-relay",
+        "layout"
       ]
     },
     {

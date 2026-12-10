@@ -49,6 +49,7 @@ textarea{border:0;border-radius:14px;padding:12px 14px;font:15px/1.4 Nunito;colo
 label{font-weight:700;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .none{padding:24px;color:#17302A}
+.noun{display:flex;align-items:center;gap:16px;padding:16px 24px;margin:0;color:#17302A}
 .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;padding:16px;width:100%}
 .crew figure{margin:0;text-align:center;font-size:13px;color:#17302A}.crew img{width:100%;aspect-ratio:1;object-fit:contain}
 .waves{border-collapse:collapse;margin:16px;font-size:14px;color:#17302A}.waves td{padding:4px 10px;vertical-align:top;border-bottom:1px solid #b9d39f}
@@ -67,7 +68,7 @@ label{font-weight:700;font-size:14px}
   </div>
   <form id="f">
     <label class="sr" for="q" hidden>Reference</label>
-    <input id="q" type="text" placeholder="walrus:… or sui:0x… or an https:// link" autocomplete="off" spellcheck="false">
+    <input id="q" type="text" placeholder="Paste a record link" autocomplete="off" spellcheck="false">
     <button class="btn koi" type="submit">Look it up</button>
     <label class="file">or open a file <input id="file" type="file" accept=".json,application/json"></label>
   </form>

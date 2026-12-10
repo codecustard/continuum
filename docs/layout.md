@@ -4,7 +4,7 @@ A world says *what* is there: places, what's in them, how they connect ([world.m
 
 It's optional. Engines that draw worlds their own way ignore it ([world.md](world.md#facts-vs-presentation)).
 
-**Use it:** `layoutWorld(record)` in `packages/world`, `continuum::layout(world)` in [`ports/cpp`](../ports/cpp), or the MCP server. Preview any world as an ASCII map: `node packages/world/bin/layout.ts my.world.json`.
+**Use it:** `layoutWorld(record)` in `packages/world`, `continuum::layout(world)` in [`ports/cpp`](../ports/cpp), `Layout.Of(world)` in [`ports/csharp`](../ports/csharp), `ContinuumLayout.of(world)` in the [Godot addon](godot.md#lay-a-world-out-on-a-grid), or the MCP server. All pass the `layout` conformance cases. Preview any world as an ASCII map: `node packages/world/bin/layout.ts my.world.json`.
 
 ## Output
 
@@ -42,6 +42,8 @@ Cells, seen from above: `x` grows right, `y` grows down. 1 cell = 1 block is a f
 | `marker` | A placeholder block with the thing's `name` |
 
 Read `like` and `components` too: a `suikoi/koi` your game doesn't know is still a `creature`. One `as` covers many things (lily pads, reeds and maples are all `plant`): pick by `name`/`description` if you like, or by the cell's surroundings (in water: a lily pad; near water: reeds; else: a tree).
+
+**Walled tile games** (rooms with walls, like a dungeon or a top-down MMO zone): make each place's square floor with a ring of wall tiles around it, and carve each path as a corridor 3 cells wide (the path cell and one on each side), cutting through the walls where it meets a room. Doors go on the floor, not in the wall ring.
 
 **Build order:** areas (water, ground) first, then paths, then structures (a dock's planks go over its water), then everything else, then doors. If your water flows, place still or source water for imported areas so a pool stays a pool. Put the world on flat ground or carve a flat area first; heights are yours to choose.
 

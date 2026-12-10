@@ -49,10 +49,32 @@ async function fetchRef(ref) {
   await catalogP;
   const hit = (catalog?.records ?? []).find((r) => `${r.game}/${r.kind}:${r.id}` === ref || `${r.game}/world:${r.id}` === ref);
   if (hit) return fetchRef(hit.walrus ?? hit.ref);
-  throw new Error('Paste a walrus:<blobId>, a sui:0x… ContentRef, or an https:// link, or drop a .json file.');
+  throw new Error('Paste a record link, or drop a .json file.');
 }
 
 const assetUrl = (rec, name) => { const b = rec?.assets?.[name]; return b && BLOB.test(b) ? AGG + b : null; };
+
+// A thing with no art: a simple icon for its core noun (the colours the layout reference uses), and its words.
+const NOUN_ICONS = {
+  water: '<path d="M10 60 q15 -12 30 0 t30 0 t30 0" stroke="#5aa6d6" stroke-width="8" fill="none"/><path d="M10 80 q15 -12 30 0 t30 0 t30 0" stroke="#5aa6d6" stroke-width="8" fill="none"/>',
+  ground: '<rect x="10" y="55" width="100" height="35" rx="6" fill="#a9c98a"/>',
+  path: '<path d="M30 100 L50 20 M90 100 L70 20" stroke="#b08a5a" stroke-width="8"/>',
+  structure: '<path d="M20 55 L60 20 L100 55 Z" fill="#8a5a2b"/><rect x="30" y="55" width="60" height="45" fill="#8a5a2b"/><rect x="52" y="72" width="16" height="28" fill="#eef2ea"/>',
+  plant: '<rect x="55" y="60" width="10" height="40" fill="#6b4a2a"/><circle cx="60" cy="45" r="28" fill="#3f8a3f"/>',
+  rock: '<path d="M15 95 L30 50 L60 35 L95 55 L105 95 Z" fill="#888"/>',
+  item: '<rect x="35" y="35" width="50" height="50" rx="8" fill="#5a5"/>',
+  creature: '<ellipse cx="60" cy="68" rx="38" ry="24" fill="#f2643a"/><circle cx="92" cy="52" r="14" fill="#f2643a"/><circle cx="96" cy="48" r="3" fill="#222"/>',
+  npc: '<circle cx="60" cy="35" r="16" fill="#7a3fbf"/><path d="M30 100 Q60 45 90 100 Z" fill="#7a3fbf"/>',
+  container: '<rect x="25" y="45" width="70" height="50" fill="#a65"/><rect x="20" y="35" width="80" height="14" fill="#a65"/>',
+  seat: '<rect x="25" y="55" width="70" height="12" fill="#6b4a2a"/><rect x="30" y="67" width="8" height="30" fill="#6b4a2a"/><rect x="82" y="67" width="8" height="30" fill="#6b4a2a"/>',
+  light: '<circle cx="60" cy="50" r="22" fill="#f2b84b"/><rect x="54" y="72" width="12" height="25" fill="#6b4a2a"/>',
+  sign: '<rect x="25" y="30" width="70" height="40" fill="#c9a46a"/><rect x="56" y="70" width="8" height="30" fill="#6b4a2a"/>',
+};
+function nounIcon(t) {
+  const noun = NOUN_ICONS[t.is] ? t.is : NOUN_ICONS[t.like] ? t.like : null;
+  const art = noun ? NOUN_ICONS[noun] : '<circle cx="60" cy="60" r="30" fill="none" stroke="#e33" stroke-width="6"/>';
+  return `<figure class="noun"><svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="${esc(noun ?? 'marker')}">${art}</svg><figcaption>No model or picture yet. Games draw it from its words: ${esc(t.is)}${t.like && t.like !== t.is ? `, like ${esc(t.like)}` : ''}.</figcaption></figure>`;
+}
 
 function picture(rec) {
   try {
@@ -63,7 +85,7 @@ function picture(rec) {
       if (glb) return `<model-viewer src="${esc(glb, 300)}" alt="${esc(t.name ?? rec.name)}" camera-controls auto-rotate shadow-intensity="0.6" style="width:100%;height:360px;background:#D3E6BD"></model-viewer>`;
       const img = c.picture?.image && assetUrl(rec, c.picture.image);
       if (img) return `<img alt="${esc(c.picture.alt ?? '')}" src="${esc(img, 300)}">`;
-      return `<p class="none">No model or picture: games draw it from its words (${esc(t.is)}, like ${esc(t.like)}).</p>`;
+      return nounIcon(t);
     }
     if (rec.kind === 'pack') {
       const cs = (rec.body?.characters ?? rec.body?.file?.characters ?? []).slice(0, 12);

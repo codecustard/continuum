@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, ed25519, witness-message, takeout, license, server-relay.
+## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, ed25519, witness-message, takeout, license, layout, server-relay.
 
 var kit := ""
 var fail := 0
@@ -95,6 +95,15 @@ func _initialize() -> void:
 		res.append(L.is_license(c.input) == c.expect.valid and L.reuse_of(c.input) == c.expect.reuse)
 	_report("license", res)
 
+	res = []
+	for c in _load("cases/layout.json").cases:
+		var got: Dictionary = ContinuumLayout.of(c.input)
+		var ok := _same(got, c.expect)
+		if not ok:
+			printerr("  layout %s differs" % c.name)
+		res.append(ok)
+	_report("layout", res)
+
 	var S = load("res://addons/continuum/server.gd")
 	res = []
 	var sr: Dictionary = _load("cases/server-relay.json")
@@ -126,6 +135,25 @@ func _initialize() -> void:
 		res.append(ok)
 	_report("server-relay", res)
 	quit(1 if fail > 0 else 0)
+
+
+## JSON-equal: numbers compared as numbers, key order ignored, array order kept; a missing key equals null.
+func _same(a, b) -> bool:
+	if (typeof(a) == TYPE_INT or typeof(a) == TYPE_FLOAT) and (typeof(b) == TYPE_INT or typeof(b) == TYPE_FLOAT):
+		return float(a) == float(b)
+	if typeof(a) == TYPE_DICTIONARY and typeof(b) == TYPE_DICTIONARY:
+		for k in a.keys() + b.keys():
+			if not _same(a.get(k), b.get(k)):
+				return false
+		return true
+	if typeof(a) == TYPE_ARRAY and typeof(b) == TYPE_ARRAY:
+		if a.size() != b.size():
+			return false
+		for i in a.size():
+			if not _same(a[i], b[i]):
+				return false
+		return true
+	return a == b
 
 
 func _load(rel: String):
