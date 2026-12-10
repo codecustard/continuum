@@ -509,4 +509,37 @@ out('cases/store.json', {
   cases: storeCases,
 });
 
+// ---- credit (draft 0011): origin.credit, who or what to credit beyond author and parent ----
+{
+  const base = JSON.parse(readFileSync(new URL('../examples/things/moss-wolf.thing.json', import.meta.url), 'utf8'));
+  const withCredit = (credit: any) => ({ ...base, origin: { ...base.origin, credit } });
+  const ana = { name: 'Ana Reyes', role: 'made the model', link: 'https://example.org/ana', game: 'kit-mmo' };
+  const cases: [string, any][] = [
+    ['no credit (as before)', base],
+    ['one name', withCredit([{ name: 'Ana Reyes' }])],
+    ['name, role, link, game', withCredit([ana])],
+    ['link to a record (walrus)', withCredit([{ name: 'The pond', link: 'walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac' }])],
+    ['link to a record (game/kind:id)', withCredit([{ name: 'Iron sword', link: 'kit-mmo/item:iron-sword' }])],
+    ['several sources (a made game naming its pieces)', withCredit([{ name: 'The pond', link: 'suikoi/world:the-pond' }, { name: 'Moss wolf', link: 'example-mmo/thing:moss-wolf' }, ana])],
+    ['16 entries', withCredit(Array.from({ length: 16 }, (_, i) => ({ name: `Maker ${i + 1}` })))],
+    ['unknown keys in an entry are ignored', withCredit([{ name: 'Ana', note: 'hi' }])],
+    ['17 entries', withCredit(Array.from({ length: 17 }, (_, i) => ({ name: `Maker ${i + 1}` })))],
+    ['not a list', withCredit({ name: 'Ana' })],
+    ['an entry that is text', withCredit(['Ana'])],
+    ['no name', withCredit([{ role: 'made it' }])],
+    ['empty name', withCredit([{ name: '' }])],
+    ['name over 120 characters', withCredit([{ name: 'a'.repeat(121) }])],
+    ['role over 40 characters', withCredit([{ name: 'Ana', role: 'r'.repeat(41) }])],
+    ['link over 256 characters', withCredit([{ name: 'Ana', link: 'https://example.org/' + 'a'.repeat(240) }])],
+    ['http link (not https)', withCredit([{ name: 'Ana', link: 'http://example.org/ana' }])],
+    ['link that is plain text', withCredit([{ name: 'Ana', link: 'my friend' }])],
+    ['game not a slug', withCredit([{ name: 'Ana', game: 'Kit MMO' }])],
+  ];
+  out('cases/credit.json', {
+    section: 'credit', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0011-credit.md',
+    description: 'Draft 0011: origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.',
+    cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateThingRecord(record).ok } })),
+  });
+}
+
 console.log(`conformance: ${hashInputs.length} hash, ${rollCases.length} roll, ${vcases.length} world-validate, ${edCases.length} ed25519, 3 witness-message, ${tcases.length} takeout, server-relay, ${licenseInputs.length} license, ${layoutWorlds.length} layout`);

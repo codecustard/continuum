@@ -197,8 +197,8 @@ func validate_record(rec) -> PackedStringArray:
 
 ## Build a record envelope around your game's own body (see ContinuumRecords.make_record, which works
 ## without the plugin). `parent` "" means an original (written as null). `license`: an SPDX id, or "".
-func make_record(game: String, kind: String, id: String, name: String, author: String, body, parent := "", license := "", supersedes := "") -> Dictionary:
-	return ContinuumRecords.make_record(game, kind, id, name, author, body, parent, license, supersedes)
+func make_record(game: String, kind: String, id: String, name: String, author: String, body, parent := "", license := "", supersedes := "", credit: Array = []) -> Dictionary:
+	return ContinuumRecords.make_record(game, kind, id, name, author, body, parent, license, supersedes, credit)
 
 
 ## Store a record on Walrus (testnet) and return {ok, blob_id, ref: "walrus:…"}.

@@ -76,6 +76,7 @@ report('model-read', load('cases/model-read.json').cases.map((c: any) => {
   }
   report('store', res);
 }
+report('credit', load('cases/credit.json').cases.map((c: any) => validateThingRecord(c.input.record).ok === c.expect.ok));
 process.exit(fail ? 1 : 0);
 
 function sortKeys(v: any): any { return Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, sortKeys(v[k])])) : v; }

@@ -849,6 +849,38 @@
         "witness",
         "roll"
       ]
+    },
+    {
+      "id": "credit",
+      "name": "Credit list (origin.credit, draft 0011)",
+      "summary": "Optional list of {name, role?, link?, game?} naming people and sources to credit beyond author and parent: the original maker of exported content, or every piece a made game was built from. Shown as given, never proof.",
+      "docs": [
+        "docs/content.md#credit",
+        "docs/proposals/0011-credit.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "CREDIT_LIMITS"
+        },
+        {
+          "file": "godot/addons/continuum/validate.gd",
+          "symbol": "_credit"
+        },
+        {
+          "file": "godot/addons/continuum/records.gd",
+          "symbol": "make_record"
+        }
+      ],
+      "tests": [
+        "godot/tests/run_tests.gd"
+      ],
+      "conformance": [
+        "credit"
+      ],
+      "depends_on": [
+        "content-record"
+      ]
     }
   ],
   "implementations": [
@@ -874,7 +906,8 @@
         "layout",
         "server-relay",
         "model-read",
-        "store"
+        "store",
+        "credit"
       ]
     },
     {
@@ -907,7 +940,8 @@
         "witness-message",
         "license",
         "server-relay",
-        "layout"
+        "layout",
+        "credit"
       ]
     },
     {

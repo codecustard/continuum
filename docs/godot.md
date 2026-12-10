@@ -128,6 +128,7 @@ print(pub.ref)                                         # walrus:<blobId>: share 
 
 - `author` is a pseudonymous handle, never a raw player ID ([content.md](content.md)).
 - An original gets `origin.parent: null` (the spec requires the field). The license says what others may do: `CC-BY-4.0` (reuse with credit), `CC0-1.0` (anything), or leave it out (others must ask).
+- Exporting someone else's work (an item from a kit, a model by another artist)? Credit them: the last argument is a credit list (draft [0011](proposals/0011-credit.md)), e.g. `Continuum.make_record("my-game", "thing", "iron-sword", "Iron sword", "p-7f3a91", body, "", "CC-BY-4.0", "", [{"name": "Ana Reyes", "role": "made the model", "game": "kit-mmo"}])`. It shows on the record page under "Also credit".
 - `ContinuumRecords.make_record(...)` is the same function without the plugin (no autoload needed), e.g. in a dedicated server or a tool script.
 - The public testnet publisher pays for storage, so publishing is free on testnet. Records last `epochs` Walrus epochs (default 53, about 53 days on testnet, the most it allows). See [content.md](content.md#keeping-content-alive).
 

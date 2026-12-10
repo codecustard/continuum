@@ -66,6 +66,10 @@ func _run() -> void:
 	check(orig.origin.has("parent") and orig.origin.parent == null, "original has parent: null")
 	var Vd = load("res://addons/continuum/validate.gd")
 	check(Vd.envelope(orig).ok and Vd.envelope(mine).ok, "make_record output passes the envelope validator")
+	var credited: Dictionary = ContinuumRecords.make_record("my-game", "run", "r-3", "Credited", "p-1", {}, "", "", "",
+		[{"name": "Ana", "role": "made the model", "game": "kit-mmo"}])
+	check(credited.origin.credit[0].name == "Ana" and Vd.envelope(credited).ok, "make_record writes origin.credit and validates")
+	check(not orig.origin.has("credit"), "no credit unless given")
 	var thing: Dictionary = ContinuumRecords.make_record("my-game", "thing", "lamp-1", "Lamp", "p-1",
 		{"vocab": "continuum.vocab/0", "rating": "everyone", "thing": {"id": "thing", "is": "light", "name": "Lamp", "description": "A paper lamp."}}, "", "CC-BY-4.0")
 	var tv: Dictionary = Vd.thing_record(thing)

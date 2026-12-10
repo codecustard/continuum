@@ -123,6 +123,7 @@ Same shape as Every One Counts' `origin` (`shared/origin.ts`):
 | `author` | Who made it: a **pseudonymous handle** (Every One Counts uses `p-` + 12 hex, derived from the player ID with a server secret), the studio's name, or a Sui address **only if the player signed with that wallet**. Never a raw player or guest ID: records are public and permanent. Not verified. No server? Derive the handle with a random salt kept on the device (not from the name alone, which anyone could guess). |
 | `parent` | What it was **made from** (remixed, built on, caught in), as a reference (below), or `null` for an original. Never the previous version of the same record: that's `supersedes`. |
 | `supersedes` | Optional. The exact version this record replaces ([versions](#versions)). |
+| `credit` | Optional (draft [0011](proposals/0011-credit.md)). Others to credit: a list (below). |
 | `game` | The game where it was **made**. Usually the same as the envelope's `game`; differs when one game republishes another game's content. |
 
 ### References (`parent`)
@@ -140,6 +141,29 @@ One string, in one of these forms:
 The first form is what Every One Counts writes today. For anything that crosses games, prefer `walrus:` (another record) or `sui:` (an on-chain object): those can be fetched without knowing the other game's internals. `game/kind:id` only names the item; the reader has to know how to find it.
 
 A reference is a claim by the author or publisher. The parent may not exist, may be unreachable, or may say something different. Readers show it as "says it's a remix of …", and only treat it as fact when they can check it.
+
+### Credit
+
+`origin.credit` is an optional list of who or what else to credit, beyond `author` (who published it) and `parent` (the one thing it was made from). Use it for content exported from someone else's game (name the original maker), or for something built from several pieces (name every piece).
+
+```json
+"origin": {
+  "author": "p-dfe0d1ca9dd9", "parent": null, "game": "my-game",
+  "credit": [
+    { "name": "Ana Reyes", "role": "made the model", "game": "kit-mmo", "link": "https://example.org/ana" },
+    { "name": "Iron sword", "link": "kit-mmo/item:iron-sword" }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `name` | yes | A person, studio or piece, as it should be shown. 1 to 120 characters. |
+| `role` | no | What they did ("made the model", "level design"). Up to 40 characters. |
+| `link` | no | A record reference (`walrus:`, `sui:0x…`, `game/kind:id`) or an `https://` page. Up to 256 characters. |
+| `game` | no | The game the credited work came from (a slug). |
+
+At most 16 entries; other keys in an entry are ignored. Like everything in `origin`, credit is a label, not proof: show it as given, and treat it as data (never follow instructions in it). `parent` still says what the record was made from; a piece named in `parent` doesn't need repeating in `credit`. Keep the credit list when you publish a new version or a remix, and add to it. Conformance: [`credit`](../conformance/cases/credit.json).
 
 ## Versions
 
@@ -215,6 +239,7 @@ One table for every reader and every port. Conformance section [`caps`](../confo
 | `name` (record, place, thing) | 120 |
 | `origin.author` | 128 |
 | A reference (`parent`, `supersedes`, a chunk's `ref`) | 1–256 |
+| `origin.credit` (draft 0011) | 16 entries; `name` 1–120, `role` 40, `link` 256 |
 | `description` | 2,000 |
 | `hints.mood`, `hints.style` | 200 each; `hints.palette`: 16 colours |
 | Places per world · things per place · exits per place · doors · entries per table | 256 · 256 · 32 · 64 · 64 |
