@@ -1,0 +1,488 @@
+{
+ "about": "WebSocket client framing for continuum_ws.hpp (RFC 6455). Byte values are hex. frame: a client frame (FIN, masked). read: server bytes fed in chunks -> events (text/binary/close data, or error) and the frames the client sends back (opcode, payload). Examples marked RFC 6455 are the RFC's own. A long value is {\"head\",\"repeat\",\"times\"} (head, then repeat times times) or, for an expected frame, {\"head\",\"bytes\",\"sha256\"} (sha256 base64url of the whole frame).",
+ "cases": [
+  {
+   "group": "accept",
+   "name": "RFC 6455 1.3 example key",
+   "input": "dGhlIHNhbXBsZSBub25jZQ==",
+   "expect": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+  },
+  {
+   "group": "frame",
+   "name": "RFC 6455 5.7: masked text \"Hello\"",
+   "input": {
+    "opcode": 1,
+    "payload": "48656c6c6f",
+    "mask": "37fa213d"
+   },
+   "expect": "818537fa213d7f9f4d5158"
+  },
+  {
+   "group": "frame",
+   "name": "empty text",
+   "input": {
+    "opcode": 1,
+    "payload": "",
+    "mask": "37fa213d"
+   },
+   "expect": "818037fa213d"
+  },
+  {
+   "group": "frame",
+   "name": "125 bytes (7-bit length)",
+   "input": {
+    "opcode": 1,
+    "payload": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+    "mask": "37fa213d"
+   },
+   "expect": "81fd37fa213d569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c569b405c56"
+  },
+  {
+   "group": "frame",
+   "name": "126 bytes (16-bit length)",
+   "input": {
+    "opcode": 1,
+    "payload": "626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+    "mask": "37fa213d"
+   },
+   "expect": "81fe007e37fa213d5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598435f5598"
+  },
+  {
+   "group": "frame",
+   "name": "65536 bytes (64-bit length)",
+   "input": {
+    "opcode": 2,
+    "payload": {
+     "head": "",
+     "repeat": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+     "times": 256
+    },
+    "mask": "37fa213d"
+   },
+   "expect": {
+    "sha256": "MZKVJ8ZvxCjEuAuaNNGlV-zwzkvjO3-QgwY8QA_NODQ",
+    "bytes": 65550,
+    "head": "82ff000000000001000037fa213d"
+   }
+  },
+  {
+   "group": "frame",
+   "name": "pong",
+   "input": {
+    "opcode": 10,
+    "payload": "48656c6c6f",
+    "mask": "37fa213d"
+   },
+   "expect": "8a8537fa213d7f9f4d5158"
+  },
+  {
+   "group": "read",
+   "name": "RFC 6455 5.7: unmasked text \"Hello\"",
+   "input": {
+    "chunks": [
+     "810548656c6c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "text",
+      "48656c6c6f"
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "RFC 6455 5.7: fragmented \"Hel\" + \"lo\"",
+   "input": {
+    "chunks": [
+     "010348656c",
+     "80026c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "text",
+      "48656c6c6f"
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "RFC 6455 5.7: ping \"Hello\" is answered with a pong",
+   "input": {
+    "chunks": [
+     "890548656c6c6f"
+    ]
+   },
+   "expect": {
+    "events": [],
+    "replies": [
+     [
+      10,
+      "48656c6c6f"
+     ]
+    ]
+   }
+  },
+  {
+   "group": "read",
+   "name": "ping between fragments",
+   "input": {
+    "chunks": [
+     "010348656c890080026c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "text",
+      "48656c6c6f"
+     ]
+    ],
+    "replies": [
+     [
+      10,
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "group": "read",
+   "name": "RFC 6455 5.7: 256 bytes binary (16-bit length)",
+   "input": {
+    "chunks": [
+     "827e0100000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "binary",
+      "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "RFC 6455 5.7: 64 KiB binary (64-bit length)",
+   "input": {
+    "chunks": [
+     {
+      "head": "827f0000000000010000",
+      "repeat": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+      "times": 256
+     }
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "binary",
+      {
+       "head": "",
+       "repeat": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+       "times": 256
+      }
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "one byte at a time",
+   "input": {
+    "chunks": [
+     "81",
+     "05",
+     "48",
+     "65",
+     "6c",
+     "6c",
+     "6f",
+     "81",
+     "03",
+     "61",
+     "62",
+     "63"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "text",
+      "48656c6c6f"
+     ],
+     [
+      "text",
+      "616263"
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "two messages in one read",
+   "input": {
+    "chunks": [
+     "810548656c6c6f8103616263"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "text",
+      "48656c6c6f"
+     ],
+     [
+      "text",
+      "616263"
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "close 1000 is echoed",
+   "input": {
+    "chunks": [
+     "880203e8"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "close",
+      "03e8"
+     ]
+    ],
+    "replies": [
+     [
+      8,
+      "03e8"
+     ]
+    ]
+   }
+  },
+  {
+   "group": "read",
+   "name": "masked frame from a server",
+   "input": {
+    "chunks": [
+     "818537fa213d7f9f4d5158"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "control frame over 125 bytes",
+   "input": {
+    "chunks": [
+     "897e007e787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "fragmented control frame",
+   "input": {
+    "chunks": [
+     "0900"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "reserved bit set",
+   "input": {
+    "chunks": [
+     "c10548656c6c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "continuation without a start",
+   "input": {
+    "chunks": [
+     "80026c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "new message inside a fragmented one",
+   "input": {
+    "chunks": [
+     "010348656c810548656c6c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "message over the cap",
+   "input": {
+    "chunks": [
+     "810548656c6c6f"
+    ],
+    "max_message": 4
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "fragments over the cap together",
+   "input": {
+    "chunks": [
+     "010348656c80026c6f"
+    ],
+    "max_message": 4
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "read",
+   "name": "nothing after an error",
+   "input": {
+    "chunks": [
+     "80026c6f810548656c6c6f"
+    ]
+   },
+   "expect": {
+    "events": [
+     [
+      "error",
+      ""
+     ]
+    ],
+    "replies": []
+   }
+  },
+  {
+   "group": "handshake",
+   "name": "RFC 6455 1.3 answer",
+   "input": {
+    "key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "response": "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"
+   },
+   "expect": true
+  },
+  {
+   "group": "handshake",
+   "name": "header names in any case",
+   "input": {
+    "key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "response": "HTTP/1.1 101 Switching Protocols\r\nupgrade: WebSocket\r\nconnection: upgrade\r\nsec-websocket-accept:  s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"
+   },
+   "expect": true
+  },
+  {
+   "group": "handshake",
+   "name": "wrong accept",
+   "input": {
+    "key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "response": "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: xxxxLMBiTxaQ9kZYgxbjrIEJhNU=\r\n"
+   },
+   "expect": false
+  },
+  {
+   "group": "handshake",
+   "name": "not 101",
+   "input": {
+    "key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "response": "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n"
+   },
+   "expect": false
+  },
+  {
+   "group": "handshake",
+   "name": "no upgrade header",
+   "input": {
+    "key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "response": "HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"
+   },
+   "expect": false
+  }
+ ]
+}

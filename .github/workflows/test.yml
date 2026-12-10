@@ -44,6 +44,8 @@ jobs:
         run: cd ports/cpp && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance
       - name: C++ header writes records and model files
         run: cd ports/cpp && mkdir -p out && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/write.cpp -o write-test && ./write-test out
+      - name: C++ WebSocket client framing (RFC 6455 examples)
+        run: cd ports/cpp && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/ws.cpp -o ws-test && ./ws-test tests/ws-cases.json
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "8.0.x" }
       - name: C# library passes the kit
