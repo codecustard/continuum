@@ -11,3 +11,5 @@ move/*/build/
 __pycache__/
 evals/portals/runs/
 !site/portals/build/
+ports/csharp/**/bin/
+ports/csharp/**/obj/

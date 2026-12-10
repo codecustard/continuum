@@ -22,6 +22,7 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 ## Grid games
 - [Layout on a grid](https://raw.githubusercontent.com/codecustard/continuum/main/docs/layout.md): continuum.layout/0, which cells get what, for block/voxel/tile games
 - [C++ header](https://raw.githubusercontent.com/codecustard/continuum/main/ports/cpp/include/continuum.hpp): reads worlds and things, rolls, licenses, layout; writes thing records and .vox/.glb models; no dependencies
+- [C# for Unity and .NET](https://raw.githubusercontent.com/codecustard/continuum/main/ports/csharp/README.md): the same as the C++ header as a netstandard2.1 library (validators, rolls, layout, model files, fetch/publish, server mode, Ed25519); no dependencies
 
 ## Library
 - [catalog.json](https://codecustard.github.io/continuum/catalog.json): every published record (worlds, take-outs, game records) with refs, words, components, license and reuse ([how to use it](https://raw.githubusercontent.com/codecustard/continuum/main/docs/catalog.md))

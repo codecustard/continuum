@@ -837,7 +837,8 @@
       "tests": [
         "packages/world/test/server.test.ts",
         "packages/relay/test/server-mode.test.ts",
-        "ports/cpp/tests/conformance.cpp"
+        "ports/cpp/tests/conformance.cpp",
+        "ports/csharp/Conformance/Program.cs"
       ],
       "conformance": [
         "server-relay"
@@ -946,6 +947,30 @@
       "path": "ports/cpp",
       "runner": "cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance",
       "runner_file": "ports/cpp/tests/conformance.cpp",
+      "sections": [
+        "caps",
+        "envelope",
+        "world-validate",
+        "thing-validate",
+        "encounter-validate",
+        "chunk-validate",
+        "hash",
+        "roll",
+        "license",
+        "layout",
+        "model-read",
+        "store",
+        "ed25519",
+        "witness-message",
+        "server-relay"
+      ]
+    },
+    {
+      "id": "csharp",
+      "name": "C# for Unity and .NET (`ports/csharp`)",
+      "path": "ports/csharp",
+      "runner": "dotnet run --project ports/csharp/Conformance -- conformance",
+      "runner_file": "ports/csharp/Conformance/Program.cs",
       "sections": [
         "caps",
         "envelope",
