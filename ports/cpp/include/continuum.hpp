@@ -1,5 +1,5 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
-// Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store, ed25519, witness-message, server-relay
+// Optional: continuum_ws.hpp (WebSocket client for server mode). Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store, ed25519, witness-message, server-relay
 // (conformance/README.md). Models: read_vox, glb_to_voxels. Fetch/publish with your own HTTP function: fetch_record, fetch_world, upload, publish_files. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Server mode (draft 0010): ed25519_sign/verify, make_server_envelope, check_server_envelope, visitor_action. Not here: takeout.
 //
 //   #include "continuum.hpp"
