@@ -1,0 +1,10 @@
+[
+  {
+    "schema": "continuum.place/0",
+    "place": "suikoi/world:the-pond",
+    "servers": [
+      { "name": "birdpals", "key": "<birdpals public key from --keygen>" },
+      { "name": "pixel-hop", "key": "<pixel-hop public key from --keygen>" }
+    ]
+  }
+]

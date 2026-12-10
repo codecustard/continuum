@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store.
+// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store, ed25519, witness-message, server-relay.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include <fstream>
@@ -197,5 +197,42 @@ int main(int argc, char** argv) {
     res.push_back({c["name"].str(), ok});
   }
   report("store", res);
+
+  auto unhex = [](const std::string& h) { std::string o; for (size_t i = 0; i + 1 < h.size(); i += 2) o += char(std::stoi(h.substr(i, 2), nullptr, 16)); return o; };
+  res.clear();
+  auto doc_ed = load("cases/ed25519.json");
+  for (auto& c : doc_ed["cases"].items()) {
+    auto& in = c["input"];
+    res.push_back({c["name"].str(), ed25519_verify(unhex(in["pub"].str()), unhex(in["msg"].str()), unhex(in["sig"].str())) == c["expect"].b});
+  }
+  report("ed25519", res);
+  res.clear();
+  auto doc_wm = load("cases/witness-message.json");
+  for (auto& c : doc_wm["cases"].items()) {
+    auto& in = c["input"];
+    res.push_back({c["name"].str(), witness_message(in["world"].str(), in["handle"].str(), in["verb"].str(), in["target"].str(""), in["seed"].str(), in["at"].str()) == c["expect"].str()});
+  }
+  report("witness-message", res);
+  res.clear();
+  {
+    auto doc = load("cases/server-relay.json");
+    for (auto& c : doc["cases"].items()) {
+      bool ok = false;
+      try {
+        auto& in = c["input"]; auto& e = c["expect"]; std::string g = c["group"].str();
+        if (g == "message") ok = server_message(in["place"].str(), in["from"].str(), (long long)in["n"].num(), in["at"].str(), in["body"].str()) == e.str();
+        else if (g == "envelope") { auto r = check_server_envelope(in["envelope"], doc["place"], in["last_n"].is_number() ? (long long)in["last_n"].n : -1); ok = r.ok == e["ok"].b && (r.ok ? r.t == e["t"].str() : r.error == e["error"].str()); }
+        else if (g == "visitor") ok = visitor_action(visitor_rules(in["rules"]), in["message"]) == e.str();
+        else if (g == "address") ok = player_address(in["id"].str(), in["server"].str()) == (e.is_null() ? "" : e.str());
+        else if (g == "home") ok = home_server(in.str()) == (e.is_null() ? "" : e.str());
+        else if (g == "same-roll") {
+          auto w = load(in["world"].str()); ok = true;
+          for (size_t i = 0; i < in["servers"].items().size(); i++) { auto o = roll(w, in["table"].str(), in["seed"].str()); ok = ok && o.entry == (int)e["entry"].num() && (e["size"].is_number() ? o.has_size && o.size == (long long)e["size"].num() : !o.has_size); }
+        }
+      } catch (std::exception& ex) { std::cout << "  " << ex.what() << "\n"; }
+      res.push_back({c["name"].str(), ok});
+    }
+  }
+  report("server-relay", res);
   return failed ? 1 : 0;
 }

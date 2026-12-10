@@ -33,7 +33,7 @@ A server sends one envelope per message:
 ```
 
 - `body` is the message as JSON **text**, signed as sent, so nobody has to agree on how to re-serialize JSON.
-- `n` counts up per server; a relay drops an envelope whose `n` isn't above the last one it accepted from that server.
+- `n` counts up per server, per connection: a relay drops an envelope whose `n` isn't above the last one it accepted on that connection. A server that reconnects (or restarts) may start again at 0.
 - `sig` signs these lines joined by `\n` (`serverMessage`):
 
 ```
@@ -45,7 +45,9 @@ continuum.server/0
 <body>
 ```
 
-A relay (and any server receiving relayed messages) checks in this order and stops at the first failure: **malformed** (shape, body over 8 KB) · **unsigned** · **wrong-place** · **unknown-server** (not in the place list) · **bad-signature** · **replay** · **bad-body** (not a JSON object with a string `t`). Reference: `checkServerEnvelope` in `packages/world`.
+A relay checks every envelope it receives in this order and stops at the first failure: **malformed** (shape, body over 8 KB) · **unsigned** · **wrong-place** · **unknown-server** (not in the place list) · **bad-signature** · **replay** · **bad-body** (not a JSON object with a string `t`). Reference: `checkServerEnvelope` in `packages/world`; C++: `check_server_envelope`.
+
+The relay's messages to a server are **not** signed envelopes: they are plain JSON on that server's own connection, which it trusts as its line to the relay. The one signed thing in them is a witness (signed by the relay's key, `relayKey` in `welcome`).
 
 ### Messages (bodies)
 
@@ -59,7 +61,18 @@ From a server, about its own players (ids are local: `pip`):
 | `act` | `player`, `verb`, `target`, `seed?`, `result?` | As in client mode; `seed: "relay"` asks for a witnessed seed. |
 | `leave` | — | The server leaves (all its players exit). |
 
-From the relay, to every server in the place: the same messages with `player` as an **address**, `pip@birdpals` (`playerAddress`). A relay-picked seed is witnessed exactly as today ([relay witness](../relay.md#relay-witness)), with the address as the handle.
+From the relay to a server (plain JSON on that server's connection; `player` is an **address**, `pip@birdpals`, from `playerAddress`):
+
+| `t` | Fields | When |
+| --- | --- | --- |
+| `welcome` | `place`, `relayKey` (raw Ed25519 public key, base64url), `servers` (names), `players` (each as in `entered`) | Answer to `join`. |
+| `entered` | `player`, `handle`, `look`, `place`, `at` | Another server's player arrived (`place`/`at` are null until it moves). |
+| `moved` | `player`, `place`, `at` | It moved. |
+| `exited` | `player` | It left (also sent for each of a server's players when that server leaves or drops). |
+| `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only if your visitor rules list `verb`. To the home server it also comes back with `home: true` (and its `req`, if the act had one). |
+| `error` | `error` | Your envelope was refused (the check names above) or a message was wrong (`join first`, `move needs a player of yours, place and at`, …). |
+
+A relay-picked seed is witnessed exactly as in client mode ([relay witness](../relay.md#relay-witness)), with the address as the handle.
 
 ### Results go home
 
@@ -83,7 +96,7 @@ The relay doesn't forward an `act` to a server whose rules don't list its verb, 
 
 ## Conformance
 
-New section `server-relay` (28 cases, generated from the reference): the signed text, each envelope check (including unsigned, unknown server, wrong key, changed body, replay), visitor rules (a verb outside them is ignored), addresses and home servers, and the same seed rolling the same outcome for two servers. Passes: reference (`packages/world`). Second implementation: wanted (C++ or Godot, for an MMO server).
+New section `server-relay` (28 cases, generated from the reference): the signed text, each envelope check (including unsigned, unknown server, wrong key, changed body, replay), visitor rules (a verb outside them is ignored), addresses and home servers, and the same seed rolling the same outcome for two servers. Passes: reference (`packages/world`) and the C++ header (`ports/cpp`, with its own Ed25519).
 
 ## Reference
 

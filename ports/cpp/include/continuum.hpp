@@ -1,6 +1,6 @@
 // continuum.hpp: Continuum for C++17, header-only, no dependencies.
-// Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store
-// (conformance/README.md). Models: read_vox, glb_to_voxels. Fetch/publish with your own HTTP function: fetch_record, fetch_world, upload, publish_files. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Not here (use the reference or port them): ed25519, witness-message, takeout.
+// Conformance sections: hash, roll, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store, ed25519, witness-message, server-relay
+// (conformance/README.md). Models: read_vox, glb_to_voxels. Fetch/publish with your own HTTP function: fetch_record, fetch_world, upload, publish_files. Publishing: json::stringify, make_thing_record, write_vox, write_glb (tests/write.cpp). Server mode (draft 0010): ed25519_sign/verify, make_server_envelope, check_server_envelope, visitor_action. Not here: takeout.
 //
 //   #include "continuum.hpp"
 //   auto world = continuum::json::parse(text);          // any continuum.content/0 record
@@ -1544,6 +1544,272 @@ inline std::pair<bool, std::string> publish_files(const std::vector<PublishFile>
     stored[files[i].name] = StoredFile{hashed[i].second, u.ref, u.has_end, u.end_epoch};
   }
   return {true, ""};
+}
+
+// ---------------------------------------------------------------- ed25519 (sign and verify) + sha512
+// RFC 8032 Ed25519, written for this header after TweetNaCl's public-domain layout (16-bit limbs, constant-time
+// ladder). No dependency. Keys: a 32-byte seed (keep it secret, on the server only) and a 32-byte public key,
+// written as base64url without padding in place lists. Conformance: ed25519, server-relay.
+namespace detail {
+inline void sha512_blocks(uint64_t h[8], const unsigned char* m, size_t n) {
+  static const uint64_t K[80] = {0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL, 0xb5c0fbcfec4d3b2fULL, 0xe9b5dba58189dbbcULL, 0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL, 0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL, 0xd807aa98a3030242ULL, 0x12835b0145706fbeULL, 0x243185be4ee4b28cULL, 0x550c7dc3d5ffb4e2ULL, 0x72be5d74f27b896fULL, 0x80deb1fe3b1696b1ULL, 0x9bdc06a725c71235ULL, 0xc19bf174cf692694ULL, 0xe49b69c19ef14ad2ULL, 0xefbe4786384f25e3ULL, 0x0fc19dc68b8cd5b5ULL, 0x240ca1cc77ac9c65ULL, 0x2de92c6f592b0275ULL, 0x4a7484aa6ea6e483ULL, 0x5cb0a9dcbd41fbd4ULL, 0x76f988da831153b5ULL, 0x983e5152ee66dfabULL, 0xa831c66d2db43210ULL, 0xb00327c898fb213fULL, 0xbf597fc7beef0ee4ULL, 0xc6e00bf33da88fc2ULL, 0xd5a79147930aa725ULL, 0x06ca6351e003826fULL, 0x142929670a0e6e70ULL, 0x27b70a8546d22ffcULL, 0x2e1b21385c26c926ULL, 0x4d2c6dfc5ac42aedULL, 0x53380d139d95b3dfULL, 0x650a73548baf63deULL, 0x766a0abb3c77b2a8ULL, 0x81c2c92e47edaee6ULL, 0x92722c851482353bULL, 0xa2bfe8a14cf10364ULL, 0xa81a664bbc423001ULL, 0xc24b8b70d0f89791ULL, 0xc76c51a30654be30ULL, 0xd192e819d6ef5218ULL, 0xd69906245565a910ULL, 0xf40e35855771202aULL, 0x106aa07032bbd1b8ULL, 0x19a4c116b8d2d0c8ULL, 0x1e376c085141ab53ULL, 0x2748774cdf8eeb99ULL, 0x34b0bcb5e19b48a8ULL, 0x391c0cb3c5c95a63ULL, 0x4ed8aa4ae3418acbULL, 0x5b9cca4f7763e373ULL, 0x682e6ff3d6b2b8a3ULL, 0x748f82ee5defb2fcULL, 0x78a5636f43172f60ULL, 0x84c87814a1f0ab72ULL, 0x8cc702081a6439ecULL, 0x90befffa23631e28ULL, 0xa4506cebde82bde9ULL, 0xbef9a3f7b2c67915ULL, 0xc67178f2e372532bULL, 0xca273eceea26619cULL, 0xd186b8c721c0c207ULL, 0xeada7dd6cde0eb1eULL, 0xf57d4f7fee6ed178ULL, 0x06f067aa72176fbaULL, 0x0a637dc5a2c898a6ULL, 0x113f9804bef90daeULL, 0x1b710b35131c471bULL, 0x28db77f523047d84ULL, 0x32caab7b40c72493ULL, 0x3c9ebe0a15c9bebcULL, 0x431d67c49c100d4cULL, 0x4cc5d4becb3e42b6ULL, 0x597f299cfc657e2aULL, 0x5fcb6fab3ad6faecULL, 0x6c44198c4a475817ULL};
+  auto rotr = [](uint64_t x, int c) { return (x >> c) | (x << (64 - c)); };
+  for (size_t off = 0; off + 128 <= n; off += 128) {
+    uint64_t w[80];
+    for (int i = 0; i < 16; i++) { w[i] = 0; for (int j = 0; j < 8; j++) w[i] = (w[i] << 8) | m[off + 8 * i + j]; }
+    for (int i = 16; i < 80; i++) {
+      uint64_t s0 = rotr(w[i - 15], 1) ^ rotr(w[i - 15], 8) ^ (w[i - 15] >> 7), s1 = rotr(w[i - 2], 19) ^ rotr(w[i - 2], 61) ^ (w[i - 2] >> 6);
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    uint64_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (int i = 0; i < 80; i++) {
+      uint64_t t1 = hh + (rotr(e, 14) ^ rotr(e, 18) ^ rotr(e, 41)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
+      uint64_t t2 = (rotr(a, 28) ^ rotr(a, 34) ^ rotr(a, 39)) + ((a & b) ^ (a & c) ^ (b & c));
+      hh = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
+    }
+    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+  }
+}
+inline std::array<unsigned char, 64> sha512_raw(const std::string& data) {
+  uint64_t h[8] = {0x6a09e667f3bcc908ULL, 0xbb67ae8584caa73bULL, 0x3c6ef372fe94f82bULL, 0xa54ff53a5f1d36f1ULL, 0x510e527fade682d1ULL, 0x9b05688c2b3e6c1fULL, 0x1f83d9abfb41bd6bULL, 0x5be0cd19137e2179ULL};
+  std::string m = data; uint64_t bits = uint64_t(data.size()) * 8;
+  m += char(0x80); while (m.size() % 128 != 112) m += char(0);
+  for (int i = 0; i < 8; i++) m += char(0);
+  for (int i = 7; i >= 0; i--) m += char((bits >> (8 * i)) & 0xff);
+  sha512_blocks(h, reinterpret_cast<const unsigned char*>(m.data()), m.size());
+  std::array<unsigned char, 64> out{};
+  for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) out[8 * i + j] = (unsigned char)(h[i] >> (56 - 8 * j));
+  return out;
+}
+namespace ed {
+using gf = std::array<int64_t, 16>;
+inline const gf& gf0() { static const gf v{}; return v; }
+inline const gf& gf1() { static const gf v{1}; return v; }
+inline const gf& D() { static const gf v{0x78a3, 0x1359, 0x4dca, 0x75eb, 0xd8ab, 0x4141, 0x0a4d, 0x0070, 0xe898, 0x7779, 0x4079, 0x8cc7, 0xfe73, 0x2b6f, 0x6cee, 0x5203}; return v; }
+inline const gf& D2() { static const gf v{0xf159, 0x26b2, 0x9b94, 0xebd6, 0xb156, 0x8283, 0x149a, 0x00e0, 0xd130, 0xeef3, 0x80f2, 0x198e, 0xfce7, 0x56df, 0xd9dc, 0x2406}; return v; }
+inline const gf& X() { static const gf v{0xd51a, 0x8f25, 0x2d60, 0xc956, 0xa7b2, 0x9525, 0xc760, 0x692c, 0xdc5c, 0xfdd6, 0xe231, 0xc0a4, 0x53fe, 0xcd6e, 0x36d3, 0x2169}; return v; }
+inline const gf& Y() { static const gf v{0x6658, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666}; return v; }
+inline const gf& I() { static const gf v{0xa0b0, 0x4a0e, 0x1b27, 0xc4ee, 0xe478, 0xad2f, 0x1806, 0x2f43, 0xd7a7, 0x3dfb, 0x0099, 0x2b4d, 0xdf0b, 0x4fc1, 0x2480, 0x2b83}; return v; }
+inline void car(gf& o) {
+  for (int i = 0; i < 16; i++) {
+    o[i] += (int64_t(1) << 16);
+    int64_t c = o[i] >> 16;
+    o[(i + 1) * (i < 15)] += c - 1 + 37 * (c - 1) * (i == 15);
+    o[i] -= c * 65536;
+  }
+}
+inline void sel(gf& p, gf& q, int b) {
+  int64_t c = ~(int64_t(b) - 1);
+  for (int i = 0; i < 16; i++) { int64_t t = c & (p[i] ^ q[i]); p[i] ^= t; q[i] ^= t; }
+}
+inline void pack(unsigned char* o, const gf& n) {
+  gf m{}, t = n;
+  car(t); car(t); car(t);
+  for (int j = 0; j < 2; j++) {
+    m[0] = t[0] - 0xffed;
+    for (int i = 1; i < 15; i++) { m[i] = t[i] - 0xffff - ((m[i - 1] >> 16) & 1); m[i - 1] &= 0xffff; }
+    m[15] = t[15] - 0x7fff - ((m[14] >> 16) & 1);
+    int b = int((m[15] >> 16) & 1);
+    m[14] &= 0xffff;
+    sel(t, m, 1 - b);
+  }
+  for (int i = 0; i < 16; i++) { o[2 * i] = (unsigned char)(t[i] & 0xff); o[2 * i + 1] = (unsigned char)(t[i] >> 8); }
+}
+inline bool neq(const gf& a, const gf& b) { unsigned char c[32], d[32]; pack(c, a); pack(d, b); int r = 0; for (int i = 0; i < 32; i++) r |= c[i] ^ d[i]; return r != 0; }
+inline int par(const gf& a) { unsigned char d[32]; pack(d, a); return d[0] & 1; }
+inline void unpack(gf& o, const unsigned char* n) { for (int i = 0; i < 16; i++) o[i] = n[2 * i] + (int64_t(n[2 * i + 1]) << 8); o[15] &= 0x7fff; }
+inline void A(gf& o, const gf& a, const gf& b) { for (int i = 0; i < 16; i++) o[i] = a[i] + b[i]; }
+inline void Z(gf& o, const gf& a, const gf& b) { for (int i = 0; i < 16; i++) o[i] = a[i] - b[i]; }
+inline void M(gf& o, const gf& a, const gf& b) {
+  int64_t t[31] = {0};
+  for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) t[i + j] += a[i] * b[j];
+  for (int i = 0; i < 15; i++) t[i] += 38 * t[i + 16];
+  for (int i = 0; i < 16; i++) o[i] = t[i];
+  car(o); car(o);
+}
+inline void S(gf& o, const gf& a) { M(o, a, a); }
+inline void inv(gf& o, const gf& in) { gf c = in; for (int a = 253; a >= 0; a--) { S(c, c); if (a != 2 && a != 4) M(c, c, in); } o = c; }
+inline void pow2523(gf& o, const gf& in) { gf c = in; for (int a = 250; a >= 0; a--) { S(c, c); if (a != 1) M(c, c, in); } o = c; }
+using pt = std::array<gf, 4>;
+inline void add(pt& p, const pt& q) {
+  gf a, b, c, d, t, e, f, g, h;
+  Z(a, p[1], p[0]); Z(t, q[1], q[0]); M(a, a, t);
+  A(b, p[0], p[1]); A(t, q[0], q[1]); M(b, b, t);
+  M(c, p[3], q[3]); M(c, c, D2());
+  M(d, p[2], q[2]); A(d, d, d);
+  Z(e, b, a); Z(f, d, c); A(g, d, c); A(h, b, a);
+  M(p[0], e, f); M(p[1], h, g); M(p[2], g, f); M(p[3], e, h);
+}
+inline void cswap(pt& p, pt& q, int b) { for (int i = 0; i < 4; i++) sel(p[i], q[i], b); }
+inline void pack_pt(unsigned char* r, const pt& p) { gf tx, ty, zi; inv(zi, p[2]); M(tx, p[0], zi); M(ty, p[1], zi); pack(r, ty); r[31] ^= (unsigned char)(par(tx) << 7); }
+inline void scalarmult(pt& p, pt& q, const unsigned char* s) {
+  p = {gf0(), gf1(), gf1(), gf0()};
+  for (int i = 255; i >= 0; --i) { int b = (s[i / 8] >> (i & 7)) & 1; cswap(p, q, b); add(q, p); add(p, p); cswap(p, q, b); }
+}
+inline void scalarbase(pt& p, const unsigned char* s) { pt q; q[0] = X(); q[1] = Y(); q[2] = gf1(); M(q[3], X(), Y()); scalarmult(p, q, s); }
+inline const int64_t* L() { static const int64_t l[32] = {0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10}; return l; }
+inline void modL(unsigned char* r, int64_t x[64]) {
+  int64_t carry; int i, j;
+  for (i = 63; i >= 32; --i) {
+    carry = 0;
+    for (j = i - 32; j < i - 12; ++j) { x[j] += carry - 16 * x[i] * L()[j - (i - 32)]; carry = (x[j] + 128) >> 8; x[j] -= carry * 256; }
+    x[j] += carry; x[i] = 0;
+  }
+  carry = 0;
+  for (j = 0; j < 32; j++) { x[j] += carry - (x[31] >> 4) * L()[j]; carry = x[j] >> 8; x[j] &= 255; }
+  for (j = 0; j < 32; j++) x[j] -= carry * L()[j];
+  for (i = 0; i < 32; i++) { x[i + 1] += x[i] >> 8; r[i] = (unsigned char)(x[i] & 255); }
+}
+inline void reduce(unsigned char* r) { int64_t x[64]; for (int i = 0; i < 64; i++) x[i] = r[i]; for (int i = 0; i < 64; i++) r[i] = 0; modL(r, x); }
+inline bool unpackneg(pt& r, const unsigned char* p) {
+  gf t, chk, num, den, den2, den4, den6;
+  r[2] = gf1(); unpack(r[1], p);
+  S(num, r[1]); M(den, num, D()); Z(num, num, r[2]); A(den, r[2], den);
+  S(den2, den); S(den4, den2); M(den6, den4, den2); M(t, den6, num); M(t, t, den);
+  pow2523(t, t); M(t, t, num); M(t, t, den); M(t, t, den); M(r[0], t, den);
+  S(chk, r[0]); M(chk, chk, den);
+  if (neq(chk, num)) M(r[0], r[0], I());
+  S(chk, r[0]); M(chk, chk, den);
+  if (neq(chk, num)) return false;
+  if (par(r[0]) == (p[31] >> 7)) Z(r[0], gf0(), r[0]);
+  M(r[3], r[0], r[1]);
+  return true;
+}
+inline bool s_below_L(const unsigned char* s) { // RFC 8032: reject S >= L
+  for (int i = 31; i >= 0; i--) { if (s[i] < L()[i]) return true; if (s[i] > L()[i]) return false; }
+  return false;
+}
+} // namespace ed
+} // namespace detail
+
+/** The 32-byte public key for a 32-byte secret seed (raw bytes in, raw bytes out). Empty if the seed isn't 32 bytes. */
+inline std::string ed25519_public_key(const std::string& seed) {
+  if (seed.size() != 32) return "";
+  auto d = detail::sha512_raw(seed);
+  d[0] &= 248; d[31] &= 127; d[31] |= 64;
+  detail::ed::pt p; unsigned char pk[32];
+  detail::ed::scalarbase(p, d.data()); detail::ed::pack_pt(pk, p);
+  return std::string(reinterpret_cast<char*>(pk), 32);
+}
+/** Sign msg with a 32-byte seed: a 64-byte signature (raw). Empty if the seed isn't 32 bytes. */
+inline std::string ed25519_sign(const std::string& seed, const std::string& msg) {
+  namespace e = detail::ed;
+  if (seed.size() != 32) return "";
+  std::string pk = ed25519_public_key(seed);
+  auto d = detail::sha512_raw(seed);
+  d[0] &= 248; d[31] &= 127; d[31] |= 64;
+  auto rr = detail::sha512_raw(std::string(reinterpret_cast<const char*>(d.data()) + 32, 32) + msg);
+  unsigned char r[64]; std::memcpy(r, rr.data(), 64); e::reduce(r);
+  e::pt p; unsigned char sig[64];
+  e::scalarbase(p, r); e::pack_pt(sig, p);
+  auto hh = detail::sha512_raw(std::string(reinterpret_cast<char*>(sig), 32) + pk + msg);
+  unsigned char h[64]; std::memcpy(h, hh.data(), 64); e::reduce(h);
+  int64_t x[64] = {0};
+  for (int i = 0; i < 32; i++) x[i] = r[i];
+  for (int i = 0; i < 32; i++) for (int j = 0; j < 32; j++) x[i + j] += int64_t(h[i]) * d[j];
+  e::modL(sig + 32, x);
+  return std::string(reinterpret_cast<char*>(sig), 64);
+}
+/** Check a 64-byte signature of msg by a 32-byte public key (raw bytes). */
+inline bool ed25519_verify(const std::string& pub, const std::string& msg, const std::string& sig) {
+  namespace e = detail::ed;
+  if (pub.size() != 32 || sig.size() != 64) return false;
+  const unsigned char* s = reinterpret_cast<const unsigned char*>(sig.data());
+  if (!e::s_below_L(s + 32)) return false;
+  e::pt q, p;
+  if (!e::unpackneg(q, reinterpret_cast<const unsigned char*>(pub.data()))) return false;
+  auto hh = detail::sha512_raw(sig.substr(0, 32) + pub + msg);
+  unsigned char h[64]; std::memcpy(h, hh.data(), 64); e::reduce(h);
+  e::scalarmult(p, q, h);
+  e::pt b; e::scalarbase(b, s + 32);
+  e::add(p, b);
+  unsigned char t[32]; e::pack_pt(t, p);
+  int r = 0; for (int i = 0; i < 32; i++) r |= t[i] ^ s[i];
+  return r == 0;
+}
+/** base64url without padding, both ways (keys and signatures in place lists and envelopes). Decode: empty + false on bad input. */
+inline std::string b64url_encode(const std::string& raw) {
+  static const char* A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  std::string out; int val = 0, bits = -6;
+  for (unsigned char ch : raw) { val = ((val << 8) | ch) & 0xffffff; bits += 8; while (bits >= 0) { out += A[(val >> bits) & 0x3f]; bits -= 6; } }
+  if (bits > -6) out += A[(val << (-bits)) & 0x3f];
+  return out;
+}
+inline bool b64url_decode(const std::string& in, std::string& out) {
+  out.clear(); int val = 0, bits = -8;
+  for (unsigned char c : in) {
+    int d = c >= 'A' && c <= 'Z' ? c - 'A' : c >= 'a' && c <= 'z' ? c - 'a' + 26 : c >= '0' && c <= '9' ? c - '0' + 52 : c == '-' || c == '+' ? 62 : c == '_' || c == '/' ? 63 : c == '=' ? -2 : -1;
+    if (d == -2) break;
+    if (d < 0) { out.clear(); return false; }
+    val = ((val << 6) | d) & 0xffffff; bits += 6;
+    if (bits >= 0) { out += char((val >> bits) & 0xff); bits -= 8; }
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------- server-relay (draft 0010: game servers in a shared place)
+// Same rules as packages/world/src/server.ts. docs/mmo.md has the walkthrough.
+struct ServerCheck { bool ok = false; std::string error, t; json::Value body; }; // error: malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body
+namespace detail {
+inline bool server_name(const std::string& s) { return match(s, "[a-z0-9][a-z0-9-]{0,63}"); }
+inline bool server_verb(const std::string& s) { return match(s, "([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}"); }
+struct ServerLimits { static constexpr size_t body_bytes = 8 * 1024, players_per_server = 64, visitor_verbs = 32; };
+} // namespace detail
+/** The exact text a server signs: these lines joined by "\n", the body last, as sent. */
+inline std::string server_message(const std::string& place, const std::string& from, long long n, const std::string& at, const std::string& body) {
+  return "continuum.server/0\n" + place + "\n" + from + "\n" + std::to_string(n) + "\n" + at + "\n" + body;
+}
+/** The exact text a relay signs for a relay-picked seed (a witness). target "" for none. */
+inline std::string witness_message(const std::string& world, const std::string& handle, const std::string& verb, const std::string& target, const std::string& seed, const std::string& at) {
+  return "continuum.witness/0\n" + world + "\n" + handle + "\n" + verb + "\n" + target + "\n" + seed + "\n" + at;
+}
+/** A signed envelope for one message (body: the message as JSON text). seed: your server's 32-byte Ed25519 seed. n must rise each message. */
+inline json::Value make_server_envelope(const std::string& place, const std::string& from, long long n, const std::string& at, const std::string& body, const std::string& seed) {
+  return json::Value(json::Object{{"v", "continuum.server/0"}, {"place", place}, {"from", from}, {"n", double(n)}, {"at", at}, {"body", body},
+    {"sig", b64url_encode(ed25519_sign(seed, server_message(place, from, n, at, body)))}});
+}
+/** Check one envelope against the place list ({place, servers: [{name, key}]}) and the last counter seen from its sender.
+ *  First failure wins, in the order malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body. */
+inline ServerCheck check_server_envelope(const json::Value& e, const json::Value& list, long long last_n = -1) {
+  ServerCheck r;
+  auto fail = [&](const char* why) { r.error = why; return r; };
+  const json::Value& n = e["n"];
+  if (!e.is_object() || e["v"].str() != "continuum.server/0" || !e["place"].is_string() || !e["from"].is_string() || !detail::server_name(e["from"].s)
+      || !detail::is_int(n) || n.n < 0 || n.n > 9007199254740991.0 || !e["at"].is_string() || !detail::match(e["at"].s, "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})")
+      || !e["body"].is_string() || e["body"].s.size() > detail::ServerLimits::body_bytes) return fail("malformed");
+  if (!e["sig"].is_string() || e["sig"].s.empty()) return fail("unsigned");
+  if (e["place"].s != list["place"].str()) return fail("wrong-place");
+  const json::Value* server = nullptr;
+  for (auto& s : list["servers"].items()) if (s["name"].is_string() && s["name"].s == e["from"].s) { server = &s; break; }
+  if (!server) return fail("unknown-server");
+  std::string key, sig;
+  if (!b64url_decode((*server)["key"].str(), key) || !b64url_decode(e["sig"].s, sig) || !ed25519_verify(key, server_message(e["place"].s, e["from"].s, (long long)n.n, e["at"].s, e["body"].s), sig)) return fail("bad-signature");
+  if ((long long)n.n <= last_n) return fail("replay");
+  try { r.body = json::parse(e["body"].s); } catch (...) { return fail("bad-body"); }
+  if (!r.body.is_object() || !r.body["t"].is_string()) return fail("bad-body");
+  r.ok = true; r.t = r.body["t"].s; return r;
+}
+/** A player's address in a shared place ("pip@birdpals"), or "" if id or server isn't a slug. */
+inline std::string player_address(const std::string& id, const std::string& server) { return detail::server_name(id) && detail::server_name(server) ? id + "@" + server : ""; }
+/** The home server of an address ("pip@birdpals" -> "birdpals"), or "" if it isn't one. */
+inline std::string home_server(const std::string& address) {
+  auto at = address.find('@');
+  if (at == std::string::npos || !detail::server_name(address.substr(0, at)) || !detail::server_name(address.substr(at + 1))) return "";
+  return address.substr(at + 1);
+}
+/** What to do with a visitor's message by your visitor rules: enter/exit/move apply; an act applies only if its verb is listed; else ignore. */
+inline std::string visitor_action(const std::vector<std::string>& rules, const json::Value& msg) {
+  std::string t = msg["t"].str();
+  if (t == "enter" || t == "exit" || t == "move") return "apply";
+  if (t == "act" && msg["verb"].is_string() && detail::server_verb(msg["verb"].s)) return std::find(rules.begin(), rules.end(), msg["verb"].s) != rules.end() ? "apply" : "ignore";
+  return "ignore";
+}
+/** Your visitor rules as you declare them in join: valid verbs only, no repeats, at most 32. */
+inline std::vector<std::string> visitor_rules(const json::Value& v) {
+  std::vector<std::string> out;
+  for (auto& x : v.items()) if (x.is_string() && detail::server_verb(x.s) && std::find(out.begin(), out.end(), x.s) == out.end()) out.push_back(x.s);
+  if (out.size() > detail::ServerLimits::visitor_verbs) out.resize(detail::ServerLimits::visitor_verbs);
+  return out;
 }
 
 } // namespace continuum

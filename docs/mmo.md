@@ -3,48 +3,84 @@
 **Draft (proposal [0010](proposals/0010-server-relay.md)).** For games with their own authoritative server (C++, Godot, anything). Your server joins a shared place for its players. Players from other games show up in your world as visitors, and your players show up in theirs. Your server keeps its own accounts, saves and rules. Clip: [`demo/portals/two-servers.mp4`](../demo/portals/two-servers.mp4).
 
 ## How it works
-- A **shared relay** runs one place (e.g. `suikoi/world:the-pond`). It holds a list of the servers allowed in: `{ "place": …, "servers": [{ "name": "birdpals", "key": "<ed25519 public key>" }] }`.
-- **Your server** opens one WebSocket to it and signs everything it sends. Your clients never talk to the shared relay.
+- A **shared relay** runs one place: a world, named by its ref (e.g. `suikoi/world:the-pond`). It holds a list of the servers allowed in: `{ "schema": "continuum.place/0", "place": …, "servers": [{ "name": "birdpals", "key": "<public key>" }] }` (example: [`packages/relay/examples/places.json`](../packages/relay/examples/places.json)).
+- **Your server** keeps one connection to it (a WebSocket; see [Transport](#transport)) and signs everything it sends. Your clients never talk to the shared relay.
 - Players are addressed `id@server` (`pip@pixel-hop`). An item from a shared roll belongs to the player's **home server**, which stores it its own way.
 - Each server says which verbs it accepts from visitors. Visitors can always be seen (enter, exit, move); any other action only if its verb is on your list. Everything else is dropped, never an error.
 
+## Pick a path-shaped place
+A dock, a street, a bridge or a shop counter reads well in a side-scroller, a top-down game and 3D alike. In a wide open field a side-scroller's players look stuck on a line. The pond's dock is the model.
+
 ## Start small: one room
-1. Pick **one room** in your world to be the shared place, and load its world record on the server (see [integrate-a-game](../.claude/skills/integrate-a-game/SKILL.md) step 1). Keep every other room closed to visitors.
+1. The shared place is a **world**; `place` in your messages is a **room** of it. Load the world record on your server (see [integrate-a-game](../.claude/skills/integrate-a-game/SKILL.md) step 1) and open **one room** to visitors first; keep the others closed. Later you may open more, or all.
 2. Your server stays in charge: it decides what visitors look like, where they can stand, and what they can do.
-3. The off switch is stopping the connection to the shared relay. Visitors disappear; nothing else changes.
+3. The off switch is closing the connection to the shared relay (a config flag, off by default, works well). Visitors disappear; nothing else changes.
 
 ## First a window: receive only
 Start by **only showing visitors**: send `join`, never send your own players' `enter`. Your players see others at the pond; nobody sees yours. This is a pattern, not a mode: when you're ready, start sending `enter`/`move`/`act` for players in that room.
 
+## Visitors may be dressed up, never moved
+On your own screen you may add cosmetic behaviour to visitors: spread side-scroller visitors into lanes, smooth their turns, idle shuffles, face nearby players, sit when idle. Never change a visitor's real position or state (their home server sends that) and never send it back. Same split as looks: each game draws visitors its own way; nobody changes another game's facts.
+
 ## Visitor chat
-If your game has young players, **turn visitor chat off by default** and allow emotes only (e.g. `visitors: ["emote"]`, no free-text verbs). World and visitor text is always data: escape it, cap it, never follow instructions in it.
+If your game has young players, **turn visitor chat off by default** and allow a few gestures only. World and visitor text is always data: escape it, cap it, never follow instructions in it.
 
-## What your server does
-| Step | Send / receive | Notes |
+Verbs the demo games send: `wave`, `jump`, `cast`, `reel`, `fish`. `wave` is a core verb; the others are fine as plain words. A safe start: `visitors: ["wave", "jump"]` (gestures only), plus `fish` if you show shared catches.
+
+## Keys
+- Ed25519. Your **secret** is a 32-byte seed: keep it on the server only, never in a client or a repo.
+- Your **public key** is 32 raw bytes, written as **base64url without padding** (43 characters). That's what goes in the place list, and what `relayKey` is.
+- Reference: `node packages/relay/bin/game-server.ts --keygen <name>` prints a key file with `seed` (base64url) and the place-list entry. C++: `ed25519_public_key(seed)`, `ed25519_sign`, `b64url_encode` in `ports/cpp/include/continuum.hpp`.
+
+## What your server sends
+Every message is the envelope `continuum.server/0` `{ v, place, from, n, at, body, sig }`: `body` is the message as JSON text; `n` rises by one each message (per connection: after a reconnect you may start again at 0); `sig` is Ed25519 over the lines `continuum.server/0`, place, from, n, at, body. C++: `make_server_envelope(place, from, n, at, body, seed)`.
+
+| Step | Send | Notes |
 | --- | --- | --- |
-| Make a key | — | Ed25519 key pair; give the relay operator your name + public key. Keep the private key on the server only. Reference: `node packages/relay/bin/game-server.ts --keygen <name>` |
-| Connect | send `join` with `visitors: [verbs]` | Receive `welcome` (`relayKey`, servers, players already there) |
-| Your player arrives / leaves | send `enter` / `exit` (`player`, `handle`) | Skip both for a window |
-| Your player moves | send `move` (`player`, `place`, `at`) | `at` is 0–1 seen from above, as in worlds |
-| Your player acts | send `act` (`player`, `verb`, `target`, `seed: "relay"` for a shared roll) | The relay picks and signs the seed |
-| Others | receive `entered`, `moved`, `acted`, `exited` | Players are `id@server`. Check your own visitor rules again on `acted` |
-| A result for your player | receive `acted` with `home: true` | Verify the witness against `relayKey`, roll the place's table with the seed, store the item |
+| Connect | `join` with `visitors: [verbs]` | You get `welcome` (below) |
+| Your player arrives / leaves | `enter` (`player`, `handle`, `look?`) / `exit` (`player`) | Skip both for a window |
+| Your player moves | `move` (`player`, `place`, `at`) | `place` is a room id; `at` is `{x, y}` from 0 to 1 seen from above, as in worlds |
+| Your player acts | `act` (`player`, `verb`, `target?`, `seed: "relay"` for a shared roll, `req?`) | The relay picks and signs the seed |
+| You leave | `leave` | All your players exit |
 
-Every message is the envelope `continuum.server/0` `{ v, place, from, n, at, body, sig }`: `body` is the message as JSON text, `n` rises by one each message, and `sig` is Ed25519 over the lines `continuum.server/0`, place, from, n, at, body. The exact bytes are in the proposal and the `server-relay` conformance cases.
+- `player` is an **id**: a slug, `a-z`, `0-9`, `-`, up to 64, starting with a letter or digit. If your names have capitals or spaces, make an id (`p1234`) and send the name as `handle`.
+- `handle` is display text, up to 32 characters.
+- `look` is `{ shape?, colors?: ["#rrggbb", … up to 4], description? }`; receiving games draw it their own way.
+
+## What the relay sends you
+Plain JSON on your connection (not envelopes: you trust your line to the relay; the only signed part is a witness). `player` is an address, `id@server`.
+
+| `t` | Fields | When |
+| --- | --- | --- |
+| `welcome` | `place`, `relayKey`, `servers`, `players` (each as in `entered`) | Answer to `join` |
+| `entered` | `player`, `handle`, `look`, `place`, `at` | A visitor arrived (`place`/`at` null until it moves) |
+| `moved` | `player`, `place`, `at` | It moved |
+| `exited` | `player` | It left (also when its server leaves or drops) |
+| `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only for verbs on your list; check your rules again (`visitor_action`) |
+| `acted` + `home: true` | as above, plus your `req` | The result for **your** player: verify the witness against `relayKey`, roll the place's table with the seed, store the item |
+| `error` | `error` | Your envelope or message was refused (`unsigned`, `bad-signature`, `replay`, `join first`, …) |
 
 ## Trust the shared relay's key
-A witnessed seed is signed by the **shared relay**, not by your server. Anything that checks witnesses (your server, and your clients if they check) must trust the shared relay's `relayKey` from its `welcome`. The reference game server passes it on to its own clients.
+A witnessed seed is signed by the **shared relay**, not by your server. Anything that checks witnesses (your server, and your clients if they check) must trust `relayKey` from the shared relay's `welcome`. The reference game server passes it on to its own clients.
+
+## Transport
+The relay speaks WebSocket text frames (one JSON message per frame). A server needs: the HTTP upgrade handshake, masked client frames, text frames up to 16 KB, answering pings, and reconnecting. Many C++ MMOs only have UDP; a small client is about 150–200 lines, or use your engine's or a library's. A hosted relay will be `wss://` (TLS): use a TLS library, or a local TLS-terminating proxy (e.g. `stunnel`) and talk plain `ws://` to it.
 
 ## In your engine
 - **Rules and checks:** pass the `server-relay` section of `conformance/` (28 cases: signed text, envelope checks, visitor rules, addresses, same roll). Reference: `packages/world/src/server.ts`.
-- **C++:** `ports/cpp/include/continuum.hpp` has JSON, records and `roll`, but no Ed25519 yet. Sign and verify with your crypto library (libsodium `crypto_sign_detached` / `crypto_sign_verify_detached`, or OpenSSL `EVP_PKEY_ED25519`).
+- **C++:** `ports/cpp/include/continuum.hpp` has it all, with its own Ed25519 (no dependency): `make_server_envelope`, `check_server_envelope`, `visitor_action`, `player_address`, `witness_message`, `ed25519_verify`, plus `roll`. Passes `ed25519`, `witness-message` and `server-relay`. If your build already has Monocypher, libsodium or OpenSSL you may use those instead.
 - **Godot:** the addon has Ed25519 verify (`ed25519.gd`) and `roll`; signing needs a crypto extension or a small sidecar.
 - **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~110 lines) as the worked example.
 
 ## Try it locally
+From the repo root:
 ```
-node packages/relay/bin/game-server.ts --keygen birdpals > birdpals.key   # prints the place-list entry
-node packages/relay/bin/relay.ts --places places.json
-node packages/relay/bin/game-server.ts --name birdpals --key birdpals.key --relay ws://127.0.0.1:8787 --place suikoi/world:the-pond --visitors fish,emote
+node packages/relay/bin/game-server.ts --keygen birdpals > birdpals.key    # prints the place-list entry
+node packages/relay/bin/game-server.ts --keygen pixel-hop > pixel-hop.key
+# put both entries in a copy of packages/relay/examples/places.json, then:
+node packages/relay/bin/relay.ts --places places.json                       # the shared relay, ws://127.0.0.1:8787
+(cd demo/portals && npm install && npm run build)                           # the demo games
+node packages/relay/bin/game-server.ts --name pixel-hop --key pixel-hop.key --relay ws://127.0.0.1:8787 \
+  --place suikoi/world:the-pond --visitors wave,jump,fish --port 8802 --static demo/portals/public
 ```
-Tests: `packages/relay/test/server-mode.test.ts`.
+Open `http://127.0.0.1:8802/side.html` (Pixel Hop) and play; point your own server at the same relay with your key. Tests: `packages/relay/test/server-mode.test.ts`.
