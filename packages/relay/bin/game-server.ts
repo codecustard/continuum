@@ -12,13 +12,17 @@ const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); ret
 const keygen = arg('keygen');
 if (keygen) {
   const k = generateKeyPairSync('ed25519');
-  console.log(JSON.stringify({ name: keygen, private: k.privateKey.export({ format: 'pem', type: 'pkcs8' }).toString() }));
-  console.error(`place list entry: ${JSON.stringify({ name: keygen, key: (k.publicKey.export({ format: 'jwk' }) as any).x })}`);
+  const jwk = k.privateKey.export({ format: 'jwk' }) as { d: string; x: string };
+  // seed: the 32-byte secret, base64url (what a C++ server keeps); key: the public key for the place list
+  console.log(JSON.stringify({ name: keygen, seed: jwk.d, key: jwk.x }));
+  console.error(`place list entry: ${JSON.stringify({ name: keygen, key: jwk.x })}`);
   process.exit(0);
 }
 const need = (k: string) => { const v = arg(k); if (!v) { console.error(`missing --${k}`); process.exit(2); } return v; };
 const keyFile = JSON.parse(readFileSync(need('key'), 'utf8'));
-const privateKey = createPrivateKey(keyFile.private);
+const privateKey = keyFile.seed
+  ? createPrivateKey({ key: { kty: 'OKP', crv: 'Ed25519', d: keyFile.seed, x: keyFile.key }, format: 'jwk' })
+  : createPrivateKey(keyFile.private); // older key files (PEM)
 const worldFile = arg('world');
 const log = (s: string) => console.log(new Date().toISOString().slice(11, 19), s);
 const gs = await startGameServer({

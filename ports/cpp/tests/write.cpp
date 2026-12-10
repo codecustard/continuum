@@ -128,6 +128,15 @@ int main(int argc, char** argv) {
     check(sha256_b64url("abc") == "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0", "sha256_b64url");
   }
 
+  { // server mode: sign an envelope, check it as a relay would (draft 0010)
+    std::string seed(32, '\x05');
+    json::Value list(json::Object{{"schema", "continuum.place/0"}, {"place", "suikoi/world:the-pond"}, {"servers", json::Array{json::Object{{"name", "mmo"}, {"key", b64url_encode(ed25519_public_key(seed))}}}}});
+    auto e = make_server_envelope("suikoi/world:the-pond", "mmo", 4, "2026-12-09T20:00:00Z", "{\"t\":\"join\",\"visitors\":[\"wave\"]}", seed);
+    check(check_server_envelope(e, list, 3).ok && check_server_envelope(e, list, 3).t == "join", "server envelope: signed here, accepted as a relay checks");
+    check(check_server_envelope(e, list, 4).error == "replay", "server envelope: same counter again is a replay");
+    check(visitor_rules(json::parse("[\"wave\",\"wave\",\"Bad Verb\",\"fish\"]")).size() == 2 && home_server("p1@mmo") == "mmo" && player_address("P1", "mmo").empty(), "visitor rules, addresses");
+  }
+
   if (argc > 1) {
     std::string dir = argv[1];
     std::ofstream(dir + "/thing.json", std::ios::binary) << text;
