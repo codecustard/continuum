@@ -63,7 +63,14 @@ func _run() -> void:
 	check(C.validate_record(mine).is_empty(), "make_record is valid")
 	check(mine.origin.parent == "sui:0x47e8", "make_record keeps parent")
 	var orig: Dictionary = C.make_record("my-game", "run", "r-2", "Original", "p-1", {})
-	check(not orig.origin.has("parent"), "original has no parent")
+	check(orig.origin.has("parent") and orig.origin.parent == null, "original has parent: null")
+	var Vd = load("res://addons/continuum/validate.gd")
+	check(Vd.envelope(orig).ok and Vd.envelope(mine).ok, "make_record output passes the envelope validator")
+	var thing: Dictionary = ContinuumRecords.make_record("my-game", "thing", "lamp-1", "Lamp", "p-1",
+		{"vocab": "continuum.vocab/0", "rating": "everyone", "thing": {"id": "thing", "is": "light", "name": "Lamp", "description": "A paper lamp."}}, "", "CC-BY-4.0")
+	var tv: Dictionary = Vd.thing_record(thing)
+	check(tv.ok and thing.license == "CC-BY-4.0", "a thing from ContinuumRecords.make_record validates (license kept) %s" % [tv.get("errors", [])])
+	check(ContinuumRecords.safe_text("[b]x") == "[lb]b]x", "ContinuumRecords works without the autoload")
 
 	# bad references fail with a message, never crash
 	var r2: Dictionary = await C.load_ref("hello")
