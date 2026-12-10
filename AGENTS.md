@@ -97,6 +97,7 @@ You don't have to write it by hand: `node packages/world/bin/validate.ts <file> 
 | Your game is in | Start from | It reads | It writes |
 | --- | --- | --- | --- |
 | C++ (any engine, servers too) | [`ports/cpp/include/continuum.hpp`](ports/cpp/include/continuum.hpp): one header, no dependencies | worlds, things, chunks, encounters (`encounter_waves`), licenses, rolls, grid layout, `.vox`/`.glb` models into voxels (`read_vox`, `glb_to_voxels`) | thing records, `.vox` and `.glb` models (`make_thing_record`, `write_vox`, `write_glb`); fetch and publish through your own HTTP function (`fetch_world`, `publish_files`: only what changed, re-store, `supersede`); server mode with its own Ed25519 (`make_server_envelope`, `check_server_envelope`) |
+| C# (Unity 2021.2+, .NET) | [`ports/csharp`](ports/csharp/README.md): netstandard2.1, no dependencies | as the C++ header (`Validator`, `Rules.Roll`, `Layout.Of`, `Model.ReadVox`/`GlbToVoxels`) | as the C++ header (`Records.MakeThing`, `Model.WriteVox`/`WriteGlb`, `Store`, `ServerMode` with its own `Ed25519`) |
 | Godot 4 | [`godot/addons/continuum`](docs/godot.md) | worlds, things, chunks, encounters, lineage, rolls, take-out checks | records (`make_record`) and Walrus uploads (`publish`) |
 | Web, Node, TypeScript | [`packages/world`](packages/world) (the reference) | everything | everything, plus the What just happened report |
 | Anything else | the MCP server (`packages/mcp`) from your agent, or a port | | |

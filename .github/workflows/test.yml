@@ -44,6 +44,12 @@ jobs:
         run: cd ports/cpp && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance
       - name: C++ header writes records and model files
         run: cd ports/cpp && mkdir -p out && c++ -std=c++17 -O1 -Wall -Wextra -Werror -Iinclude tests/write.cpp -o write-test && ./write-test out
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: C# library passes the kit
+        run: dotnet run --project ports/csharp/Conformance -- conformance
+      - name: C# library writes and reads model files
+        run: dotnet run --project ports/csharp/Tests
   godot:
     runs-on: ubuntu-latest
     steps:

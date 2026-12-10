@@ -69,6 +69,7 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 ## In your engine
 - **Rules and checks:** pass the `server-relay` section of `conformance/` (28 cases: signed text, envelope checks, visitor rules, addresses, same roll). Reference: `packages/world/src/server.ts`.
 - **C++:** `ports/cpp/include/continuum.hpp` has it all, with its own Ed25519 (no dependency): `make_server_envelope`, `check_server_envelope`, `visitor_action`, `player_address`, `witness_message`, `ed25519_verify`, plus `roll`. Passes `ed25519`, `witness-message` and `server-relay`. If your build already has Monocypher, libsodium or OpenSSL you may use those instead.
+- **C# (Unity, .NET):** `ports/csharp` has the same as the C++ header (`ServerMode.MakeEnvelope`, `CheckEnvelope`, `VisitorAction`, `Ed25519`), no dependencies. `System.Net.WebSockets.ClientWebSocket` is the transport in both .NET and Unity.
 - **Godot:** the addon has Ed25519 verify (`ed25519.gd`) and `roll`; signing needs a crypto extension or a small sidecar.
 - **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~110 lines) as the worked example.
 

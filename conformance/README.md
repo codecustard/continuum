@@ -67,6 +67,7 @@ Paths in `input` are relative to this folder. Compare exactly what each file's `
 | Go roll port (`ports/go`) | `cd ports/go && go test ./...` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
 | Rust roll port (`ports/rust`) | `cd ports/rust && cargo test` | – | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
 | C++ (`ports/cpp`) | `cd ports/cpp && c++ -std=c++17 -Iinclude tests/conformance.cpp -o conformance && ./conformance ../../conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| C# for Unity and .NET (`ports/csharp`) | `dotnet run --project ports/csharp/Conformance -- conformance` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 CI runs every row on each push. This table is generated from `spec/graph.json`. A `–` is an open slot (except the relay row, which only signs witnesses): filling one in is a good first contribution (see [`.claude/skills/port-to-a-language`](../.claude/skills/port-to-a-language/SKILL.md)).
 
