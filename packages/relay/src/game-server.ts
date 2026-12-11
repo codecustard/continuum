@@ -3,7 +3,8 @@
 //     to it unchanged);
 //   - it joins one shared place on the shared relay and speaks for all of them, signing every message;
 //   - players of other servers in the place appear in its world as visitors, within its visitor rules;
-//   - a witnessed result for one of its players comes home, and the item is stored here (the home server owns it).
+//   - a witnessed result for one of its players comes home, and the item is stored here (the home server owns it);
+//   - if the shared relay goes away it clears the visitors, reconnects with backoff and says its players again.
 import { WebSocket } from 'ws';
 import { sign as edSign, type KeyObject } from 'node:crypto';
 import { serverMessage, homeServer, visitorAction, visitorRules, roll, verifyWitness, type WorldRecord } from '@continuum/world';
@@ -26,6 +27,8 @@ export type GameServerOptions = {
   /** Serve a game's files to this server's clients (the demo games). */
   staticDir?: string;
   log?: (s: string) => void;
+  /** Reconnect backoff in ms: first wait, doubling up to max. Default 1000 / 30000. */
+  reconnect?: { min: number; max: number };
 };
 
 /** An item a player won in the shared place, stored by their home server. */
@@ -40,7 +43,12 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
   let n = 0;
   let sharedKey = '';
   let up: WebSocket | null = null;
-  const pending: string[] = [];
+  let joined = false;
+  let closing = false;
+  const backoff = { min: o.reconnect?.min ?? 1000, max: o.reconnect?.max ?? 30000 };
+  let wait = backoff.min;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const shown = new Set<string>(); // visitors we show, cleared when the shared relay goes away
   const local: Relay = await startRelay({
     port: o.port, host: o.host, staticDir: o.staticDir, log,
     bridge: {
@@ -56,58 +64,93 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
     },
   });
 
-  // Sign and send one message to the shared relay (queued until connected).
-  function send(body: object) {
+  // Sign and send one message to the shared relay. Only while joined (join itself excepted): after a
+  // reconnect the players are said again from local state, so nothing needs queueing.
+  function send(body: { t: string; [k: string]: unknown }) {
+    if (up?.readyState !== WebSocket.OPEN || (!joined && body.t !== 'join')) return;
     const e: any = { v: 'continuum.server/0', place: o.place, from: o.name, n: n++, at: new Date().toISOString(), body: JSON.stringify(body) };
     e.sig = edSign(null, Buffer.from(serverMessage(e)), o.key.privateKey).toString('base64url');
-    const text = JSON.stringify(e);
-    if (up?.readyState === WebSocket.OPEN) up.send(text); else pending.push(text);
+    up.send(JSON.stringify(e));
   }
+  const ours = () => [...(local.worlds.get(o.place) ?? [])].map((c: any) => c.player as Player | undefined).filter((p): p is Player => !!p);
 
   const mine = (address: string) => homeServer(address) === o.name;
   const localId = (address: string) => (mine(address) ? address.slice(0, address.lastIndexOf('@')) : address);
   const guest = (m: any): Player => ({ id: m.player, handle: String(m.handle ?? m.player), engine: homeServer(m.player) ?? 'visitor', look: m.look ?? {}, place: m.place ?? null, at: m.at ?? null });
 
-  const ready = new Promise<void>((ok, no) => {
-    up = new WebSocket(o.relayUrl);
-    up.on('open', () => { send({ t: 'join', visitors: rules }); for (const t of pending.splice(0)) up!.send(t); });
-    up.on('error', (e) => no(e));
-    up.on('message', (raw) => {
-      const m = JSON.parse(String(raw));
-      if (m.t === 'welcome') { sharedKey = m.relayKey; local.announceKey(m.relayKey); for (const p of m.players ?? []) local.visitors.enter(o.place, guest(p)); log(`${o.name}: in ${o.place} with ${m.servers.join(', ')}`); return ok(); }
-      if (m.t === 'error') return log(`${o.name}: relay says ${m.error}`);
-      if (typeof m.player !== 'string') return;
-      // the relay already filtered by our rules; we check again (0010: servers apply their own rules too)
-      if (m.t === 'acted' && !mine(m.player) && visitorAction(rules, { t: 'act', verb: m.verb }) === 'ignore') return;
-      if (m.t === 'entered') return local.visitors.enter(o.place, guest(m));
-      if (m.t === 'exited') return local.visitors.exit(o.place, m.player);
-      if (m.t === 'moved') return local.visitors.move(o.place, m.player, m.place, m.at as Pos);
-      if (m.t === 'acted') {
-        const out: any = { id: localId(m.player), verb: m.verb, target: m.target ?? null, place: m.place ?? null };
-        for (const k of ['seed', 'witness', 'result', 'req'] as const) if (m[k] !== undefined) out[k] = m[k];
-        local.visitors.act(o.place, out);
-        if (m.witness && o.world) {
-          // a witnessed result: check the shared relay signed it, and roll it with the place's table ourselves
-          const table = Object.entries((o.world.body as any).tables ?? {}).find(([, t]: any) => t.verb === m.verb)?.[0];
-          const r: any = table ? roll(o.world, table, m.seed) : null;
-          const entry = r && !r.nothing ? `${r.thing?.name ?? r.thing?.is ?? r.entry}${r.size ? `, ${r.size.value} ${r.size.unit}` : ''}` : null;
-          if (!m.home) {
-            // a visitor's: we only check it; their home server keeps the item
-            verifyWitness(m.witness, { world: o.place, handle: m.player, verb: m.verb, seed: m.seed }, sharedKey ? [sharedKey] : undefined)
-              .then((v) => log(`${o.name}: checked ${m.player}'s ${m.verb}: ${entry ?? 'nothing'} (${v.ok ? 'signed by the shared relay' : v.reason}); kept at ${homeServer(m.player)}`));
-            return;
-          }
-          // our player's: keep the item here, at home
-          const handle = [...(local.worlds.get(o.place) ?? [])].find((c: any) => c.player?.id === out.id)?.player?.handle ?? out.id;
-          items.push({ player: m.player, handle, verb: m.verb, entry, seed: m.seed, witness: m.witness, at: new Date().toISOString() });
-          log(`${o.name}: stored ${entry ?? 'nothing'} for ${m.player} (seed ${m.seed}, witnessed by the shared relay)`);
-        }
-      }
+  let ok!: () => void;
+  const ready = new Promise<void>((r) => { ok = r; });
+  function clearVisitors() {
+    for (const a of shown) local.visitors.exit(o.place, a);
+    shown.clear();
+  }
+  function connect() {
+    n = 0; // n counts per connection
+    joined = false;
+    const ws = new WebSocket(o.relayUrl);
+    up = ws;
+    ws.on('open', () => send({ t: 'join', visitors: rules }));
+    ws.on('error', (e) => log(`${o.name}: shared relay: ${e.message}`));
+    ws.on('close', () => {
+      if (up !== ws) return;
+      joined = false;
+      clearVisitors();
+      if (closing) return;
+      log(`${o.name}: shared relay gone; retrying in ${wait / 1000}s`);
+      timer = setTimeout(connect, wait);
+      wait = Math.min(wait * 2, backoff.max);
     });
-  });
+    ws.on('message', (raw) => onMessage(raw));
+  }
+  function onMessage(raw: unknown) {
+    const m = JSON.parse(String(raw));
+    if (m.t === 'welcome') {
+      joined = true;
+      wait = backoff.min;
+      sharedKey = m.relayKey; local.announceKey(m.relayKey);
+      clearVisitors();
+      for (const p of m.players ?? []) { local.visitors.enter(o.place, guest(p)); shown.add(p.player); }
+      // our players, again: the shared relay may be new and not know them
+      for (const p of ours()) {
+        send({ t: 'enter', player: p.id, handle: p.handle, look: p.look });
+        if (p.place && p.at) send({ t: 'move', player: p.id, place: p.place, at: p.at });
+      }
+      log(`${o.name}: in ${o.place} with ${m.servers.join(', ')}`);
+      return ok();
+    }
+    if (m.t === 'error') return log(`${o.name}: relay says ${m.error}`);
+    if (typeof m.player !== 'string') return;
+    // the relay already filtered by our rules; we check again (0010: servers apply their own rules too)
+    if (m.t === 'acted' && !mine(m.player) && visitorAction(rules, { t: 'act', verb: m.verb }) === 'ignore') return;
+    if (m.t === 'entered') { shown.add(m.player); return local.visitors.enter(o.place, guest(m)); }
+    if (m.t === 'exited') { shown.delete(m.player); return local.visitors.exit(o.place, m.player); }
+    if (m.t === 'moved') return local.visitors.move(o.place, m.player, m.place, m.at as Pos);
+    if (m.t === 'acted') {
+      const out: any = { id: localId(m.player), verb: m.verb, target: m.target ?? null, place: m.place ?? null };
+      for (const k of ['seed', 'witness', 'result', 'req'] as const) if (m[k] !== undefined) out[k] = m[k];
+      local.visitors.act(o.place, out);
+      if (m.witness && o.world) {
+        // a witnessed result: check the shared relay signed it, and roll it with the place's table ourselves
+        const table = Object.entries((o.world.body as any).tables ?? {}).find(([, t]: any) => t.verb === m.verb)?.[0];
+        const r: any = table ? roll(o.world, table, m.seed) : null;
+        const entry = r && !r.nothing ? `${r.thing?.name ?? r.thing?.is ?? r.entry}${r.size ? `, ${r.size.value} ${r.size.unit}` : ''}` : null;
+        if (!m.home) {
+          // a visitor's: we only check it; their home server keeps the item
+          verifyWitness(m.witness, { world: o.place, handle: m.player, verb: m.verb, seed: m.seed }, sharedKey ? [sharedKey] : undefined)
+            .then((v) => log(`${o.name}: checked ${m.player}'s ${m.verb}: ${entry ?? 'nothing'} (${v.ok ? 'signed by the shared relay' : v.reason}); kept at ${homeServer(m.player)}`));
+          return;
+        }
+        // our player's: keep the item here, at home
+        const handle = [...(local.worlds.get(o.place) ?? [])].find((c: any) => c.player?.id === out.id)?.player?.handle ?? out.id;
+        items.push({ player: m.player, handle, verb: m.verb, entry, seed: m.seed, witness: m.witness, at: new Date().toISOString() });
+        log(`${o.name}: stored ${entry ?? 'nothing'} for ${m.player} (seed ${m.seed}, witnessed by the shared relay)`);
+      }
+    }
+  }
+  connect();
 
   return {
     name: o.name, local, items, ready,
-    close: async () => { try { send({ t: 'leave' }); } catch {} up?.close(); await local.close(); },
+    close: async () => { closing = true; clearTimeout(timer); try { send({ t: 'leave' }); } catch {} up?.close(); await local.close(); },
   };
 }

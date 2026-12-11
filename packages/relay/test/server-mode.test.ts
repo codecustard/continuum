@@ -92,3 +92,39 @@ test('the shared relay refuses unsigned, unknown and replayed server messages', 
     c.ws.close();
   } finally { await shared.close(); }
 });
+
+test('game servers clear visitors when the shared relay goes, then reconnect and see each other again', async () => {
+  const ka = generateKeyPairSync('ed25519'), kb = generateKeyPairSync('ed25519');
+  const list = [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }, { name: 'pixel-hop', key: pub(kb) }] }];
+  let shared = await startRelay({ places: list });
+  const port = shared.port, url = `ws://127.0.0.1:${port}`;
+  const reconnect = { min: 100, max: 400 };
+  const a = await startGameServer({ name: 'birdpals', key: ka, relayUrl: url, place: PLACE, visitors: ['wave'], reconnect });
+  const b = await startGameServer({ name: 'pixel-hop', key: kb, relayUrl: url, place: PLACE, visitors: ['wave'], reconnect });
+  await Promise.all([a.ready, b.ready]);
+  const pip = client(a.local.port), mika = client(b.local.port);
+  try {
+    await Promise.all([pip.open, mika.open]);
+    mika.send({ t: 'join', world: PLACE, handle: 'mika', engine: 'pixel-hop' });
+    pip.send({ t: 'join', world: PLACE, handle: 'pip', engine: 'cozy' });
+    const welcome = await pip.until((m) => m.t === 'welcome');
+    pip.send({ t: 'move', place: 'dock', at: { x: 0.3, y: 0.5 } });
+    const addr = `${welcome.id}@birdpals`;
+    assert.ok(await mika.until((m) => m.t === 'moved' && m.id === addr), 'pip shows in pixel-hop');
+    // the shared relay goes away: pixel-hop's players stop seeing pip (no frozen visitor)
+    await shared.close();
+    assert.ok(await mika.until((m) => m.t === 'left' && m.id === addr), 'visitor cleared when the shared relay goes');
+    // a new shared relay on the same port: both servers come back by themselves and say their players again
+    mika.got.length = 0;
+    shared = await startRelay({ places: list, port });
+    const back = await mika.until((m) => (m.t === 'joined' && m.player?.id === addr) || (m.t === 'moved' && m.id === addr), 5000);
+    assert.ok(back, 'pip shows in pixel-hop again, with no restart');
+    assert.ok(await mika.until((m) => m.t === 'moved' && m.id === addr && m.place === 'dock', 5000), 'with where pip stood');
+    // and the other way round
+    mika.send({ t: 'act', verb: 'wave' });
+    assert.ok(await pip.until((m) => m.t === 'acted' && m.verb === 'wave' && String(m.id).endsWith('@pixel-hop'), 3000), 'pixel-hop\'s wave reaches birdpals');
+  } finally {
+    pip.ws.close(); mika.ws.close();
+    await a.close(); await b.close(); await shared.close();
+  }
+});
