@@ -112,6 +112,17 @@ func _initialize() -> void:
 		res.append(ok)
 	_report("credit", res)
 
+	res = []
+	for c in _load("cases/place-like.json").cases:
+		var settings := []
+		for pl in c.input.record.body.places:
+			settings.append(V.place_setting(pl))
+		var ok: bool = V.world(c.input.record).ok == c.expect.ok and _same(settings, c.expect.settings)
+		if not ok:
+			printerr("  place-like %s differs" % c.name)
+		res.append(ok)
+	_report("place-like", res)
+
 	var S = load("res://addons/continuum/server.gd")
 	res = []
 	var sr: Dictionary = _load("cases/server-relay.json")

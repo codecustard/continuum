@@ -3,7 +3,7 @@
 // the graph checks a schema can't express. Unknown words are never errors (at most warnings).
 
 import type { Issue, ValidationResult, WorldRecord } from './types.ts';
-import { componentKind, nounKind, verbKind } from './vocab.ts';
+import { componentKind, isCorePlace, nounKind, verbKind } from './vocab.ts';
 import { isLicense } from './license.ts';
 
 // One caps table for every reader: docs/content.md#limits. Ports use the same numbers (conformance section `caps`).
@@ -367,6 +367,11 @@ export function validateWorld(input: unknown): ValidationResult {
       str(c, pl, 'name', p, { required: true, max: LIMITS.name });
       description(c, pl, p);
       if (!SIZES.has(pl.size)) err(c, `${p}.size`, 'must be small, medium or large');
+      // optional (draft 0012): what kind of place, as a core place noun; unknown words are ignored
+      if (pl.like !== undefined) {
+        if (typeof pl.like !== 'string' || !SLUG.test(pl.like)) err(c, `${p}.like`, 'must be a core place noun (a bare word like tunnel, room, field)');
+        else if (!isCorePlace(pl.like)) warn(c, `${p}.like`, `"${pl.like}" is not a core place noun in this vocabulary version (ignored)`);
+      }
       hints(c, pl.hints, `${p}.hints`);
       if (pl.things !== undefined) {
         if (!Array.isArray(pl.things)) err(c, `${p}.things`, 'must be a list');

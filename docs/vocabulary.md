@@ -57,6 +57,19 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
 | `wave` | Emote, greet | player, `npc` |
 | `enter` | Step through a door into another world | `door` |
 
+## Place nouns (draft 0012)
+
+A place may say what kind of place it is with `like` ([world.md](world.md#places)). Each place noun has a **setting**, so a game that only needs a backdrop reads one word.
+
+| Setting | Place nouns |
+| --- | --- |
+| outdoors | `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` |
+| indoors | `room`, `hall`, `shop` |
+| underground | `cave`, `tunnel`, `mine` |
+| water | `underwater` |
+
+A place without `like`, or with a word not on this list: the game decides from the place's own words (or draws its default). Grows from use like the other lists.
+
 ## Components
 
 Shared [components](world.md#components): data any game may read. A game's own components are namespaced (`suikoi/koi`).
