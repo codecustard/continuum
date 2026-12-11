@@ -10,9 +10,12 @@ const SCHEMA := "continuum.content/0"
 ## (`walrus:<blobId>`, `sui:0x…`, `game/kind:id`), or "" for an original (written as null, as the
 ## spec requires). `author` is a pseudonymous handle, never a raw player ID. `license`: an SPDX id
 ## such as "CC-BY-4.0" (others may reuse it with credit), or "" to leave it out (others must ask).
-## `supersedes`: the ref of the version this one replaces, or "".
-static func make_record(game: String, kind: String, id: String, name: String, author: String, body, parent := "", license := "", supersedes := "") -> Dictionary:
+## `supersedes`: the ref of the version this one replaces, or "". `credit` (draft 0011): who or what else
+## to credit, e.g. [{"name": "Ana", "role": "made the model", "game": "kit-mmo"}] for something exported from a kit.
+static func make_record(game: String, kind: String, id: String, name: String, author: String, body, parent := "", license := "", supersedes := "", credit: Array = []) -> Dictionary:
 	var origin := {"author": author, "parent": null if parent == "" else parent}
+	if not credit.is_empty():
+		origin["credit"] = credit
 	if supersedes != "":
 		origin["supersedes"] = supersedes
 	origin["game"] = game

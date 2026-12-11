@@ -104,6 +104,14 @@ func _initialize() -> void:
 		res.append(ok)
 	_report("layout", res)
 
+	res = []
+	for c in _load("cases/credit.json").cases:
+		var ok: bool = V.thing_record(c.input.record).ok == c.expect.ok
+		if not ok:
+			printerr("  credit %s differs" % c.name)
+		res.append(ok)
+	_report("credit", res)
+
 	var S = load("res://addons/continuum/server.gd")
 	res = []
 	var sr: Dictionary = _load("cases/server-relay.json")

@@ -183,6 +183,23 @@ export function validateThing(input: unknown, path = '$'): ValidationResult {
   return { ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings };
 }
 
+/** Draft 0011: `origin.credit`, a list of who or what to credit (shown, never proof). */
+export const CREDIT_LIMITS = { entries: 16, name: 120, role: 40, link: 256 };
+const CREDIT_LINK = /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64}|https:\/\/\S+|[a-z0-9][a-z0-9-]{0,63}\/[a-z0-9][a-z0-9-]{0,63}:\S+)$/;
+function creditList(c: Ctx, v: any) {
+  if (!Array.isArray(v)) return err(c, '$.origin.credit', 'must be a list of {name, role?, link?, game?}');
+  if (v.length > CREDIT_LIMITS.entries) err(c, '$.origin.credit', `more than ${CREDIT_LIMITS.entries} entries`);
+  v.forEach((e, i) => {
+    const p = `$.origin.credit[${i}]`;
+    if (!isObj(e)) return err(c, p, 'must be an object {name, role?, link?, game?}');
+    str(c, e, 'name', p, { required: true, max: CREDIT_LIMITS.name });
+    str(c, e, 'role', p, { max: CREDIT_LIMITS.role });
+    const link = str(c, e, 'link', p, { max: CREDIT_LIMITS.link });
+    if (link && !CREDIT_LINK.test(link)) err(c, `${p}.link`, 'must be a record reference (walrus:, sui:, game/kind:id) or an https:// link');
+    str(c, e, 'game', p, { re: SLUG });
+  });
+}
+
 function envelope(c: Ctx, r: any, kind: string) {
   if (r.schema !== 'continuum.content/0') err(c, '$.schema', 'must be "continuum.content/0"');
   str(c, r, 'game', '$', { required: true, re: SLUG });
@@ -199,6 +216,8 @@ function envelope(c: Ctx, r: any, kind: string) {
     else if (r.origin.parent !== null && typeof r.origin.parent !== 'string') err(c, '$.origin.parent', 'must be a string or null');
     else if (typeof r.origin.parent === 'string' && (!r.origin.parent || r.origin.parent.length > LIMITS.ref)) err(c, '$.origin.parent', `must be a reference of 1 to ${LIMITS.ref} characters`);
     str(c, r.origin, 'game', '$.origin', { required: true, re: SLUG });
+    // optional (draft 0011): people and sources to show as credit, beyond `author` and `parent`
+    if (r.origin.credit !== undefined) creditList(c, r.origin.credit);
     // optional: the exact version this record replaces (docs/content.md#versions)
     if (r.origin.supersedes !== undefined) {
       if (typeof r.origin.supersedes !== 'string' || !r.origin.supersedes) err(c, '$.origin.supersedes', 'must be a reference string (the version this one replaces)');

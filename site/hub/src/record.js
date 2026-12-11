@@ -128,7 +128,21 @@ function snippet(rec, ref) {
   ].join('\n');
 }
 
-const prompt = (rec, ref) => `Add Continuum to this game: github.com/codecustard/continuum. My goal: ${useLine(rec, ref)} Credit "${String(rec.name ?? '').slice(0, 80)}" by ${String(rec.origin?.author ?? 'its author').slice(0, 40)}${rec.license ? ` (${rec.license})` : ''}.`;
+// Draft 0011: origin.credit, extra people and sources to credit. Shown as given; a label, never proof.
+function creditList(rec) {
+  const list = Array.isArray(rec.origin?.credit) ? rec.origin.credit : [];
+  return list.slice(0, 16).filter((e) => e && typeof e.name === 'string' && e.name).map((e) => {
+    const link = typeof e.link === 'string' ? e.link : '';
+    const name = /^https:\/\/\S+$/.test(link) ? `<a href="${esc(link, 256)}" rel="noopener nofollow">${esc(e.name, 120)}</a>`
+      : /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/.test(link) ? `<a href="?ref=${esc(link, 120)}">${esc(e.name, 120)}</a>`
+      : esc(e.name, 120);
+    const bits = [typeof e.role === 'string' && e.role ? esc(e.role, 40) : '', typeof e.game === 'string' && e.game ? `in ${esc(e.game, 64)}` : ''].filter(Boolean);
+    return name + (bits.length ? ` (${bits.join(', ')})` : '');
+  });
+}
+
+const creditNames = (rec) => { const n = (Array.isArray(rec.origin?.credit) ? rec.origin.credit : []).slice(0, 16).filter((e) => e && typeof e.name === 'string' && e.name).map((e) => e.name.slice(0, 60)); return n.length ? `, and ${n.join(', ')}` : ''; };
+const prompt = (rec, ref) => `Add Continuum to this game: github.com/codecustard/continuum. My goal: ${useLine(rec, ref)} Credit "${String(rec.name ?? '').slice(0, 80)}" by ${String(rec.origin?.author ?? 'its author').slice(0, 40)}${creditNames(rec)}${rec.license ? ` (${rec.license})` : ''}.`;
 
 async function show(text, ref, extra = {}) {
   const out = $('#out');
@@ -157,6 +171,7 @@ async function show(text, ref, extra = {}) {
         <dl>
           <dt>License</dt><dd>${esc(rec.license ?? 'none', 64)}. ${REUSE[reuse]}</dd>
           <dt>Credit</dt><dd>${esc(rec.origin?.author, 64)}${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(rec.origin.game, 64)}` : ''}</dd>
+          ${creditList(rec).length ? `<dt>Also credit</dt><dd>${creditList(rec).join('<br>')}</dd>` : ''}
           <dt>Made from</dt><dd id="chain">${rec.origin?.parent ? 'Loading…' : 'Nothing: an original.'}</dd>
           <dt>Stored</dt><dd>${stored}</dd>
           <dt>Reference</dt><dd>${ref ? `<code>${esc(ref, 80)}</code>` : '(none yet)'}${extra.walrus && extra.walrus !== ref ? `<br><code>${esc(extra.walrus, 60)}</code>` : ''}</dd>

@@ -1,0 +1,1614 @@
+{
+  "section": "credit",
+  "spec": "https://github.com/codecustard/continuum/blob/main/docs/proposals/0011-credit.md",
+  "description": "Draft 0011: origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.",
+  "cases": [
+    {
+      "name": "no credit (as before)",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples"
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "one name",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana Reyes"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "name, role, link, game",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana Reyes",
+                "role": "made the model",
+                "link": "https://example.org/ana",
+                "game": "kit-mmo"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "link to a record (walrus)",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "The pond",
+                "link": "walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "link to a record (game/kind:id)",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Iron sword",
+                "link": "kit-mmo/item:iron-sword"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "several sources (a made game naming its pieces)",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "The pond",
+                "link": "suikoi/world:the-pond"
+              },
+              {
+                "name": "Moss wolf",
+                "link": "example-mmo/thing:moss-wolf"
+              },
+              {
+                "name": "Ana Reyes",
+                "role": "made the model",
+                "link": "https://example.org/ana",
+                "game": "kit-mmo"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "16 entries",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Maker 1"
+              },
+              {
+                "name": "Maker 2"
+              },
+              {
+                "name": "Maker 3"
+              },
+              {
+                "name": "Maker 4"
+              },
+              {
+                "name": "Maker 5"
+              },
+              {
+                "name": "Maker 6"
+              },
+              {
+                "name": "Maker 7"
+              },
+              {
+                "name": "Maker 8"
+              },
+              {
+                "name": "Maker 9"
+              },
+              {
+                "name": "Maker 10"
+              },
+              {
+                "name": "Maker 11"
+              },
+              {
+                "name": "Maker 12"
+              },
+              {
+                "name": "Maker 13"
+              },
+              {
+                "name": "Maker 14"
+              },
+              {
+                "name": "Maker 15"
+              },
+              {
+                "name": "Maker 16"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "unknown keys in an entry are ignored",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana",
+                "note": "hi"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "17 entries",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Maker 1"
+              },
+              {
+                "name": "Maker 2"
+              },
+              {
+                "name": "Maker 3"
+              },
+              {
+                "name": "Maker 4"
+              },
+              {
+                "name": "Maker 5"
+              },
+              {
+                "name": "Maker 6"
+              },
+              {
+                "name": "Maker 7"
+              },
+              {
+                "name": "Maker 8"
+              },
+              {
+                "name": "Maker 9"
+              },
+              {
+                "name": "Maker 10"
+              },
+              {
+                "name": "Maker 11"
+              },
+              {
+                "name": "Maker 12"
+              },
+              {
+                "name": "Maker 13"
+              },
+              {
+                "name": "Maker 14"
+              },
+              {
+                "name": "Maker 15"
+              },
+              {
+                "name": "Maker 16"
+              },
+              {
+                "name": "Maker 17"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "not a list",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": {
+              "name": "Ana"
+            }
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "an entry that is text",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              "Ana"
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "no name",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "role": "made it"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "empty name",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": ""
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "name over 120 characters",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "role over 40 characters",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana",
+                "role": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "link over 256 characters",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana",
+                "link": "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "http link (not https)",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana",
+                "link": "http://example.org/ana"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "link that is plain text",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana",
+                "link": "my friend"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "game not a slug",
+      "input": {
+        "record": {
+          "schema": "continuum.content/0",
+          "game": "continuum-examples",
+          "kind": "thing",
+          "id": "moss-wolf",
+          "name": "Moss wolf",
+          "origin": {
+            "author": "0xccgg",
+            "parent": null,
+            "game": "continuum-examples",
+            "credit": [
+              {
+                "name": "Ana",
+                "game": "Kit MMO"
+              }
+            ]
+          },
+          "published": "2026-12-08T00:00:00Z",
+          "license": "CC0-1.0",
+          "assets": {
+            "moss-wolf.glb": "moss-wolf.glb"
+          },
+          "body": {
+            "vocab": "continuum.vocab/0",
+            "rating": "everyone",
+            "description": "An enemy from a voxel MMO, as any game can read it: a creature with its own model and its game's numbers.",
+            "thing": {
+              "id": "moss-wolf",
+              "is": "example-mmo/mob",
+              "like": "creature",
+              "name": "Moss wolf",
+              "description": "A grey-green wolf that hunts in packs of three in deep forest.",
+              "verbs": [
+                "look",
+                "fight"
+              ],
+              "components": {
+                "model": {
+                  "glb": "moss-wolf.glb",
+                  "up": "y"
+                },
+                "size": {
+                  "value": 90,
+                  "unit": "cm"
+                },
+                "example-mmo/mob": {
+                  "v": 1,
+                  "level": 12,
+                  "health": 140,
+                  "damage": 9,
+                  "temper": "aggressive",
+                  "speed_m_s": {
+                    "walk": 1.4,
+                    "run": 6
+                  },
+                  "herd": 3,
+                  "land": [
+                    "forest"
+                  ],
+                  "drops": [
+                    {
+                      "item": "wolf pelt",
+                      "low": 1,
+                      "high": 2,
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false
+      }
+    }
+  ]
+}
