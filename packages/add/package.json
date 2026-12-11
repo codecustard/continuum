@@ -6,7 +6,13 @@
   "type": "module",
   "description": "Bring a Continuum record into your game in one step: license check, pinned ref, assets, art, meaning, credits and a mapping stub. CLI: continuum search / continuum add.",
   "main": "src/add.ts",
-  "bin": { "continuum": "bin/continuum.ts" },
-  "scripts": { "test": "node --test \"test/*.test.ts\"" },
-  "dependencies": { "@continuum/world": "*" }
+  "bin": {
+    "continuum": "dist/continuum.mjs"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@continuum/world": "*"
+  }
 }

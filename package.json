@@ -17,6 +17,6 @@
     "portals": "npm run start -w demo/portals"
   },
   "bin": {
-    "continuum": "packages/add/bin/continuum.ts"
+    "continuum": "packages/add/dist/continuum.mjs"
   }
 }
