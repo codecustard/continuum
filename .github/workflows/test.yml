@@ -65,3 +65,8 @@ jobs:
       - run: ./godot-bin --headless --path godot --script res://tests/conformance.gd
       - name: Godot Ed25519 sign matches Node (fixture)
         run: ./godot-bin --headless --path godot --script res://tests/ed25519_cross.gd
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: ContinuumServerLink against the reference relay (order, visitor rules, relay restart)
+        run: GODOT=./godot-bin godot/tests/server_link_live.sh

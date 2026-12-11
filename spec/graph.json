@@ -832,10 +832,15 @@
         {
           "file": "packages/relay/src/game-server.ts",
           "symbol": "startGameServer"
+        },
+        {
+          "file": "godot/addons/continuum/server_link.gd",
+          "symbol": "start"
         }
       ],
       "tests": [
         "packages/world/test/server.test.ts",
+        "godot/tests/server_link_live.gd",
         "packages/relay/test/server-mode.test.ts",
         "ports/cpp/tests/conformance.cpp",
         "ports/csharp/Conformance/Program.cs",

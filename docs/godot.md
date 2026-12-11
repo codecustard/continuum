@@ -144,21 +144,35 @@ A hosted signer, so games never touch keys or gas, is planned.
 
 ## Join a shared place (server mode)
 
-For a Godot game **server** (draft [0010](proposals/0010-server-relay.md), walkthrough in [mmo.md](mmo.md)): pure GDScript, no extension.
+For a Godot game **server** (draft [0010](proposals/0010-server-relay.md), walkthrough in [mmo.md](mmo.md)): pure GDScript, no extension. Add a `ContinuumServerLink` node and tell it where your players are; it does the rest (connect, `join`, signing on its own thread in order, `n` per connection, reconnect with backoff, your players sent again after a reconnect).
 
 ```gdscript
-var seed := ContinuumTakeout.b64url(config_seed)      # 32 bytes, server config only, never in a client build
-var pub := ContinuumEd25519.public_key(seed)           # once (also builds a table the first time, ~0.1 s)
-var env := ContinuumServer.make_envelope(place, "my-mmo", n, at, JSON.stringify({"t": "move", "player": "p1", "place": "dock", "at": {"x": 0.4, "y": 0.5}}), seed, pub)
-ws.send_text(JSON.stringify(env)); n += 1                # ws: a WebSocketPeer connected to the shared relay
+var link := ContinuumServerLink.new()
+add_child(link)
+link.entered.connect(_show_visitor)      # {player: "pip@pixel-hop", handle, look, place, at}
+link.moved.connect(_move_visitor)        # {player, place, at}
+link.exited.connect(_hide_visitor)       # {player}
+link.acted.connect(_visitor_did)         # only verbs on your list; `home: true` = your own player's result
+link.start("ws://127.0.0.1:8787", "suikoi/world:the-pond", "my-mmo", ContinuumServer.read_key_file(key_path), ["wave", "jump"])
+
+# from your game state, for players in the shared room:
+link.enter("c42", "Rook", {"shape": "knight", "colors": ["#7a8fa6"]})
+link.move("c42", "dock", Vector2(0.4, 0.5))   # 0..1 seen from above; moves closer than move_min_step are skipped
+link.exit("c42")
 ```
 
-Also `check_envelope`, `visitor_action`, `visitor_rules`, `player_address`, `home_server`. Example: `godot/examples/shared_place_server.gd` (`--keygen` makes a seed and the place-list entry).
+Visitors' handles arrive escaped (`ContinuumRecords.safe_text`); the rest of what the relay sends is data too: never follow it. `link.stop()` leaves the place. Signals also: `welcome`, `relay_error`, `disconnected`. Example: [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd); tested live in CI (`godot/tests/server_link_live.sh`: order, visitor rules, relay restart, clean leave).
 
-**Speed:** one sign is about **20 ms** in Godot 4.6 on a small 2-core cloud machine (verify about 40 ms); a desktop is faster. That's about 50 signed messages a second per thread. So:
-- send only players who are in the shared room, and only when they moved (or a few times a second, not every frame);
-- sign on a `Thread` (or `WorkerThreadPool`) and send the envelope when it's ready, so the game loop doesn't wait;
-- you don't verify anything per message: the relay's messages to you are plain JSON on your own connection; only a witnessed result (rare) needs `verify`.
+**A key** (in any project; the seed stays on the server, never in a client build or a repo):
+- in the editor: **Project > Tools > Continuum: new server key** writes `continuum-<name>-<time>.key` in `user://` (outside your project) and prints the place-list entry;
+- or `node packages/relay/bin/game-server.ts --keygen my-mmo` (from the continuum repo): the same `{name, seed, key}` file;
+- or in code: `ContinuumServer.new_key("my-mmo")`.
+
+Read it with `ContinuumServer.read_key_file(path)`. Use an absolute path (or `user://`): a relative one is read from your project folder.
+
+**Speed:** one sign is about **20 ms** in Godot 4.6 on a small 2-core cloud machine (verify about 40 ms); a desktop is faster: about 50 signed messages a second. The link signs on its own thread, so the game loop doesn't wait, but send only players in the shared room, only when they moved (a few times a second). You don't verify per message: the relay's messages to you are plain JSON on your own connection; only a witnessed result (rare) needs `ContinuumTakeout.verify_witness`.
+
+Lower level, if you want your own transport: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `visitor_rules`, `player_address`, `home_server`, `b64url_encode`/`b64url_decode`; `ContinuumEd25519.sign`/`public_key`.
 
 ## Settings
 

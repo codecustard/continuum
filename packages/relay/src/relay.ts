@@ -91,6 +91,9 @@ export type RelayOptions = {
   demoRecords?: boolean;
   /** Server mode (draft 0010): the shared places this relay hosts, each with the game servers allowed in it. */
   places?: PlaceList[];
+  /** Server mode, for testing: log each visitor act not forwarded to a server because its visitor rules
+   *  don't list the verb (otherwise only absence shows it). */
+  logDropped?: boolean;
   /** For a game server's own local relay: told about its clients, so it can carry them to a shared place. */
   bridge?: Bridge;
 };
@@ -235,7 +238,11 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         }
         // the result goes home (with the server's req); others get it only if their visitor rules accept the verb
         send(c, { ...out, home: true, ...(typeof m.req === 'string' ? { req: m.req.slice(0, 32) } : {}) });
-        for (const o of places.get(s.place) ?? []) if (o !== c && o.srv?.joined && visitorAction(o.srv.rules, { t: 'act', verb }) === 'apply') send(o, out);
+        for (const o of places.get(s.place) ?? []) {
+          if (o === c || !o.srv?.joined) continue;
+          if (visitorAction(o.srv.rules, { t: 'act', verb }) === 'apply') send(o, out);
+          else if (opts.logDropped) log(`dropped ${verb} from ${address} for ${o.srv.name} (not in its visitor rules)`);
+        }
         return;
       }
       case 'leave':

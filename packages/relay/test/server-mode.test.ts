@@ -25,7 +25,8 @@ function client(port: number) {
 
 test('two game servers meet in a shared place: visitors, rules, witnessed result stored at home', async () => {
   const ka = generateKeyPairSync('ed25519'), kb = generateKeyPairSync('ed25519');
-  const shared = await startRelay({ places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }, { name: 'pixel-hop', key: pub(kb) }] }] });
+  const logs: string[] = [];
+  const shared = await startRelay({ places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }, { name: 'pixel-hop', key: pub(kb) }] }], logDropped: true, log: (s) => logs.push(s) });
   const url = `ws://127.0.0.1:${shared.port}`;
   const a = await startGameServer({ name: 'birdpals', key: ka, relayUrl: url, place: PLACE, visitors: ['fish', 'emote'], world: pond });
   const b = await startGameServer({ name: 'pixel-hop', key: kb, relayUrl: url, place: PLACE, visitors: ['fish'], world: pond });
@@ -55,6 +56,8 @@ test('two game servers meet in a shared place: visitors, rules, witnessed result
     const v = await verifyWitness(mine.witness, { world: PLACE, handle: `${welcome.id}@birdpals`, verb: 'fish', seed: mine.seed }, [shared.publicKey]);
     assert.equal(v.ok, true, v.reason);
     assert.equal(mika.got.some((m) => m.t === 'acted' && m.verb === 'emote'), false, 'emote is outside pixel-hop\'s visitor rules');
+    assert.ok(logs.some((l) => l === `dropped emote from ${welcome.id}@birdpals for pixel-hop (not in its visitor rules)`), 'logDropped logs it');
+    assert.equal(logs.some((l) => l.startsWith('dropped fish')), false, 'fish is allowed: not dropped');
     await new Promise((r) => setTimeout(r, 100));
     assert.equal(a.items.length, 1);
     assert.equal(a.items[0].player, `${welcome.id}@birdpals`);

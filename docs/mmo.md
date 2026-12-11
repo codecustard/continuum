@@ -11,6 +11,8 @@
 ## Pick a path-shaped place
 A dock, a street, a bridge or a shop counter reads well in a side-scroller, a top-down game and 3D alike. In a wide open field a side-scroller's players look stuck on a line. The pond's dock is the model.
 
+**Side views** (side-scrollers) only move along one axis. Send the other coordinate as the room's path line (0.5 unless your room says otherwise), not whatever the player arrived with: otherwise a top-down game shows every side-scroller visitor standing on the line of the door they came in by. Pixel Hop does this.
+
 ## Start small: one room
 1. The shared place is a **world**; `place` in your messages is a **room** of it. Load the world record on your server (see [integrate-a-game](../.claude/skills/integrate-a-game/SKILL.md) step 1) and open **one room** to visitors first; keep the others closed. Later you may open more, or all.
 2. Your server stays in charge: it decides what visitors look like, where they can stand, and what they can do.
@@ -30,7 +32,7 @@ Verbs the demo games send: `wave`, `jump`, `cast`, `reel`, `fish`. `wave` is a c
 ## Keys
 - Ed25519. Your **secret** is a 32-byte seed: keep it on the server only, never in a client or a repo.
 - Your **public key** is 32 raw bytes, written as **base64url without padding** (43 characters). That's what goes in the place list, and what `relayKey` is.
-- Reference: `node packages/relay/bin/game-server.ts --keygen <name>` prints a key file with `seed` (base64url) and the place-list entry. C++: `ed25519_public_key(seed)`, `ed25519_sign`, `b64url_encode` in `ports/cpp/include/continuum.hpp`.
+- Reference: `node packages/relay/bin/game-server.ts --keygen <name>` prints a key file `{name, seed, key}` and the place-list entry; any engine can use that file. Godot: the editor's Project > Tools menu or `ContinuumServer.new_key`. C++: `ed25519_public_key(seed)`, `ed25519_sign`, `b64url_encode` in `ports/cpp/include/continuum.hpp`.
 
 ## What your server sends
 Every message is the envelope `continuum.server/0` `{ v, place, from, n, at, body, sig }`: `body` is the message as JSON text; `n` rises by one each message (per connection: after a reconnect you may start again at 0); `sig` is Ed25519 over the lines `continuum.server/0`, place, from, n, at, body. C++: `make_server_envelope(place, from, n, at, body, seed)`.
@@ -56,9 +58,11 @@ Plain JSON on your connection (not envelopes: you trust your line to the relay; 
 | `entered` | `player`, `handle`, `look`, `place`, `at` | A visitor arrived (`place`/`at` null until it moves) |
 | `moved` | `player`, `place`, `at` | It moved |
 | `exited` | `player` | It left (also when its server leaves or drops) |
-| `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only for verbs on your list; check your rules again (`visitor_action`) |
+| `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only for verbs on your list: the relay drops the rest, so you usually see nothing to filter. Check your rules again anyway (`visitor_action`) |
 | `acted` + `home: true` | as above, plus your `req` | The result for **your** player: verify the witness against `relayKey`, roll the place's table with the seed, store the item |
 | `error` | `error` | Your envelope or message was refused (`unsigned`, `bad-signature`, `replay`, `join first`, …) |
+
+**Visitor rules are applied at the relay.** An act whose verb isn't on your list never reaches you, so "ignored" shows only as absence. To see it while testing, start the reference relay with `--log-dropped`: it logs `dropped dance from u1@pixel-hop for my-mmo (not in its visitor rules)`.
 
 ## Trust the shared relay's key
 A witnessed seed is signed by the **shared relay**, not by your server. Anything that checks witnesses (your server, and your clients if they check) must trust `relayKey` from the shared relay's `welcome`. The reference game server passes it on to its own clients.
@@ -70,7 +74,7 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 - **Rules and checks:** pass the `server-relay` section of `conformance/` (28 cases: signed text, envelope checks, visitor rules, addresses, same roll). Reference: `packages/world/src/server.ts`.
 - **C++:** `ports/cpp/include/continuum.hpp` has it all, with its own Ed25519 (no dependency): `make_server_envelope`, `check_server_envelope`, `visitor_action`, `player_address`, `witness_message`, `ed25519_verify`, plus `roll`. Passes `ed25519`, `witness-message` and `server-relay`. If your build already has Monocypher, libsodium or OpenSSL you may use those instead. WebSocket: `continuum_ws.hpp` (optional, no sockets inside).
 - **C# (Unity, .NET):** `ports/csharp` has the same as the C++ header (`ServerMode.MakeEnvelope`, `CheckEnvelope`, `VisitorAction`, `Ed25519`), no dependencies. `System.Net.WebSockets.ClientWebSocket` is the transport in both .NET and Unity.
-- **Godot:** the addon does it in pure GDScript, no extension: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `ContinuumEd25519.sign`/`verify`/`public_key`, plus `roll`; Godot's own `WebSocketPeer` is the transport. Starting point: [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd) (joins, sends a player in and out). A sign takes about 20 ms: see [docs/godot.md](godot.md#join-a-shared-place-server-mode) for the send pattern.
+- **Godot:** the addon's `ContinuumServerLink` node is the whole connection (join, signing on its own thread, reconnect, signals for what visitors do), in pure GDScript: your bridge is the mapping (who is in the room, where, how they look). See [docs/godot.md](godot.md#join-a-shared-place-server-mode); example [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd). Lower level: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `ContinuumEd25519.sign`.
 - **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~110 lines) as the worked example.
 
 ## Try it locally
