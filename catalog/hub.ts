@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { meaning } from '../packages/world/src/index.ts';
 const R = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 // CATALOG_OUT / HUB_OUT: build from and to other paths (the draft 0001 demo builds a local-only hub this way)
 const cat = JSON.parse(readFileSync(process.env.CATALOG_OUT ?? `${R}/site/catalog.json`, 'utf8'));
@@ -24,7 +25,11 @@ const records = cat.records.map((r: any) => {
       out.placesList = (rec.body?.places ?? []).slice(0, 20).map((p: any) => ({ id: p.id, name: p.name, things: (p.things ?? []).length }));
       out.doors = (rec.body?.doors ?? []).filter((d: any) => d.link).map((d: any) => d.link.world);
     }
-    if (r.kind === 'thing') out.thing = { is: rec.body.thing.is, like: rec.body.thing.like, description: rec.body.thing.description, model: rec.body.thing.components?.model };
+    if (r.kind === 'thing') {
+      const t = rec.body.thing;
+      // size from meaning() (packages/world), and a colour for a stand-in tile: the thing's first palette colour
+      out.thing = { is: t.is, like: t.like, description: t.description, model: t.components?.model, size_class: meaning(t).size_class, color: Array.isArray(t.hints?.palette) ? t.hints.palette[0] : undefined };
+    }
     if (r.kind === 'takeout') out.body = JSON.stringify(rec.body).slice(0, 400);
     if (r.kind === 'pack' && Array.isArray(rec.body?.characters)) {
       // character art: the record's assets map each art reference to a Walrus blob id (docs/games/every-one-counts.md)
