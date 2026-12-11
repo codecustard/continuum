@@ -6,6 +6,7 @@
 import { boot, mountPanel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { trackActions } from './actions.js';
+import { settingOf, nightOf } from './setting.js';
 
 const ENGINE = 'cozy-island';
 const LOOK = { shape: 'bean', colors: ['#7bd3ea', '#ff8fab'], description: 'A round little bean with a pink hat.' };
@@ -279,6 +280,7 @@ function decorFor(placeId) {
   return items;
 }
 function drawDecor(time, front) {
+  if (settingOf(session.currentPlace) !== 'outdoors') return; // no trees in a tunnel
   for (const d of decorFor(session.place)) {
     if ((d.k === 'tree') !== front) continue;
     ctx.save(); ctx.translate(d.x, d.y); ctx.scale(d.s, d.s);
@@ -307,13 +309,19 @@ function drawDecor(time, front) {
 const shown = new Map(); // smoothed positions of others (presentation only)
 function draw(time) {
   const place = session.currentPlace;
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-  // grass tufts and little flowers
+  // the ground follows what the place says it is (setting.js): grass outdoors, rock underground, planks indoors
+  const setting = settingOf(place);
+  const outdoors = setting === 'outdoors';
+  ctx.fillStyle = { underground: '#8f8378', indoors: '#e2c9a0', water: '#9cc9e6' }[setting] ?? PAPER; ctx.fillRect(0, 0, W, H);
+  if (setting === 'indoors') { ctx.fillStyle = 'rgba(125,75,42,.25)'; for (let y = 0; y < H; y += 28) ctx.fillRect(0, y, W, 2); }
   for (let i = 0; i < 70; i++) {
     const gx = (i * 97) % W, gy = (i * 53 + (i % 7) * 31) % H;
+    if (setting === 'underground') { ctx.fillStyle = i % 3 ? 'rgba(60,50,44,.35)' : 'rgba(255,255,255,.18)'; ctx.fillRect(gx, gy, 3 + (i % 4), 2 + (i % 3)); continue; }
+    if (!outdoors) continue;
     ctx.fillStyle = i % 9 === 0 ? '#fff' : i % 11 === 0 ? '#ffd6e0' : 'rgba(64,145,108,.35)';
     ctx.beginPath(); ctx.arc(gx, gy, i % 9 === 0 || i % 11 === 0 ? 2.5 : 1.8, 0, Math.PI * 2); ctx.fill();
   }
+  if (outdoors && nightOf(place, session.world)) { ctx.fillStyle = 'rgba(20,30,70,.28)'; ctx.fillRect(0, 0, W, H); }
   const order = ['path', 'water', 'structure', 'ground'];
   const things = [...(place.things ?? [])].sort((a, b) => (order.indexOf(b.is) - order.indexOf(a.is)));
   blocked.length = 0;
