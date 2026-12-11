@@ -13,7 +13,9 @@ const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
 const tmp = join(mkdtempSync(join(tmpdir(), 'hub-')), 'w.svg');
 const records = cat.records.map((r: any) => {
   const blob = blobOf(r.ref);
-  const file = blob && `${R}/catalog/records/${blob}.json`;
+  // feed records are snapshotted under catalog/feeds/<id>/records/<hash>.json (catalog/pull.ts)
+  const FEEDS_DIR = (process.env.CATALOG_FEEDS_DIR ?? `${R}/catalog/feeds/`).replace(/\/?$/, '/');
+  const file = r.feed ? `${FEEDS_DIR}${r.feed}/records/${String(r.hash).slice(7)}.json` : blob && `${R}/catalog/records/${blob}.json`;
   const out: any = { ...r, blob };
   if (file && existsSync(file)) {
     const rec = JSON.parse(readFileSync(file, 'utf8'));

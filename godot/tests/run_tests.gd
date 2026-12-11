@@ -160,5 +160,22 @@ func _run() -> void:
 	check(ContinuumServer.b64url_decode(ContinuumServer.read_key_file(w.path)).size() == 32, "write_new_key's file holds a seed")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(w.path))
 
+	# write_feed: a folder of records -> continuum.feed/0 with relative urls and sha256 hashes (same as packages/world/bin/write-feed.ts)
+	var fd := OS.get_user_data_dir().path_join("feed-test")
+	DirAccess.make_dir_recursive_absolute(fd.path_join("mob-a"))
+	var rec_a := ContinuumRecords.make_record("feedtest", "thing", "a", "A", "me", {"thing": {"id": "a", "is": "creature", "name": "A"}})
+	FileAccess.open(fd.path_join("mob-a/record.json"), FileAccess.WRITE).store_string(JSON.stringify(rec_a))
+	FileAccess.open(fd.path_join("other.json"), FileAccess.WRITE).store_string(JSON.stringify(ContinuumRecords.make_record("not-mine", "thing", "b", "B", "me", {})))
+	FileAccess.open(fd.path_join("notes.json"), FileAccess.WRITE).store_string("{\"just\": \"notes\"}")
+	var fr := ContinuumRecords.write_feed(fd, "Me", "feedtest")
+	var feed = JSON.parse_string(FileAccess.get_file_as_string(fd.path_join("feed.json")))
+	check(fr.ok and fr.records == 1 and fr.skipped.size() == 1, "write_feed lists own records, skips other games " + str(fr))
+	var hc := HashingContext.new()
+	hc.start(HashingContext.HASH_SHA256)
+	hc.update(FileAccess.get_file_as_bytes(fd.path_join("mob-a/record.json")))
+	check(feed.feed == "continuum.feed/0" and feed.records[0].url == "mob-a/record.json" and feed.records[0].hash == "sha256-" + ContinuumServer.b64url_encode(hc.finish()), "write_feed: relative url and sha256")
+	for f in ["mob-a/record.json", "other.json", "notes.json", "feed.json"]:
+		DirAccess.remove_absolute(fd.path_join(f))
+
 	print("%d passed, %d failed" % [passed, failures])
 	quit(1 if failures > 0 else 0)

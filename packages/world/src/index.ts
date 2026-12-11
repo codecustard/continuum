@@ -10,4 +10,5 @@ export * from './report.ts';
 export * from './server.ts';
 export * from './model.ts';
 export * from './meaning.ts';
+export * from './feed.ts';
 export * from './store.ts';

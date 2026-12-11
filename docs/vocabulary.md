@@ -64,8 +64,8 @@ A place may say what kind of place it is with `like` ([world.md](world.md#places
 | Setting | Place nouns |
 | --- | --- |
 | outdoor | `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` |
-| indoor | `room`, `hall`, `shop` |
-| underground | `cave`, `tunnel`, `mine` |
+| indoor | `room`, `hall`, `shop`, `stairs` |
+| underground | `cave`, `tunnel`, `mine`, `cellar` |
 | water | `underwater`, `pond`, `lake`, `sea` |
 | sky | `sky` |
 

@@ -9,7 +9,7 @@
     "parent": null,
     "game": "continuum-examples"
   },
-  "published": "2026-12-05T01:45:00Z",
+  "published": "2026-12-11T23:30:00Z",
   "license": "CC-BY-4.0",
   "body": {
     "world": "continuum.world/0",
@@ -26,6 +26,7 @@
       {
         "id": "keepers-rooms",
         "name": "The keeper's rooms",
+        "like": "room",
         "description": "A round stone room at the foot of the tower with a cold stove, a narrow bed and a table set for one. Dust covers everything.",
         "size": "medium",
         "exits": [
@@ -44,6 +45,7 @@
       {
         "id": "cellar",
         "name": "The cellar",
+        "like": "cellar",
         "description": "A damp stone cellar under the tower, packed with old crates. A ladder in the far corner drops through a hole in the rock.",
         "size": "medium",
         "exits": [
@@ -60,6 +62,7 @@
       {
         "id": "spiral-stair",
         "name": "The spiral stair",
+        "like": "stairs",
         "description": "Stone steps wind up the inside of the tower past small salt-crusted windows. The wind moans through the cracks.",
         "size": "small",
         "exits": [
@@ -75,6 +78,7 @@
       {
         "id": "lamp-room",
         "name": "The lamp room",
+        "like": "room",
         "description": "A glass room at the top of the tower around a huge dark lens. Fog presses against the windows, and the sea roars far below.",
         "size": "small",
         "exits": [
@@ -89,6 +93,7 @@
       {
         "id": "sea-cave",
         "name": "The sea cave",
+        "like": "cave",
         "description": "A wet cave under the point. Waves wash in through a low opening, and more crates sit above the tide line around one iron-banded chest.",
         "size": "medium",
         "exits": [

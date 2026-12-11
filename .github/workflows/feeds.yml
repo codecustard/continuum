@@ -1,0 +1,40 @@
+name: Feeds
+
+# Pulls every registered feed (catalog/feeds.json) once a day, rebuilds the catalog and the hub, commits what
+# changed and redeploys the site. A feed or record that fails is skipped and reported; this job never fails
+# because of a publisher's file. docs/catalog.md#get-listed.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Pull feeds
+        run: node catalog/pull.ts
+      - name: Rebuild, commit and redeploy if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node catalog/build.ts
+          git add -A catalog/feeds site/catalog.json conformance/README.md
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          node catalog/hub.ts && git add site/hub/hub.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Catalog: pull feeds"
+          git push
+          # a push made with this job's token doesn't start other workflows; ask Pages to deploy
+          gh workflow run pages.yml --ref main

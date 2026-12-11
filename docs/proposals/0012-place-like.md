@@ -2,6 +2,8 @@
 
 Status: draft · Author: codecustard · Games that need it: Pixel Hop, Cozy Island and the 3D view (backdrops); godot-tiny-mmo (which already draws the cart tunnel as a tunnel)
 
+Merged as a draft (Dec 11, #62). Since then: settings named `outdoor`/`indoor` to match `meaning()` ([meaning.md](../meaning.md)), and nouns added from use: `pond`, `lake`, `sea` (water), `sky`, `stairs` (the lighthouse's spiral stair), `cellar` (its cellar). The Lantern Mine, the haunted lighthouse and the pond use them.
+
 ## Problem
 A place says what it is only in prose. The Lantern Mine's cart tunnel is "A long low tunnel with rails down the middle and lanterns every few steps", but nothing machine-readable says "tunnel". Pixel Hop drew it under blue sky with clouds and hills, while a Godot MMO drew the same place underground. Things already have meaning in words any game reads (`is`, `like`); places don't. That breaks the design check "meaning is machine-readable, not only prose".
 
@@ -13,8 +15,8 @@ One optional field on a place: `like`, a **core place noun** from a new short li
 | Setting | Place nouns |
 | --- | --- |
 | outdoor | field, forest, garden, street, square, shore, dock, hill |
-| indoor | room, hall, shop |
-| underground | cave, tunnel, mine |
+| indoor | room, hall, shop, stairs |
+| underground | cave, tunnel, mine, cellar |
 | water | underwater, pond, lake, sea |
 | sky | sky |
 
