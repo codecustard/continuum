@@ -13,6 +13,7 @@ import { boot, mountPanel, travel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { describeOutcome } from '@continuum/world';
 import { trackActions } from './actions.js';
+import { settingOf, detailsOf, nightOf } from './setting.js';
 
 const ENGINE = 'pixel-hop';
 const LOOK = { shape: 'knight', colors: ['#ff5d73', '#2b2d42'], description: 'A tiny pixel knight with a red cape and a big helmet.' };
@@ -90,7 +91,7 @@ function buildLevel() {
     const start = Math.min(W, Math.max(0, 2 * it.x - end));
     it.from = Math.min(start, end); it.to = Math.max(start, end);
   }
-  level = { W, items, doors, pools, place, axis };
+  level = { W, items, doors, pools, place, axis, setting: settingOf(place), details: detailsOf(place), night: nightOf(place, session.world) };
 }
 
 // ---- player ---------------------------------------------------------------------------------------
@@ -173,22 +174,96 @@ const shown = new Map();
 const bubbles = new Map(); // id -> { text, until }
 session.on('said', (s) => bubbles.set(s.self ? 'me' : s.id, { text: s.text, until: performance.now() + 4500 }));
 
+// The backdrop follows what the place says it is (setting.js): sky and hills outdoors (stars at
+// night), rock walls underground, plaster and beams indoors, blue depths underwater.
+const BACK = {
+  underground: { top: '#1c1714', bottom: '#3b2f28', rock: '#4a3c33', rock2: '#2e2520', floor: '#5a4a3f', floor2: '#463931', edge: '#6e5d50' },
+  indoors: { top: '#e8d5b5', bottom: '#d6bf98', beam: '#8a5a34', floor: '#b9794a', floor2: '#9a5f36', edge: '#7d4b2a' },
+  water: { top: '#0b4f8a', bottom: '#1d7fc4', floor: '#e3c98f', floor2: '#cdb177', edge: '#f2dca6' },
+};
 function drawBackground(camX, t) {
-  const grd = g.createLinearGradient(0, 0, 0, LH);
-  grd.addColorStop(0, C.sky1); grd.addColorStop(1, C.sky2);
-  g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
-  // clouds (parallax 0.2)
-  for (let i = 0; i < 6; i++) {
-    const cx = ((i * 97 - camX * 0.2 + t * 0.004) % (LW + 80) + LW + 80) % (LW + 80) - 40;
-    const cy = 18 + (i % 3) * 14 + (LH > LW ? (i % 2) * (LH - 180) * 0.4 : 0);
-    rect(cx, cy, 30, 6, C.white); rect(cx + 6, cy - 5, 18, 6, C.white);
+  const st = level.setting;
+  if (st === 'underground') {
+    const b = BACK.underground;
+    const grd = g.createLinearGradient(0, 0, 0, FLOOR); grd.addColorStop(0, b.top); grd.addColorStop(1, b.bottom);
+    g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
+    // rock blocks in the wall (parallax 0.5) and stalactites from the ceiling
+    for (let i = -1; i < 14; i++) {
+      const bx = i * 40 - (camX * 0.5) % 40;
+      for (let r = 0; r < 4; r++) rect(bx + (r % 2) * 20, 20 + r * 22 + ((i * 7 + r * 3) % 5), 18 + ((i + r) % 3) * 4, 10, (i + r) % 3 ? b.rock : b.rock2);
+      rect(bx + 10, 0, 6, 8 + ((i * 13) % 9), b.rock2); rect(bx + 12, 0, 2, 13 + ((i * 13) % 9), b.rock2);
+    }
+    // lanterns on the wall when the place mentions them but has none as things
+    if (level.details.lanterns && !level.items.some((it) => it.kind === 'light')) for (let i = -1; i < 8; i++) {
+      const lx = i * 80 + 40 - (camX * 0.8) % 80, ly = FLOOR - 46, f = Math.sin(t / 250 + i) * 0.04;
+      g.fillStyle = `rgba(255,190,90,${0.18 + f})`; g.beginPath(); g.arc(px(lx), ly, 18, 0, Math.PI * 2); g.fill();
+      rect(lx - 1, ly - 9, 2, 4, '#2e2520'); rect(lx - 3, ly - 5, 6, 7, '#ffb347'); rect(lx - 3, ly - 5, 6, 1, '#7d4b2a');
+    }
+    if (level.details.crystals) for (let i = 0; i < 24; i++) {
+      const cx = ((i * 53 - camX * 0.5) % (LW + 20) + LW + 20) % (LW + 20) - 10, cy = 14 + (i * 37) % (FLOOR - 40);
+      const on = Math.sin(t / 300 + i * 1.7) > 0.4;
+      rect(cx, cy, 2, 2, on ? '#e6fcff' : '#7fd3e6');
+    }
+    if (level.details.water) for (let i = 0; i < 3; i++) {
+      const dx = ((i * 157 + 60 - camX) % (LW + 40) + LW + 40) % (LW + 40) - 20, k = ((t / 1400 + i * 0.37) % 1);
+      rect(dx, 10 + k * (FLOOR - 14), 1, 3, '#8ecbff');
+    }
+    return;
   }
-  if (LH > LW) { rect(LW - 46, 22, 16, 16, '#ffe066'); rect(LW - 48, 26, 20, 8, '#ffe066'); rect(LW - 42, 20, 8, 20, '#ffe066'); }
+  if (st === 'indoors') {
+    const b = BACK.indoors;
+    const grd = g.createLinearGradient(0, 0, 0, FLOOR); grd.addColorStop(0, b.top); grd.addColorStop(1, b.bottom);
+    g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
+    for (let i = -1; i < 8; i++) {
+      const bx = i * 90 - (camX * 0.8) % 90;
+      rect(bx, 0, 8, FLOOR, b.beam); // posts
+      if (i % 2) { rect(bx + 34, 40, 24, 30, level.night ? '#1b2a4a' : '#9fd3ff'); rect(bx + 45, 40, 2, 30, b.beam); rect(bx + 34, 54, 24, 2, b.beam); } // windows
+    }
+    rect(0, 12, LW, 6, b.beam); rect(0, FLOOR - 16, LW, 2, b.beam); // ceiling beam, wainscot
+    return;
+  }
+  if (st === 'water') {
+    const b = BACK.water;
+    const grd = g.createLinearGradient(0, 0, 0, FLOOR); grd.addColorStop(0, b.top); grd.addColorStop(1, b.bottom);
+    g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
+    for (let i = 0; i < 12; i++) { const k = ((t / 2600 + i * 0.29) % 1); rect(((i * 71 - camX * 0.3) % LW + LW) % LW, FLOOR - k * FLOOR, 2, 2, 'rgba(255,255,255,.6)'); }
+    return;
+  }
+  const night = level.night;
+  const grd = g.createLinearGradient(0, 0, 0, LH);
+  grd.addColorStop(0, night ? '#0f1a3a' : C.sky1); grd.addColorStop(1, night ? '#2a3c6e' : C.sky2);
+  g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
+  if (night) {
+    for (let i = 0; i < 40; i++) rect(((i * 61 - camX * 0.1) % LW + LW) % LW, (i * 29) % (FLOOR - 50), 1, 1, i % 5 ? '#cfd8ff' : '#fff');
+    rect(LW - 46, 18, 14, 14, '#f4f1d0');
+  } else {
+    // clouds (parallax 0.2)
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 97 - camX * 0.2 + t * 0.004) % (LW + 80) + LW + 80) % (LW + 80) - 40;
+      const cy = 18 + (i % 3) * 14 + (LH > LW ? (i % 2) * (LH - 180) * 0.4 : 0);
+      rect(cx, cy, 30, 6, C.white); rect(cx + 6, cy - 5, 18, 6, C.white);
+    }
+    if (LH > LW) { rect(LW - 46, 22, 16, 16, '#ffe066'); rect(LW - 48, 26, 20, 8, '#ffe066'); rect(LW - 42, 20, 8, 20, '#ffe066'); }
+  }
   // hills (parallax 0.5)
   for (let i = -1; i < 8; i++) {
     const hx = i * 70 - (camX * 0.5) % 70;
-    g.fillStyle = i % 2 ? C.hill : C.hill2;
+    g.fillStyle = night ? (i % 2 ? '#24465a' : '#1c3a4c') : i % 2 ? C.hill : C.hill2;
     g.beginPath(); g.moveTo(hx - 10, FLOOR); g.lineTo(hx + 35, FLOOR - 40 - (i % 3) * 8); g.lineTo(hx + 80, FLOOR); g.fill();
+  }
+}
+
+// The floor: dirt and grass outdoors, rock (and rails, if the place has them) underground,
+// planks indoors, sand underwater.
+function drawFloor(camX) {
+  const b = BACK[level.setting];
+  rect(0, FLOOR, LW, LH - FLOOR, b ? b.floor : C.dirt);
+  for (let x = -(camX % 8); x < LW; x += 8) rect(x, FLOOR + 6 + ((x + camX) % 16 ? 0 : 3), 3, 2, b ? b.floor2 : C.dirt2);
+  rect(0, FLOOR, LW, 3, b ? b.edge : level.night ? '#3f8a5a' : C.grass);
+  if (level.setting === 'indoors') for (let x = -(camX % 24); x < LW; x += 24) rect(x, FLOOR + 3, 1, LH - FLOOR, b.floor2);
+  if (level.details.rails && level.setting !== 'water') {
+    for (let x = -(camX % 12); x < LW; x += 12) rect(x, FLOOR - 1, 6, 2, '#5c3d24'); // ties
+    rect(0, FLOOR - 3, LW, 2, '#9aa3ad'); // the rail
   }
 }
 
@@ -227,7 +302,8 @@ function drawThing(it, camX, t) {
     }
     case 'light': {
       const bob = Math.sin(t / 400 + it.i) * 2;
-      g.fillStyle = 'rgba(255,190,90,0.35)'; g.beginPath(); g.arc(px(x), px(y - 10 + bob), 8, 0, Math.PI * 2); g.fill();
+      const dark = level.setting === 'underground' || level.night;
+      g.fillStyle = dark ? 'rgba(255,190,90,0.22)' : 'rgba(255,190,90,0.35)'; g.beginPath(); g.arc(px(x), px(y - 10 + bob), dark ? 22 : 8, 0, Math.PI * 2); g.fill();
       rect(x - 3, y - 13 + bob, 6, 6, '#ffb347'); return;
     }
     case 'container': rect(x - 6, y - 8, 12, 8, C.wood); rect(x - 6, y - 5, 12, 1, C.wood2); return;
@@ -282,10 +358,7 @@ function hiLabel(text, x, y, color = '#1d1d2b', bg = 'rgba(255,248,231,.9)') {
 function draw(t) {
   const camX = Math.min(Math.max(0, me.x - LW / 2), Math.max(0, level.W - LW));
   drawBackground(camX, t);
-  // floor
-  rect(0, FLOOR, LW, LH - FLOOR, C.dirt);
-  for (let x = -(camX % 8); x < LW; x += 8) rect(x, FLOOR + 6 + ((x + camX) % 16 ? 0 : 3), 3, 2, C.dirt2);
-  rect(0, FLOOR, LW, 3, C.grass);
+  drawFloor(camX);
   for (const p of level.pools) {
     const x = p.x - camX - p.w / 2;
     rect(x, FLOOR, p.w, 16, C.water);
@@ -297,7 +370,9 @@ function draw(t) {
     const x = d.x - camX;
     if (d.portal) {
       for (let k = 0; k < 3; k++) { g.strokeStyle = ['#b388ff', '#7c4dff', '#e1bee7'][k]; g.beginPath(); g.arc(px(x), FLOOR - 14, 10 - k * 3, t / 300 + k, t / 300 + k + 4.5); g.stroke(); }
-    } else { rect(x - 7, FLOOR - 20, 14, 20, '#2f9e44'); rect(x - 9, FLOOR - 22, 18, 4, '#40c057'); }
+    } else if (level.setting === 'underground') { rect(x - 9, FLOOR - 24, 18, 24, '#7d4b2a'); rect(x - 7, FLOOR - 22, 14, 22, '#0c0a09'); } // a timbered opening
+    else if (level.setting === 'indoors') { rect(x - 8, FLOOR - 24, 16, 24, '#7d4b2a'); rect(x - 6, FLOOR - 22, 12, 22, '#a8683a'); rect(x + 3, FLOOR - 12, 2, 2, '#ffd43b'); } // a door
+    else { rect(x - 7, FLOOR - 20, 14, 20, '#2f9e44'); rect(x - 9, FLOOR - 22, 18, 4, '#40c057'); }
   }
   // others
   for (const p of session.players.values()) {
