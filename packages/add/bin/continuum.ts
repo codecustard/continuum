@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// continuum: find Continuum records and bring one into your game.
+//   continuum search <words> [--kind thing] [--like creature] [--game g] [--usable] [--catalog <url|file>]
+//   continuum add <ref> [--as foe] [--to continuum] [--owner-ok "who said yes, where"] [--catalog <url|file>]
+// <ref>: walrus:<blob>, sui:0x…, an https URL, a file, or a catalog name like suikoi/world:the-pond.
+import { search, add, clean } from '../src/add.ts';
+
+const [cmd, ...rest] = process.argv.slice(2);
+const flag = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? rest.splice(i, 2)[1] : undefined; };
+const bool = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? (rest.splice(i, 1), true) : false; };
+const usage = () => { console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--json]'); process.exit(2); };
+
+if (cmd === 'search') {
+  const o = { kind: flag('--kind'), like: flag('--like'), game: flag('--game'), catalog: flag('--catalog'), limit: Number(flag('--limit') ?? 20), usable: bool('--usable') };
+  const asJson = bool('--json');
+  const hits = await search(rest.join(' '), o);
+  if (asJson) console.log(JSON.stringify(hits.map((r) => ({ ref: r.ref, name: r.name, kind: r.kind, game: r.game, words: r.words, license: r.license, reuse: r.reuse, author: r.author, publisher: r.publisher })), null, 1));
+  else {
+    if (!hits.length) console.log('nothing found');
+    for (const r of hits) console.log(`${clean(r.name, 40).padEnd(40)} ${String(r.kind).padEnd(7)} ${clean(r.game, 20).padEnd(20)} ${String(r.reuse).padEnd(11)} ${clean(r.license ?? 'no license', 14).padEnd(14)} ${r.ref}`);
+  }
+} else if (cmd === 'add') {
+  const o = { as: flag('--as'), to: flag('--to'), ownerOk: flag('--owner-ok'), catalog: flag('--catalog') };
+  const asJson = bool('--json');
+  const ref = rest[0];
+  if (!ref) usage();
+  const r = await add(ref, o);
+  if (asJson) console.log(JSON.stringify(r, null, 1));
+  else if (!r.ok) console.error(`not added: ${r.error}`);
+  else {
+    console.log(`added "${r.name}" (${r.kind}, ${r.license ?? 'owner OK'}) as ${r.stub.role}${r.stub.role_from === 'guess' ? ' (a guess: pass --as to choose)' : ''}`);
+    console.log(`  pinned ${r.ref} ${r.hash}`);
+    for (const [k, p] of Object.entries(r.files)) console.log(`  ${k.padEnd(14)} ${p}`);
+    for (const w of r.warnings) console.log(`  note: ${w}`);
+    console.log('  next: map the stub to your game\'s own rules; keep the credit.');
+  }
+  process.exit(r.ok ? 0 : 1);
+} else usage();

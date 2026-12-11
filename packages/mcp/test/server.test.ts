@@ -30,7 +30,7 @@ const call = async (name: string, args: Record<string, unknown>) => {
 test('lists the tools', async () => {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['check_takeout', 'describe_vocab', 'fits', 'get_record', 'make_takeout', 'map_pieces', 'prepare_publish', 'publish', 'read_world', 'relay_probe', 'remix', 'roll', 'search_records', 'validate_world']);
+  assert.deepEqual(names, ['add', 'check_takeout', 'describe_vocab', 'fits', 'get_record', 'make_takeout', 'map_pieces', 'prepare_publish', 'publish', 'read_world', 'relay_probe', 'remix', 'roll', 'search_records', 'validate_world']);
 });
 
 test('read_world: summary, labeled as data', async () => {
@@ -174,4 +174,16 @@ test('draft 0001: icp: references load only when opted in, and a #sha256 suffix 
     await assert.rejects(loadRecordText(`${ref}#sha256-${wrong}`, opts), /don't match/);
     await assert.rejects(loadRecordText('icp:aaaaa-aaaaa-aaaaa-aaaaa-aaa/missing.json', opts), /HTTP 404/);
   } finally { srv.close(); }
+});
+
+test('add: brings a record into a project with credit and a stub', async () => {
+  const { mkdtempSync, readFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const project = mkdtempSync(join(tmpdir(), 'mcp-add-'));
+  const r = await call('add', { ref: new URL('../../world/fixtures/pond.world.json', import.meta.url).pathname, project, as: 'place' });
+  assert.equal(r.error, false);
+  assert.equal(r.json.stub.role, 'place');
+  assert.deepEqual(r.json.stub.places.map((p: any) => p.setting), ['outdoor', 'water', 'outdoor']);
+  assert.equal(JSON.parse(readFileSync(join(project, 'continuum-credits.json'), 'utf8')).credits.length, 1);
 });

@@ -82,6 +82,10 @@ for t in map.things:
     for c in t.cells: place(t.as, c.x, c.y, t.get("radius", -1))   # "water", "plant", "door", "marker", …
 ```
 
+## Add records from the editor
+
+With the addon enabled, the **Continuum** dock (right side) searches the catalog, shows each record's license and credit, and **Add to project** brings one in. It runs the same `continuum add` as the command line and agents: the record pinned by hash, its models and a picture, `continuum-credits.json`, `CREDITS.md` and a mapping stub under `res://continuum/`. It needs Node 22.18+ on PATH. Without Node, it shows the command to run.
+
 ## Draw a place as it says it is
 
 Before you draw a place (or a thing), ask what it is. `ContinuumMeaning.of(place, world)` returns `{setting, lit, night, props, like, size_class}`, read the same way as every other library ([meaning.md](meaning.md)):

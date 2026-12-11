@@ -2,10 +2,21 @@
   "name": "continuum-workspace",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/world", "packages/relay", "packages/mcp", "demo/portals"],
-  "engines": { "node": ">=22.18" },
+  "workspaces": [
+    "packages/world",
+    "packages/relay",
+    "packages/mcp",
+    "packages/add",
+    "demo/portals"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "test": "npm test --workspaces --if-present && node --test maker/*.test.js && node --test catalog/*.test.ts",
     "portals": "npm run start -w demo/portals"
+  },
+  "bin": {
+    "continuum": "packages/add/dist/continuum.mjs"
   }
 }

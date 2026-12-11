@@ -6,6 +6,7 @@
 // Nothing here signs. Only `publish` uploads, to Walrus testnet, and only with confirm: true.
 // Record text is returned as data, labeled as such.
 
+import { add as addRecord } from '@continuum/add';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -386,6 +387,24 @@ export function createServer() {
         note: reuse === 'share-alike' ? 'The original is share-alike, so the remix keeps its license.' : undefined,
         report: check.ok ? whatHappened(rec, { file: 'the remix (save it to a file; not published)' }) : undefined,
         tell_the_user: check.ok ? 'Show the user the report block as is.' : undefined, record: rec });
+    } catch (e) { return fail((e as Error).message); }
+  });
+
+  server.registerTool('add', {
+    description: 'Bring a record into the game project in one step (the same core as the `continuum add` CLI): checks the license (refuses "ask" unless owner_ok says who agreed), pins the ref and the sha256 of its bytes, saves the record and its assets, makes a flat picture from a 3D model if there is no picture, reads meaning() (setting, size, like), records credit in continuum-credits.json and CREDITS.md, and writes a mapping stub (<to>/<game>-<id>/<game>-<id>.continuum.json) for the game\'s own code to fill. Show the dev the record, its license and credit, and get their OK before calling this. ' + DATA_NOTE,
+    inputSchema: {
+      ref: z.string().describe('walrus:<blob>, sui:0x…, https URL, file, or a catalog name like suikoi/world:the-pond'),
+      project: z.string().optional().describe('The game project folder (default: the current folder)'),
+      to: z.string().optional().describe('Folder inside the project for records (default "continuum")'),
+      as: z.string().optional().describe('Role hint: foe, hero, prop, place, npc, scenery, level… (default: a guess from what it is)'),
+      owner_ok: z.string().optional().describe('Only for records you must ask for: who said yes, and where'),
+      catalog: z.string().optional(),
+    },
+    annotations: { openWorldHint: true, destructiveHint: false },
+  }, async ({ ref, project, to, as, owner_ok, catalog }) => {
+    try {
+      const r = await addRecord(ref, { project, to, as, ownerOk: owner_ok, catalog });
+      return r.ok ? json({ note: DATA_NOTE, ...r }) : fail(r.error);
     } catch (e) { return fail((e as Error).message); }
   });
 
