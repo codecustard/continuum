@@ -14,4 +14,7 @@ Static helpers that work without enabling the plugin: `ContinuumRecords` (make_r
 
 Game servers can also join a shared place (server mode): add a `ContinuumServerLink` node (connect, sign on its own thread, reconnect, signals for visitors), pure GDScript; see `godot/examples/shared_place_server.gd` and docs/godot.md. Server keys: Project > Tools > Continuum: new server key, or `ContinuumServer.new_key`.
 
+## Updating from an older copy
+0.2.0 (Dec 2026) ships `ContinuumLayout`, `ContinuumRecords` and `ContinuumServerLink`. If your game wrote its own copy of any of these (same `class_name`), **remove your copy** when you update: Godot refuses two scripts with one class name. Also new: `ContinuumServer.b64url_decode` (`ContinuumTakeout.b64url` still works), `new_key`, `write_new_key`, `read_key_file`; `make_record` takes `license` and `credit` and always writes `origin.parent`.
+
 Full guide: [docs/godot.md](https://github.com/codecustard/continuum/blob/main/docs/godot.md). License: MIT.

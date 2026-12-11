@@ -75,7 +75,7 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 - **C++:** `ports/cpp/include/continuum.hpp` has it all, with its own Ed25519 (no dependency): `make_server_envelope`, `check_server_envelope`, `visitor_action`, `player_address`, `witness_message`, `ed25519_verify`, plus `roll`. Passes `ed25519`, `witness-message` and `server-relay`. If your build already has Monocypher, libsodium or OpenSSL you may use those instead. WebSocket: `continuum_ws.hpp` (optional, no sockets inside).
 - **C# (Unity, .NET):** `ports/csharp` has the same as the C++ header (`ServerMode.MakeEnvelope`, `CheckEnvelope`, `VisitorAction`, `Ed25519`), no dependencies. `System.Net.WebSockets.ClientWebSocket` is the transport in both .NET and Unity.
 - **Godot:** the addon's `ContinuumServerLink` node is the whole connection (join, signing on its own thread, reconnect, signals for what visitors do), in pure GDScript: your bridge is the mapping (who is in the room, where, how they look). See [docs/godot.md](godot.md#join-a-shared-place-server-mode); example [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd). Lower level: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `ContinuumEd25519.sign`.
-- **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~110 lines) as the worked example.
+- **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~150 lines) as the worked example. Like the Godot link it reconnects with backoff, clears visitors while the shared relay is gone and says its players again after it comes back.
 
 ## Try it locally
 From the repo root:

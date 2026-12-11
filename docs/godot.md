@@ -166,7 +166,7 @@ Visitors' handles arrive escaped (`ContinuumRecords.safe_text`); the rest of wha
 **A key** (in any project; the seed stays on the server, never in a client build or a repo):
 - in the editor: **Project > Tools > Continuum: new server key** writes `continuum-<name>-<time>.key` in `user://` (outside your project) and prints the place-list entry;
 - or `node packages/relay/bin/game-server.ts --keygen my-mmo` (from the continuum repo): the same `{name, seed, key}` file;
-- or in code: `ContinuumServer.new_key("my-mmo")`.
+- headless or in CI (any project, no editor): `ContinuumServer.write_new_key("my-mmo")` writes the same file to `user://` and returns `{path, name, key}`; `ContinuumServer.new_key("my-mmo")` returns it without writing.
 
 Read it with `ContinuumServer.read_key_file(path)`. Use an absolute path (or `user://`): a relative one is read from your project folder.
 
