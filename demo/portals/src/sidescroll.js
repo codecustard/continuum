@@ -4,8 +4,8 @@
 // Its reading of a world: every place is a level you run through, along the place's own long way:
 // a place whose exits run north–south (the dock: pond to the north, path to the south) is run
 // south (left) to north (right), so normalized y is where you are along the level; otherwise west
-// to east along x. The other axis is depth: kept, not drawn (it only nudges other players up or
-// down a little). The exits on that axis are the level's edges; the rest, and portals, are doors
+// to east along x. The other axis is depth: not drawn; we send the room's path line (0.5) for it, so
+// top-down and 3D games see us on the path, not stuck at the door we came in by (docs/mmo.md). The exits on that axis are the level's edges; the rest, and portals, are doors
 // you enter with Up. Fishing is a timing minigame:
 // the game decides whether you hook something, the world's table decides what it is.
 
@@ -47,6 +47,7 @@ const px = (x) => Math.round(x);
 const axisOf = (place) => { const d = (place.exits ?? []).map((e) => e.dir); return d.some((x) => x === 'n' || x === 's') && !d.some((x) => x === 'e' || x === 'w') ? 'y' : 'x'; };
 const EDGES = { x: { left: 'w', right: 'e' }, y: { left: 's', right: 'n' } };
 // Normalized position -> 0..1 along the level, and back.
+const PATH_LINE = 0.5; // depth we send: the room's path line
 const along = (at, axis) => axis === 'y' ? 1 - (at?.y ?? 0.5) : (at?.x ?? 0.5);
 const depth = (at, axis) => axis === 'y' ? (at?.x ?? 0.5) : (at?.y ?? 0.5);
 function rect(x, y, w, h, c) { g.fillStyle = c; g.fillRect(px(x), px(y), w, h); }
@@ -162,7 +163,7 @@ function step(dt) {
   }
   const a = +(me.x / level.W).toFixed(3);
   if (a !== +along(session.at, level.axis).toFixed(3) && performance.now() - lastSent > 100) {
-    session.at = level.axis === 'y' ? { x: session.at.x, y: +(1 - a).toFixed(3) } : { x: a, y: session.at.y };
+    session.at = level.axis === 'y' ? { x: PATH_LINE, y: +(1 - a).toFixed(3) } : { x: a, y: PATH_LINE };
     session.sendMove(); lastSent = performance.now();
   }
 }
