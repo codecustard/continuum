@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
   fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
-  serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction, placeSetting,
+  serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction, placeSetting, meaning,
   readVox, glbToVoxels, gridSummary,
   refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url,
 } from '../packages/world/src/index.ts';
@@ -549,9 +549,10 @@ out('cases/store.json', {
   const cases: [string, any][] = [
     ['no like (as before)', base],
     ['entrance a hill, tunnel a tunnel, shaft a mine, cave a cave', withLikes(['hill', 'tunnel', 'mine', 'cave'])],
-    ['rooms and halls are indoors', withLikes(['room', 'hall', 'shop', 'room'])],
+    ['rooms and halls are indoor', withLikes(['room', 'hall', 'shop', 'room'])],
     ['field, forest, garden, street', withLikes(['field', 'forest', 'garden', 'street'])],
     ['square, shore, dock, underwater', withLikes(['square', 'shore', 'dock', 'underwater'])],
+    ['pond, lake, sea, sky', withLikes(['pond', 'lake', 'sea', 'sky'])],
     ['an unknown bare word is ignored (a warning)', withLikes([undefined, 'spaceship'])],
     ['a namespaced word is not a place noun', withLikes([undefined, 'lantern-mine/cart-tunnel'])],
     ['not text', withLikes([undefined, 7])],
@@ -560,8 +561,23 @@ out('cases/store.json', {
   ];
   out('cases/place-like.json', {
     section: 'place-like', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0012-place-like.md',
-    description: 'Draft 0012: a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoors, room hall shop -> indoors, cave tunnel mine -> underground, underwater -> water. Other bare words: a warning, ignored. Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
+    description: 'Draft 0012: a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoor, room hall shop -> indoor, cave tunnel mine -> underground, underwater pond lake sea -> water, sky -> sky. Other bare words: a warning, ignored. Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
     cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateWorld(record).ok, settings: (record.body.places as any[]).map((p) => placeSetting(p)) } })),
+  });
+}
+
+// ---- meaning: what a place or thing says it is (a test harness format, not the record spec) ----
+// Expectations are written by hand in packages/world/fixtures/meaning.json; the reference must agree.
+{
+  const fx = JSON.parse(readFileSync(new URL('../packages/world/fixtures/meaning.json', import.meta.url), 'utf8'));
+  for (const c of fx.cases) {
+    const got: any = meaning(c.input.item, c.input.world);
+    for (const [k, v] of Object.entries(c.expect)) if (JSON.stringify(got[k]) !== JSON.stringify(v)) throw new Error(`meaning fixture "${c.name}": ${k} is ${JSON.stringify(got[k])}, the fixture says ${JSON.stringify(v)}`);
+  }
+  out('cases/meaning.json', {
+    section: 'meaning', spec: 'https://github.com/codecustard/continuum/blob/main/docs/world.md#what-a-place-or-thing-is',
+    description: 'meaning(item, world?): what a place or thing (has a string `is`) says it is, as {setting: underground|indoor|outdoor|water|sky|unknown, lit: true|false|null, night, props: [sorted], like: core noun|null, size_class: tiny|small|medium|large|huge|null}. Word lists: packages/world/vocab/meaning.json. Compare only the fields in `expect` (written by hand). A game without our library can emit the same note from its own code and be scored with evals/meaning/check.ts.',
+    cases: fx.cases,
   });
 }
 

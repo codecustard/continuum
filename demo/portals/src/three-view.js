@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { boot, mountPanel } from './ui.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
 import { isCoreNoun } from '@continuum/world';
-import { settingOf, nightOf } from './setting.js';
+import { backdropOf } from './backdrop.js';
 
 const ENGINE = 'portals-3d';
 const LOOK = { shape: 'custard', colors: ['#f5d547', '#7a3e12'], description: 'A shiny 3D custard pudding with a caramel top.' };
@@ -197,11 +197,11 @@ function buildPlace() {
   animated.length = 0;
   const place = session.currentPlace;
   S = SIZE_M[place.size] ?? 24;
-  // ground and sky follow what the place says it is (setting.js)
-  const setting = settingOf(place), night = nightOf(place, session.world);
-  scene.background = new THREE.Color({ underground: '#1c1714', indoors: '#d9c3a0', water: '#0b4f8a' }[setting] ?? (night ? '#16224a' : '#9fc6d9'));
+  // ground and sky follow what the place says it is (meaning() via backdrop.js)
+  const bd = backdropOf(place, session.world), setting = bd.stage, night = bd.night;
+  scene.background = new THREE.Color({ underground: '#1c1714', indoors: '#d9c3a0', underwater: '#0b4f8a' }[setting] ?? (night ? '#16224a' : '#9fc6d9'));
   scene.fog.color.copy(scene.background);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.6, S * 1.6), mat({ underground: '#5a4a3f', indoors: '#b9794a', water: '#e3c98f' }[setting] ?? (place.id === 'pond' ? '#6f9f60' : '#7fae6a')));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.6, S * 1.6), mat({ underground: '#5a4a3f', indoors: '#b9794a', underwater: '#e3c98f' }[setting] ?? (place.id === 'pond' ? '#6f9f60' : '#7fae6a')));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.name = 'ground';

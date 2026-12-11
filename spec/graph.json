@@ -890,7 +890,7 @@
     {
       "id": "place-like",
       "name": "What kind of place (place.like, draft 0012)",
-      "summary": "Optional core place noun on a place (field, room, cave, tunnel…) with a setting (outdoors, indoors, underground, water), so games pick a backdrop from meaning, not prose. Unknown words ignored.",
+      "summary": "Optional core place noun on a place (field, room, cave, tunnel, pond, sky…) with a setting (outdoor, indoor, underground, water, sky), so games pick a backdrop from meaning, not prose. Unknown words ignored.",
       "docs": [
         "docs/world.md#places",
         "docs/vocabulary.md#place-nouns-draft-0012",
@@ -914,6 +914,44 @@
       ],
       "depends_on": [
         "world"
+      ]
+    },
+    {
+      "id": "meaning",
+      "name": "What a place or thing says it is (meaning)",
+      "summary": "meaning(place or thing) -> {setting, lit, night, props, like, size_class}: one shared reading from like (0012), then name and description words, then unknown. Same word lists (vocab/meaning.json, generated into Godot/C++/C#) and the same hand-written fixtures in every library. A test harness format, not the record spec; games draw from it.",
+      "docs": [
+        "docs/world.md#what-a-place-or-thing-is",
+        "docs/meaning.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/meaning.ts",
+          "symbol": "meaning"
+        },
+        {
+          "file": "godot/addons/continuum/meaning.gd",
+          "symbol": "of"
+        },
+        {
+          "file": "ports/cpp/include/continuum_meaning.hpp",
+          "symbol": "meaning"
+        },
+        {
+          "file": "ports/csharp/Continuum/Meaning.cs",
+          "symbol": "Meaning"
+        }
+      ],
+      "tests": [
+        "godot/tests/conformance.gd",
+        "evals/meaning/check.ts"
+      ],
+      "conformance": [
+        "meaning"
+      ],
+      "depends_on": [
+        "world",
+        "place-like"
       ]
     }
   ],
@@ -942,7 +980,8 @@
         "model-read",
         "store",
         "credit",
-        "place-like"
+        "place-like",
+        "meaning"
       ]
     },
     {
@@ -977,7 +1016,8 @@
         "server-relay",
         "layout",
         "credit",
-        "place-like"
+        "place-like",
+        "meaning"
       ]
     },
     {
@@ -1035,7 +1075,8 @@
         "store",
         "ed25519",
         "witness-message",
-        "server-relay"
+        "server-relay",
+        "meaning"
       ]
     },
     {
@@ -1059,7 +1100,8 @@
         "store",
         "ed25519",
         "witness-message",
-        "server-relay"
+        "server-relay",
+        "meaning"
       ]
     }
   ]

@@ -83,7 +83,7 @@ A place is a named area. Places form a graph through exits; there are no shared 
 | `name` | yes | Display name. |
 | `description` | yes | What it's like, in plain words. AI engines read this; plain engines can show it. |
 | `size` | yes | `small` (a room, a dock), `medium` (a pond, a clearing), `large` (a field, a town square). A hint for scale, not a measurement. |
-| `like` | no | Draft [0012](proposals/0012-place-like.md): what kind of place, as a **core place noun**: `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` (outdoors), `room`, `hall`, `shop` (indoors), `cave`, `tunnel`, `mine` (underground), `underwater`. Lets a game pick a backdrop (sky or rock or walls) without reading the description. Other bare words: a warning, ignored. |
+| `like` | no | Draft [0012](proposals/0012-place-like.md): what kind of place, as a **core place noun**: `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` (outdoor), `room`, `hall`, `shop` (indoor), `cave`, `tunnel`, `mine` (underground), `underwater`, `pond`, `lake`, `sea` (water), `sky`. Lets a game pick a backdrop (sky or rock or walls) without reading the description. Other bare words: a warning, ignored. |
 | `exits` | no | Ways to other places (below). |
 | `things` | no | Things in the place (below). |
 | `hints` | no | Presentation hints for this place. |
@@ -91,6 +91,10 @@ A place is a named area. Places form a graph through exits; there are no shared 
 **Exits:** `{ "to": "<place id>", "dir": "n", "description": "…" }`. `to` and `description` required. `dir` (`n`, `e`, `s`, `w`, `up`, `down`, `in`, `out`) is an optional layout hint: compass exits sit at that edge of the place; `up`, `down`, `in`, `out` (or no `dir`) are doorways somewhere inside it, and engines must still let visitors reach them. An exit is one-way; a two-way connection is two exits. `to` may also be a place in a chunk (`chunk-id:place-id`).
 
 **Positions** inside a place are normalized: `{ "x": 0..1, "y": 0..1 }`, seen from above, `x` left to right, `y` far (0) to near (1). Optional `z` for height, 0..1. Engines map this onto their own space: pixels in a 2D game, meters in a 3D one. Positions are rough on purpose.
+
+### What a place or thing is
+
+Before you draw a place, ask the library what it is: `meaning(place)` (TypeScript), `ContinuumMeaning.of(place)` (Godot), `continuum::meaning(place)` (C++), `Meaning.Of(place)` (C#). You get `{setting, lit, night, props, like, size_class}`: underground or indoor or outdoor or water or sky (or unknown), light or dark, things worth drawing (rails, lanterns, windows…), and a size. It reads `like` first, then the name and description, the same way in every library, and conformance section `meaning` checks it. Draw from that, not from your own guess: a tunnel gets rock, not sky. Rules, fields and the tests: [meaning.md](meaning.md).
 
 ### Things
 

@@ -123,6 +123,17 @@ func _initialize() -> void:
 		res.append(ok)
 	_report("place-like", res)
 
+	res = []
+	for c in _load("cases/meaning.json").cases:
+		var m: Dictionary = ContinuumMeaning.of(c.input.item, c.input.get("world"))
+		var ok := true
+		for k in c.expect:
+			if not _same(m.get(k), c.expect[k]):
+				ok = false
+				printerr("  meaning %s: %s is %s, want %s" % [c.name, k, m.get(k), c.expect[k]])
+		res.append(ok)
+	_report("meaning", res)
+
 	var S = load("res://addons/continuum/server.gd")
 	res = []
 	var sr: Dictionary = _load("cases/server-relay.json")

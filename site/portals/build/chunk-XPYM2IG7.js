@@ -1,0 +1,1 @@
+import{e as r}from"./chunk-6VUJP2UV.js";function d(e,s){let n=r(e,s),t=a=>n.props.includes(a);return{stage:n.setting==="underground"?"underground":n.setting==="indoor"?"indoors":n.setting==="water"&&t("underwater")?"underwater":"outdoors",details:{rails:t("rails"),lanterns:t("lanterns"),crystals:t("crystals"),water:t("water")},night:n.night,meaning:n}}export{d as a};

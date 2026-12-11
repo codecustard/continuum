@@ -33,15 +33,15 @@ const VERBS := ["go", "look", "talk", "say", "give", "take", "drop", "use", "ope
 const SHARED_COMPONENTS := ["size", "holdable", "owner", "model", "picture"]
 const DIRS := ["n", "e", "s", "w", "up", "down", "in", "out"]
 const SIZES := ["small", "medium", "large"]
-## Draft 0012: core place nouns for a place's optional `like`, each with its setting.
-const PLACE_SETTINGS := {"field": "outdoors", "forest": "outdoors", "garden": "outdoors", "street": "outdoors", "square": "outdoors", "shore": "outdoors", "dock": "outdoors", "hill": "outdoors", "room": "indoors", "hall": "indoors", "shop": "indoors", "cave": "underground", "tunnel": "underground", "mine": "underground", "underwater": "water"}
+## Draft 0012: core place nouns for a place's optional `like`, each with its setting (generated: meaning_data.gd).
+const _MD := preload("meaning_data.gd")
 
 
-## What kind of setting a place says it is (draft 0012): outdoors, indoors, underground, water; null if it doesn't say in words we know.
+## What kind of setting a place says it is (draft 0012): outdoor, indoor, underground, water, sky; null if it doesn't say in words we know.
 static func place_setting(place):
 	if typeof(place) != TYPE_DICTIONARY or typeof(place.get("like")) != TYPE_STRING:
 		return null
-	return PLACE_SETTINGS.get(place.like, null)
+	return _MD.DATA.places.get(place.like, null)
 const RATINGS := ["everyone", "teen", "mature"]
 
 const P_SLUG := "^[a-z0-9][a-z0-9-]{0,63}$"
@@ -237,7 +237,7 @@ static func world(rec) -> Dictionary:
 			if pl.has("like"):
 				if typeof(pl.like) != TYPE_STRING or not c._m(pl.like, P_SLUG):
 					c._err(p + ".like", "must be a core place noun (a bare word like tunnel, room, field)")
-				elif not PLACE_SETTINGS.has(pl.like):
+				elif not _MD.DATA.places.has(pl.like):
 					c._warn(p + ".like", "not a core place noun in this vocabulary version (ignored)")
 			c._hints(pl, "hints", p + ".hints")
 			if pl.has("things"):

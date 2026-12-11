@@ -1,6 +1,7 @@
-// Runs the conformance kit against continuum.hpp: sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, model-read, store, ed25519, witness-message, server-relay.
+// Runs the conformance kit against continuum.hpp (+ continuum_meaning.hpp): sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, meaning, model-read, store, ed25519, witness-message, server-relay.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
+#include "continuum_meaning.hpp"
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -138,6 +139,26 @@ int main(int argc, char** argv) {
     res.push_back({c["name"].str(), ok});
   }
   report("layout", res);
+
+  res.clear();
+  auto doc_meaning = load("cases/meaning.json");
+  for (auto& c : doc_meaning["cases"].items()) {
+    const auto& in = c["input"];
+    auto m = in["world"].is_object() ? meaning(in["item"], &in["world"]) : meaning(in["item"]);
+    bool ok = true;
+    for (auto& kv : c["expect"].fields()) {
+      const auto& k = kv.first; const auto& v = kv.second;
+      if (k == "setting") ok = ok && m.setting == v.str();
+      else if (k == "lit") ok = ok && m.lit == (v.is_null() ? -1 : v.b ? 1 : 0);
+      else if (k == "night") ok = ok && m.night == v.b;
+      else if (k == "like") ok = ok && m.like == v.str("");
+      else if (k == "size_class") ok = ok && m.size_class == v.str("");
+      else if (k == "props") { std::vector<std::string> want; for (auto& p : v.items()) want.push_back(p.str()); ok = ok && m.props == want; }
+      else ok = false;
+    }
+    res.push_back({c["name"].str(), ok});
+  }
+  report("meaning", res);
 
   res.clear();
   auto doc_model = load("cases/model-read.json");

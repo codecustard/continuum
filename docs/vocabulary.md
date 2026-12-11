@@ -63,12 +63,13 @@ A place may say what kind of place it is with `like` ([world.md](world.md#places
 
 | Setting | Place nouns |
 | --- | --- |
-| outdoors | `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` |
-| indoors | `room`, `hall`, `shop` |
+| outdoor | `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` |
+| indoor | `room`, `hall`, `shop` |
 | underground | `cave`, `tunnel`, `mine` |
-| water | `underwater` |
+| water | `underwater`, `pond`, `lake`, `sea` |
+| sky | `sky` |
 
-A place without `like`, or with a word not on this list: the game decides from the place's own words (or draws its default). Grows from use like the other lists.
+A place without `like`, or with a word not on this list: the game decides from the place's own words with `meaning()` ([meaning.md](meaning.md)), or draws its default. Grows from use like the other lists.
 
 ## Components
 
