@@ -20,6 +20,19 @@ The smallest thing that proves your game is connected.
 
 Worlds come next: load one, lay it out ([layout.md](layout.md) for grid games), ask `meaning()` what each place is before you draw it ([meaning.md](meaning.md): a tunnel gets rock, not sky), and [check what you built](expect.md).
 
+## Use records in your game in 1 minute
+
+Found a creature, character, thing or world on the [hub](https://codecustard.github.io/continuum/hub/) and want it in your game? One step brings it in: `add`.
+- It checks the license (it refuses records whose author you must ask, unless you pass their OK).
+- It pins the exact version (ref + sha256), saves the record and its models and pictures, and makes a flat picture from a 3D model if there is none.
+- It reads what the record is ([`meaning()`](meaning.md)), writes the credit (`continuum-credits.json` and `CREDITS.md`) and leaves a mapping stub (`<game>-<id>.continuum.json`) for your own code to fill. Stats and behaviour stay your game's.
+
+| From | Do this |
+| --- | --- |
+| A terminal, any engine (Node 22.18+) | `npx -y github:codecustard/continuum search wolf --like creature --usable`, then `npx -y github:codecustard/continuum add <ref> --as foe` in your project folder |
+| Your coding agent | "Use the use-continuum-records skill ([SKILL.md](../.claude/skills/use-continuum-records/SKILL.md)) to add 3 creatures as enemies." The MCP server has the same `add` tool. The hub's "Use in my game" button copies this prompt or the command. |
+| The Godot editor | Enable the addon: the **Continuum** dock searches, shows license and credit, and adds with the same command |
+
 ## What your game must pass
 
 Three levels, tested by the [conformance kit](../conformance/README.md#levels-what-your-game-must-pass). Pick the one your goal needs.
