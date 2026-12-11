@@ -1,3 +1,4 @@
+// Pixel Hop's own reading as of #61 (8c50ccc), kept only so the meaning eval can show before/after. Not used by the demo.
 // What kind of place this is, for the backdrop: 'outdoors', 'indoors', 'underground' or 'water'.
 // First a machine-readable field if the world has one (draft 0012: a place's `like`, a core place
 // noun); else a guess from the place's own name and description; else outdoors. Presentation only:

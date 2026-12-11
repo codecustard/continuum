@@ -12,6 +12,7 @@
 | `roll` | `continuum::roll(world, table, seed)` → `Outcome` (entry, nothing, thing, size, variant) |
 | `license` | `continuum::is_license(v)`, `continuum::reuse_of(v)` |
 | `layout` | `continuum::layout(world)` → squares, paths, and cells for every thing and door ([docs/layout.md](../../docs/layout.md)) |
+| `meaning` | `#include "continuum_meaning.hpp"`, then `continuum::meaning(place, &world)` → setting (underground, indoor, outdoor, water, sky, unknown), lit, night, props, like, size_class. Use it before you draw a place ([docs/meaning.md](../../docs/meaning.md)); word lists in the generated `continuum_meaning_data.hpp` |
 
 **Publishing** (the Publisher level, tested by `tests/write.cpp`):
 

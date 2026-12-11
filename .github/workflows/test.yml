@@ -22,6 +22,8 @@ jobs:
         run: node godot/tools/make-takeout-fixtures.ts > /dev/null && git diff --exit-code godot/tests/fixtures
       - name: Conformance kit matches the reference
         run: node conformance/generate.ts > /dev/null && git diff --exit-code conformance && node conformance/runners/reference.ts
+      - name: Meaning word lists are the same in every library
+        run: node packages/world/bin/gen-meaning.ts --check
       - name: Spec graph matches docs, code and checks
         run: node spec/check.ts
       - name: Catalog matches the published records

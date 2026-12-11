@@ -13,7 +13,7 @@ import { boot, mountPanel, travel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { describeOutcome } from '@continuum/world';
 import { trackActions } from './actions.js';
-import { settingOf, detailsOf, nightOf } from './setting.js';
+import { backdropOf } from './backdrop.js';
 
 const ENGINE = 'pixel-hop';
 const LOOK = { shape: 'knight', colors: ['#ff5d73', '#2b2d42'], description: 'A tiny pixel knight with a red cape and a big helmet.' };
@@ -91,7 +91,8 @@ function buildLevel() {
     const start = Math.min(W, Math.max(0, 2 * it.x - end));
     it.from = Math.min(start, end); it.to = Math.max(start, end);
   }
-  level = { W, items, doors, pools, place, axis, setting: settingOf(place), details: detailsOf(place), night: nightOf(place, session.world) };
+  const bd = backdropOf(place, session.world);
+  level = { W, items, doors, pools, place, axis, setting: bd.stage, details: bd.details, night: bd.night };
 }
 
 // ---- player ---------------------------------------------------------------------------------------
@@ -174,12 +175,12 @@ const shown = new Map();
 const bubbles = new Map(); // id -> { text, until }
 session.on('said', (s) => bubbles.set(s.self ? 'me' : s.id, { text: s.text, until: performance.now() + 4500 }));
 
-// The backdrop follows what the place says it is (setting.js): sky and hills outdoors (stars at
+// The backdrop follows what the place says it is (meaning() in packages/world, via backdrop.js): sky and hills outdoors (stars at
 // night), rock walls underground, plaster and beams indoors, blue depths underwater.
 const BACK = {
   underground: { top: '#1c1714', bottom: '#3b2f28', rock: '#4a3c33', rock2: '#2e2520', floor: '#5a4a3f', floor2: '#463931', edge: '#6e5d50' },
   indoors: { top: '#e8d5b5', bottom: '#d6bf98', beam: '#8a5a34', floor: '#b9794a', floor2: '#9a5f36', edge: '#7d4b2a' },
-  water: { top: '#0b4f8a', bottom: '#1d7fc4', floor: '#e3c98f', floor2: '#cdb177', edge: '#f2dca6' },
+  underwater: { top: '#0b4f8a', bottom: '#1d7fc4', floor: '#e3c98f', floor2: '#cdb177', edge: '#f2dca6' },
 };
 function drawBackground(camX, t) {
   const st = level.setting;
@@ -222,8 +223,8 @@ function drawBackground(camX, t) {
     rect(0, 12, LW, 6, b.beam); rect(0, FLOOR - 16, LW, 2, b.beam); // ceiling beam, wainscot
     return;
   }
-  if (st === 'water') {
-    const b = BACK.water;
+  if (st === 'underwater') {
+    const b = BACK.underwater;
     const grd = g.createLinearGradient(0, 0, 0, FLOOR); grd.addColorStop(0, b.top); grd.addColorStop(1, b.bottom);
     g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
     for (let i = 0; i < 12; i++) { const k = ((t / 2600 + i * 0.29) % 1); rect(((i * 71 - camX * 0.3) % LW + LW) % LW, FLOOR - k * FLOOR, 2, 2, 'rgba(255,255,255,.6)'); }
@@ -261,7 +262,7 @@ function drawFloor(camX) {
   for (let x = -(camX % 8); x < LW; x += 8) rect(x, FLOOR + 6 + ((x + camX) % 16 ? 0 : 3), 3, 2, b ? b.floor2 : C.dirt2);
   rect(0, FLOOR, LW, 3, b ? b.edge : level.night ? '#3f8a5a' : C.grass);
   if (level.setting === 'indoors') for (let x = -(camX % 24); x < LW; x += 24) rect(x, FLOOR + 3, 1, LH - FLOOR, b.floor2);
-  if (level.details.rails && level.setting !== 'water') {
+  if (level.details.rails && level.setting !== 'underwater') {
     for (let x = -(camX % 12); x < LW; x += 12) rect(x, FLOOR - 1, 6, 2, '#5c3d24'); // ties
     rect(0, FLOOR - 3, LW, 2, '#9aa3ad'); // the rail
   }

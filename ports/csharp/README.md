@@ -2,7 +2,7 @@
 
 A small library for reading, checking and publishing Continuum records from Unity or any .NET program. No dependencies: its own JSON reader, its own Ed25519. Targets **netstandard2.1**, so it runs in Unity 2021.2+ (including Unity 6) and in .NET 6+ servers. MIT.
 
-It passes the same conformance sections as the C++ header: `hash`, `roll`, `caps`, `envelope`, `world-validate`, `thing-validate`, `encounter-validate`, `chunk-validate`, `license`, `layout`, `model-read`, `store`, `ed25519`, `witness-message`, `server-relay`.
+It passes the same conformance sections as the C++ header: `hash`, `roll`, `caps`, `envelope`, `world-validate`, `thing-validate`, `encounter-validate`, `chunk-validate`, `license`, `layout`, `model-read`, `store`, `ed25519`, `witness-message`, `server-relay`, `meaning`.
 
 ## Use it
 - **Unity:** copy `ports/csharp/Continuum/*.cs` into your project (e.g. `Assets/Plugins/Continuum/`), or build the DLL (`dotnet build ports/csharp/Continuum -c Release`) and drop `Continuum.dll` in `Assets/Plugins/`. No `UnityEngine` dependency, so it works on dedicated servers and in Editor tools.
@@ -23,6 +23,7 @@ if (v.Ok) {
 | Roll a shared table | `Rules.Roll` (`Rules.Fnv1a32` underneath) |
 | Know what you may reuse | `Rules.IsLicense`, `Rules.ReuseOf` (free / credit / share-alike / ask) |
 | Lay a world out on a grid | `Layout.Of` |
+| Know what a place or thing is before you draw it (a tunnel gets rock) | `Meaning.Of(place, world)` → `Setting`, `Lit`, `Night`, `Props`, `Like`, `SizeClass` ([docs/meaning.md](../../docs/meaning.md)) |
 | Spawn an encounter's waves | `Validator.Encounter`, then `Validator.EncounterWaves` |
 | Read another game's model as voxels | `Model.ReadVox(bytes, up)`, `Model.GlbToVoxels(bytes, cellM)` |
 | Publish a sculpture | `Records.MakeThing`, `Model.WriteVox`, `Model.WriteGlb` (byte-identical to the C++ writers) |

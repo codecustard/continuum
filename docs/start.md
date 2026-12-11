@@ -18,7 +18,7 @@ The smallest thing that proves your game is connected.
 2. **Share one.** Turn something a player made in your game into a `thing` record, check it with the validator (`node packages/world/bin/validate.ts record.json` says `ok`), and publish it to Walrus testnet.
 3. **Look at it.** Open the [hub](https://codecustard.github.io/continuum/hub/): your object appears once it's in the catalog, and any other game can now show it.
 
-Worlds come next: load one, lay it out ([layout.md](layout.md) for grid games), and [check what you built](expect.md).
+Worlds come next: load one, lay it out ([layout.md](layout.md) for grid games), ask `meaning()` what each place is before you draw it ([meaning.md](meaning.md): a tunnel gets rock, not sky), and [check what you built](expect.md).
 
 ## What your game must pass
 

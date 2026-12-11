@@ -45,6 +45,8 @@ export function defines(file: string, symbol: string): boolean {
   const pats: Record<string, RegExp> = {
     ts: new RegExp(`export\\s+(async\\s+)?(function|const|let|class|type|interface)\\s+${s}\\b`),
     gd: new RegExp(`^(static\\s+)?func\\s+${s}\\s*\\(|^(const|var)\\s+${s}\\b`, "m"),
+    hpp: new RegExp(`^(inline\\s+)?[\\w:<>&]+\\s+${s}\\s*\\(|^struct\\s+${s}\\b`, "m"),
+    cs: new RegExp(`\\b(class|struct)\\s+${s}\\b|\\bstatic\\s+[\\w<>]+\\s+${s}\\s*\\(`),
     move: new RegExp(`public\\s+(entry\\s+)?fun\\s+${s}\\b|^\\s*entry\\s+fun\\s+${s}\\b`, "m"),
   };
   const ext = file.split(".").pop()!;

@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer, placeSetting } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer, placeSetting, meaning } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -78,6 +78,7 @@ report('model-read', load('cases/model-read.json').cases.map((c: any) => {
 }
 report('credit', load('cases/credit.json').cases.map((c: any) => validateThingRecord(c.input.record).ok === c.expect.ok));
 report('place-like', load('cases/place-like.json').cases.map((c: any) => validateWorld(c.input.record).ok === c.expect.ok && JSON.stringify(c.input.record.body.places.map((p: any) => placeSetting(p))) === JSON.stringify(c.expect.settings)));
+report('meaning', load('cases/meaning.json').cases.map((c: any) => { const m: any = meaning(c.input.item, c.input.world); return Object.entries(c.expect).every(([k, v]) => JSON.stringify(m[k]) === JSON.stringify(v)); }));
 process.exit(fail ? 1 : 0);
 
 function sortKeys(v: any): any { return Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, sortKeys(v[k])])) : v; }

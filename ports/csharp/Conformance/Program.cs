@@ -118,6 +118,31 @@ static class Program
         Report("layout", res);
 
         res = new List<(string, bool)>();
+        foreach (var c in Load("cases/meaning.json")["cases"].Items)
+            res.Add((c["name"].Str(), Try(() =>
+            {
+                var i = c["input"];
+                var m = Meaning.Of(i["item"], i["world"].IsObject ? i["world"] : null);
+                foreach (var kv in c["expect"].Fields)
+                {
+                    var v = kv.Value;
+                    bool ok = kv.Key switch
+                    {
+                        "setting" => m.Setting == v.Str(),
+                        "lit" => m.Lit == (v.IsNull ? (bool?)null : v.IsTrue),
+                        "night" => m.Night == v.IsTrue,
+                        "like" => (m.Like ?? "") == v.Str(""),
+                        "size_class" => (m.SizeClass ?? "") == v.Str(""),
+                        "props" => m.Props.SequenceEqual(v.Items.Select(x => x.Str())),
+                        _ => false,
+                    };
+                    if (!ok) { Console.WriteLine("        " + c["name"].Str() + ": " + kv.Key); return false; }
+                }
+                return true;
+            })));
+        Report("meaning", res);
+
+        res = new List<(string, bool)>();
         foreach (var c in Load("cases/model-read.json")["cases"].Items)
         {
             var i = c["input"];

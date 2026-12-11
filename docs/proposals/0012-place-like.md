@@ -12,10 +12,11 @@ One optional field on a place: `like`, a **core place noun** from a new short li
 
 | Setting | Place nouns |
 | --- | --- |
-| outdoors | field, forest, garden, street, square, shore, dock, hill |
-| indoors | room, hall, shop |
+| outdoor | field, forest, garden, street, square, shore, dock, hill |
+| indoor | room, hall, shop |
 | underground | cave, tunnel, mine |
-| water | underwater |
+| water | underwater, pond, lake, sea |
+| sky | sky |
 
 ```json
 { "id": "tunnel", "name": "Cart tunnel", "like": "tunnel", "size": "large", "description": "A long low tunnel with rails down the middle…" }
@@ -40,7 +41,7 @@ Passing: reference (`packages/world`: `placeSetting`, `isCorePlace`), Godot addo
 - **Unknown degrades safely:** unknown words are ignored with a warning; old readers ignore the field.
 
 ## Alternatives
-- **A `setting` field** (outdoors/indoors/underground) directly: smaller, but loses the noun (a cave and a mine look different), and invents a second kind of word list.
+- **A `setting` field** (outdoor/indoor/underground) directly: smaller, but loses the noun (a cave and a mine look different), and invents a second kind of word list.
 - **In `hints`:** hints are presentation only and may be ignored; "this is a tunnel" is a fact.
 - **Keyword guessing in every game:** what we have; inconsistent across games and languages.
 

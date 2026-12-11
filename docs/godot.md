@@ -82,6 +82,20 @@ for t in map.things:
     for c in t.cells: place(t.as, c.x, c.y, t.get("radius", -1))   # "water", "plant", "door", "marker", …
 ```
 
+## Draw a place as it says it is
+
+Before you draw a place (or a thing), ask what it is. `ContinuumMeaning.of(place, world)` returns `{setting, lit, night, props, like, size_class}`, read the same way as every other library ([meaning.md](meaning.md)):
+
+```gdscript
+var m := ContinuumMeaning.of(place, world)
+match m.setting:
+    "underground": use_cave_backdrop(m.lit)        # a tunnel gets rock, not sky
+    "indoor": use_room_backdrop()
+    "water": use_water_backdrop()
+    _: use_outdoor_backdrop(m.night)               # outdoor, sky, or unknown: your default
+if "rails" in m.props: add_rails()
+```
+
 ## Roll an outcome table
 
 ```gdscript

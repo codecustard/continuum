@@ -25,12 +25,12 @@ export function verbKind(word: string): WordKind {
 }
 
 /** Draft 0012: core place nouns for a place's optional `like`, each with its setting. */
-export const PLACE_SETTINGS: Record<string, 'outdoors' | 'indoors' | 'underground' | 'water'> = (vocab0 as any).places ?? {};
+export const PLACE_SETTINGS: Record<string, 'outdoor' | 'indoor' | 'underground' | 'water' | 'sky'> = (vocab0 as any).places ?? {};
 export function isCorePlace(word: unknown): boolean {
   return typeof word === 'string' && Object.hasOwn(PLACE_SETTINGS, word);
 }
 /** What kind of setting a place says it is (draft 0012), or null if it doesn't say in words we know. */
-export function placeSetting(place: { like?: unknown } | null | undefined): 'outdoors' | 'indoors' | 'underground' | 'water' | null {
+export function placeSetting(place: { like?: unknown } | null | undefined): 'outdoor' | 'indoor' | 'underground' | 'water' | 'sky' | null {
   return isCorePlace(place?.like) ? PLACE_SETTINGS[place!.like as string] : null;
 }
 

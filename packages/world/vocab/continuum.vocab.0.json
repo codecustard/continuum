@@ -45,20 +45,24 @@
   "picture"
  ],
  "places": {
-  "field": "outdoors",
-  "forest": "outdoors",
-  "garden": "outdoors",
-  "street": "outdoors",
-  "square": "outdoors",
-  "shore": "outdoors",
-  "dock": "outdoors",
-  "hill": "outdoors",
-  "room": "indoors",
-  "hall": "indoors",
-  "shop": "indoors",
+  "field": "outdoor",
+  "forest": "outdoor",
+  "garden": "outdoor",
+  "street": "outdoor",
+  "square": "outdoor",
+  "shore": "outdoor",
+  "dock": "outdoor",
+  "hill": "outdoor",
+  "room": "indoor",
+  "hall": "indoor",
+  "shop": "indoor",
   "cave": "underground",
   "tunnel": "underground",
   "mine": "underground",
-  "underwater": "water"
+  "underwater": "water",
+  "pond": "water",
+  "lake": "water",
+  "sea": "water",
+  "sky": "sky"
  }
 }
