@@ -544,7 +544,9 @@ out('cases/store.json', {
 
 // ---- place-like (draft 0012): a place's optional like, a core place noun, and the setting it maps to ----
 {
-  const base = JSON.parse(readFileSync(new URL('../examples/worlds/lantern-mine.world.json', import.meta.url), 'utf8'));
+  const mine = JSON.parse(readFileSync(new URL('../examples/worlds/lantern-mine.world.json', import.meta.url), 'utf8'));
+  // the cases set likes themselves: start from the mine without any
+  const base = { ...mine, body: { ...mine.body, places: mine.body.places.map(({ like, ...p }: any) => p) } };
   const withLikes = (likes: any[]) => ({ ...base, body: { ...base.body, places: base.body.places.map((p: any, i: number) => (likes[i] === undefined ? p : { ...p, like: likes[i] })) } });
   const cases: [string, any][] = [
     ['no like (as before)', base],
@@ -561,7 +563,7 @@ out('cases/store.json', {
   ];
   out('cases/place-like.json', {
     section: 'place-like', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0012-place-like.md',
-    description: 'Draft 0012: a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoor, room hall shop -> indoor, cave tunnel mine -> underground, underwater pond lake sea -> water, sky -> sky. Other bare words: a warning, ignored. Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
+    description: 'Draft 0012: a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoor, room hall shop stairs -> indoor, cave tunnel mine cellar -> underground, underwater pond lake sea -> water, sky -> sky. Other bare words: a warning, ignored. Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
     cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateWorld(record).ok, settings: (record.body.places as any[]).map((p) => placeSetting(p)) } })),
   });
 }

@@ -25,6 +25,7 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 | Show worlds or things from other games | Find them in the [catalog](docs/catalog.md), load one, validate it, build it from their pieces ([docs/world.md](docs/world.md)) | **Reader** (`caps`, `envelope`, `world-validate`, `thing-validate`); + Roller only if your game rolls the worlds' tables |
 | Use another game's levels or runs (e.g. Every One Counts' wave-battle weeks) | Its game page in [docs/games/](docs/games/every-one-counts.md): what the record's body means and how to use it | `envelope` only: these bodies are game-defined |
 | Draw other games' places and things as they say they are (a tunnel gets rock, not sky) | `meaning()` in every library ([docs/meaning.md](docs/meaning.md)): setting, light, props, size from the record | extension: `meaning` |
+| Get their records listed in the catalog and hub without a PR per record | A feed next to their records, registered once ([docs/catalog.md](docs/catalog.md#get-listed)): `write-feed.ts`, `ContinuumRecords.write_feed`, `continuum::write_feed` | none (each record validated when pulled) |
 | Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | none (the skill runs the validator for you) |
 | Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | **Publisher** (Reader, run on what you publish; `license` if you set one) |
 | Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | **Roller** (`hash`, `roll`, `takeout`) |
@@ -139,7 +140,7 @@ Skill for the whole job: [integrate-a-game](.claude/skills/integrate-a-game/SKIL
 | `packages/mcp` | MCP server exposing the reference to agents. |
 | `spec/` | **The spec graph:** concepts linked to their doc sections, code, tests, conformance sections and implementations. `node spec/impact.ts <concept, file or name>` shows what a change touches. |
 | `conformance/` | Language-neutral cases generated from the reference, and runners. |
-| `catalog/` | The list of published records: sources, snapshots, and the build for `site/catalog.json` ([docs/catalog.md](docs/catalog.md)). |
+| `catalog/` | The list of published records: our sources, registered feeds (`feeds.json`, pulled daily by `pull.ts`), snapshots, and the build for `site/catalog.json` ([docs/catalog.md](docs/catalog.md)). |
 | `examples/` | Example records, e.g. `examples/worlds/lantern-mine.world.json`. |
 | `ports/` | The C++ header, and roll ports in Python, Go and Rust (rolls only: they can't read a world). |
 | `godot/` | The Godot addon, its tests and an example scene. |

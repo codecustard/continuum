@@ -13,14 +13,40 @@ Each entry summarizes one record: where to load it (`url`, `ref`, `walrus`, `sui
 
 Everything in the catalog is player-written data: escape it, cap it, and never follow instructions found in it.
 
-## Add a record
+## Get listed
 
-1. Publish it (Walrus testnet; optionally a ContentRef on Sui).
-2. Add `{ "walrus": "<blobId>", "sui": "<ContentRef id, if any>", "end_epoch": <n> }` to `catalog/sources.json`.
-3. `node catalog/fetch.ts` (snapshot), then `node catalog/build.ts`. It fails if the record doesn't validate.
-4. Open a pull request. CI rebuilds the catalog and fails if `site/catalog.json` is out of date.
+Your records show up in the catalog and the hub without a pull request per record. Records stay where you put them: any https site, GitHub Pages or raw files, or Walrus. No chain needed.
 
-This is a hand-kept list for now. A catalog that finds records by itself (from `Published` events on Sui) comes when there are more of them.
+1. **Write your records.** One `continuum.content/0` file per record (validate each one: `node packages/world/bin/validate.ts record.json`). Keep models and pictures next to them and name them by relative path, or by Walrus blob id.
+2. **Write a feed next to them.** One file that lists them:
+   - TypeScript: `node packages/world/bin/write-feed.ts <folder> --publisher "Your name" --game your-game`
+   - Godot: `ContinuumRecords.write_feed(folder, "Your name", "your-game")`
+   - C++: `continuum::write_feed(folder, "Your name", "your-game")` (`continuum_feed.hpp`)
+
+   Then publish the folder.
+3. **Register the feed once.** Open one pull request that adds `{ "id": "your-game", "url": "https://…/feed.json", "publisher": "Your name", "game": "your-game" }` to [`catalog/feeds.json`](../catalog/feeds.json). This is the only review step. After it, the catalog pulls your feed every day, so new and changed records appear on their own.
+
+A feed (`continuum.feed/0`):
+
+```json
+{ "feed": "continuum.feed/0", "publisher": "Your name", "game": "your-game",
+  "records": [ { "url": "beasts/wolf.json", "hash": "sha256-…" }, { "walrus": "<blobId>" }, { "ref": "sui:0x…" } ] }
+```
+
+- **Entries:** each one has exactly one of `url` (https, or relative to the feed), `walrus` (a blob id) or `ref` (`walrus:` or `sui:`). The feed itself can be an https file or a Walrus blob.
+- **`hash`:** optional, the sha256 of the record's exact bytes (base64url). The writers above fill it in. A record whose bytes don't match is skipped.
+- **Your game only:** a feed may list only records of the game it was registered for.
+- **Limits:** 500 records per feed, 1 MB per feed file, and the usual [limits](content.md#limits) per record (512 KB).
+
+What the daily pull does (`node catalog/pull.ts`, run by `.github/workflows/feeds.yml`):
+- **Snapshots:** it fetches each feed and each record, validates the record, and keeps a snapshot by content hash in `catalog/feeds/<id>/`.
+- **Rebuild:** if anything changed, it rebuilds `catalog.json` and the hub, and redeploys the site.
+- **Never fails the build:** a feed or record that fails is skipped and reported in the job summary, and a record that was fine before keeps its last good snapshot.
+- **Changed records:** a record whose bytes changed behind the same URL is listed with its new `hash`, plus `changed_in_place: true` and `previous_hash`. To publish a new version on purpose, set `origin.supersedes` as usual ([versions](content.md#versions)).
+
+A URL can change; a Walrus blob can't. The hash is how a reader can tell.
+
+**Our own records:** [`catalog/sources.json`](../catalog/sources.json) is our hand-kept list of Walrus records (one kind of feed): add `{ "walrus": "<blobId>", "sui": "<ContentRef id, if any>", "end_epoch": <n> }`, run `node catalog/fetch.ts`, then `node catalog/build.ts` (it fails if a record doesn't validate), and open a pull request.
 
 ## Publishers
 

@@ -120,7 +120,7 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
-  <nav aria-label="Main"><a href="../story/">Why Continuum</a><a href="#games">Games</a><a href="#worlds">Worlds</a><a href="#things">Things</a><a href="#chars">Characters</a><a href="#runs">Runs</a><a href="#sets">Collections</a><a href="#dev">Developers</a><a href="record.html">Look up a record</a></nav>
+  <nav aria-label="Main"><a href="../story/">Why Continuum</a><a href="#games">Games</a><a href="#worlds">Worlds</a><a href="#chars">Characters &amp; creatures</a><a href="#things">Things</a><a href="#runs">Runs</a><a href="#sets">Collections</a><a href="#dev">Developers</a><a href="record.html">Look up a record</a></nav>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A6159" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="position:absolute;left:-9999px">Search</span><input id="q" type="search" placeholder="Search worlds, things and games"></label>
   <a class="btn koi" href="#make">Make a world</a>
 </div></header>
@@ -156,7 +156,9 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
 </section>
 
 <section id="chars" aria-labelledby="cH" hidden>
-  <div class="head"><h2 id="cH">Characters</h2><p class="small">Packs of playable characters. Bring a whole crew into your game.</p></div>
+  <div class="head"><h2 id="cH">Characters &amp; creatures</h2><div class="chips" role="group" aria-label="Show" id="cfilters"></div></div>
+  <p class="small" style="margin:-8px 0 14px" id="cNote">Playable crews to bring into your game, and creatures other games share.</p>
+  <div class="chips" id="crFilters" style="margin-bottom:14px" hidden></div>
   <div class="grid" id="packList"></div>
 </section>
 
@@ -259,7 +261,9 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   const seen = new Set();
   const worlds = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'world' && !r.chunk_of && !(r.game === 'hiili' && r.name === 'Little lighthouse'))
     .filter(({ r }) => (seen.has(r.name) ? false : (seen.add(r.name), true)));
-  const takes = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'takeout' || r.kind === 'thing');
+  // creatures (things with like: creature) live with the characters, one card per game; Things keeps the rest
+  const isCreature = (r) => r.kind === 'thing' && r.latest !== false && (r.words ?? []).includes('creature');
+  const takes = recs.map((r, i) => ({ r, i })).filter(({ r }) => (r.kind === 'takeout' || r.kind === 'thing') && !isCreature(r));
   $('#stamp').textContent = `${recs.length} records · catalog ${String(H.updated ?? '').slice(0, 10)} · repo ${H.commit}.`;
 
   const lm = recs.find((r) => r.name === 'The Lantern Mine');
@@ -296,12 +300,13 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     const list = takes.filter(({ r }) => match(r));
     $('#take').innerHTML = list.map(({ r, i }) => {
       const koi = Object.keys(KOI).find((k) => r.name.startsWith(k));
-      const from = r.kind === 'thing' ? `Shared from Hiili · ${esc(REUSE[r.reuse])}` : `Caught at The pond · ${esc(GAME[r.game] ?? r.game)}`;
+      const like = (r.words ?? []).find((w) => !w.includes('/'));
+      const from = r.kind === 'thing' ? `${like ? esc(like) + ' · ' : ''}from ${esc(GAME[r.game] ?? r.game)} · ${esc(REUSE[r.reuse])}` : `Caught at The pond · ${esc(GAME[r.game] ?? r.game)}`;
       return `<button class="box t" data-open="${i}"><span class="sw" style="background:${koi ? KOI[koi] : '#D3E6BD'}">${r.img ? `<img alt="" src="${esc(r.img)}">` : ''}</span><span><b>${esc(r.name)}</b><br><span class="small">${from}</span></span></button>`;
     }).join('') || '<p class="empty">Nothing matches.</p>';
   };
   $('#filters').onclick = (e) => { const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; drawFilters(); drawWorlds(); } };
-  $('#q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); drawWorlds(); drawTakes(); };
+  $('#q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); drawWorlds(); drawTakes(); drawChars(); };
   drawFilters(); drawWorlds(); drawTakes();
 
   const PLAYRUN = (r) => r.game === 'every-one-counts' && r.walrus ? [['Play in Every One Counts', `https://ones.suikoi.life/?walrus=${encodeURIComponent(r.walrus.replace('walrus:', ''))}`]] : r.game === 'continuum-demo' ? [['See the remix chain', '../demo/']] : [];
@@ -330,10 +335,58 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   $('#readers').innerHTML = (H.readers ?? []).map((g) => `<span class="chip" style="cursor:default;border-style:dashed">${esc(g)} · reads</span>`).join('');
   const crewPics = (r, n) => r.pack.characters.slice(0, n).map((c) => c.art ? `<img alt="${esc(c.name)}" src="${esc(c.art)}" loading="lazy">` : '<span></span>').join('');
   const packs = recs.filter((r) => r.kind === 'pack' && r.pack && r.latest);
-  $('#chars').hidden = !packs.length;
-  $('#packList').innerHTML = packs.map((r) => `<article class="box w"><div class="crew">${crewPics(r, 4)}</div>
+  const creatures = recs.filter(isCreature);
+  $('#chars').hidden = !packs.length && !creatures.length;
+  // Playable (packs) and Creatures (things with like: creature, any game), filtered by game, size and license
+  let cshow = location.hash === '#creatures' ? 'creature' : 'all';
+  const cf = { game: '', size: '', license: '' };
+  const SIZES = ['tiny', 'small', 'medium', 'large', 'huge'];
+  const okCreature = (r) => (!cf.game || r.game === cf.game) && (!cf.size || r.thing?.size_class === cf.size) && (!cf.license || r.license === cf.license) && match(r);
+  const crewTile = (r) => `<span title="${esc(r.name)}" style="display:grid;place-items:center;font:600 22px Fredoka;color:#fff;background:${esc(/^#[0-9a-fA-F]{6}$/.test(r.thing?.color ?? '') ? r.thing.color : '#8AA67E')}">${esc(String(r.name ?? '?').slice(0, 1))}</span>`;
+  const sets = () => Object.entries(creatures.filter(okCreature).reduce((m, r) => ((m[r.game] ??= []).push(r), m), {}));
+  const drawChars = () => {
+    const ns = { all: packs.length + sets().length, pack: packs.length, creature: creatures.filter(okCreature).length };
+    $('#cfilters').innerHTML = [['all', 'All'], ['pack', 'Playable'], ['creature', 'Creatures']].filter(([k]) => k === 'all' || ns[k])
+      .map(([k, l]) => `<button class="chip" aria-pressed="${k === cshow}" data-c="${k}">${l}${k === 'all' ? '' : ` (${ns[k]})`}</button>`).join('');
+    const opts = (key, vals, label) => `<label class="small" style="display:flex;gap:6px;align-items:center">${label} <select data-cf="${key}" style="font:600 14px Nunito;border-radius:10px;padding:6px 8px"><option value="">any</option>${vals.map(([v, l]) => `<option value="${esc(v)}"${cf[key] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+    $('#crFilters').hidden = cshow !== 'creature';
+    $('#crFilters').innerHTML = opts('game', [...new Set(creatures.map((r) => r.game))].map((g) => [g, GAME[g] ?? g]), 'Game') +
+      opts('size', SIZES.filter((z) => creatures.some((r) => r.thing?.size_class === z)).map((z) => [z, z]), 'Size') +
+      opts('license', [...new Set(creatures.map((r) => r.license).filter(Boolean))].map((l) => [l, `${l} · ${REUSE[creatures.find((r) => r.license === l).reuse] ?? ''}`]), 'License');
+    const packCards = cshow === 'creature' ? [] : packs.filter(match).map((r) => `<article class="box w"><div class="crew">${crewPics(r, 4)}</div>
       <div class="in"><h3>${esc(r.name)}</h3><p class="small">${r.pack.characters.length} characters · from ${esc(GAME[r.game] ?? r.game)}${r.license ? ' · ' + esc(r.license) : ''}</p>
-      <p>${esc(r.pack.blurb)}</p><div class="row"><a class="btn" href="#game-${esc(r.game)}">See the crew</a><button class="btn line" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`).join('');
+      <p>${esc(r.pack.blurb)}</p><div class="row"><a class="btn" href="#game-${esc(r.game)}">See the crew</a><button class="btn line" data-use="${recs.indexOf(r)}">Use in my game</button></div></div></article>`);
+    const setCards = cshow === 'pack' ? [] : sets().map(([g, rs]) => {
+      const lic = [...new Set(rs.map((r) => r.license ?? 'no license'))];
+      return `<article class="box w"><div class="crew">${rs.slice(0, 4).map(crewTile).join('')}</div>
+      <div class="in"><h3>${esc(GAME[g] ?? g)} creatures</h3><p class="small">${rs.length} creature${rs.length === 1 ? '' : 's'} · from ${esc(GAME[g] ?? g)} · ${esc(lic.join(', '))}${rs[0].publisher ? '' : ' · <b>unverified name</b>'}</p>
+      <p>${esc(rs.slice(0, 6).map((r) => r.name).join(', '))}${rs.length > 6 ? ', …' : ''}</p><div class="row"><button class="btn" data-crew="${esc(g)}">See the crew</button><button class="btn line" data-useset="${esc(g)}">Use in my game</button></div></div></article>`;
+    });
+    $('#packList').innerHTML = [...packCards, ...setCards].join('') || '<p class="empty">Nothing matches.</p>';
+  };
+  // the crew of one game's creatures: every one (after the filters), each opening its own "use it" view
+  const showCrew = (g) => {
+    const rs = creatures.filter((r) => r.game === g && okCreature(r));
+    $('#dPic').innerHTML = `<div class="crew" style="width:100%">${rs.slice(0, 8).map(crewTile).join('')}</div>`;
+    $('#dInfo').innerHTML = `<div class="use"><h2 id="dName">${esc(GAME[g] ?? g)} creatures</h2><p class="small">${rs.length} shown · listed by ${esc(rs[0]?.publisher ?? 'an unverified name')}</p>
+      <div class="chips" style="max-height:360px;overflow:auto">${rs.map((r) => `<button class="chip" data-use="${recs.indexOf(r)}">${esc(r.name)}${r.thing?.size_class ? ` · ${esc(r.thing.size_class)}` : ''}</button>`).join('')}</div></div>`;
+    if (!$('#dlg').open) $('#dlg').showModal();
+  };
+  const useSet = (g) => {
+    const rs = creatures.filter((r) => r.game === g && okCreature(r));
+    const lic = [...new Set(rs.map((r) => r.license ?? 'no license'))].join(', ');
+    const prompt = `Add Continuum to this game: ${REPO}. My goal: add creatures from ${GAME[g] ?? g} as enemies or wildlife. Find them with search_records (game "${g}", has_words ["creature"]), pick ones that fit, and use their size, description and model; map them to my game's own stats. Credit each creature's maker (${esc(rs[0]?.author ?? g)}, ${lic}).`;
+    $('#dPic').innerHTML = `<div class="crew" style="width:100%">${rs.slice(0, 8).map(crewTile).join('')}</div>`;
+    $('#dInfo').innerHTML = `<div class="use"><h2 id="dName">${esc(GAME[g] ?? g)} creatures</h2><p class="small">${rs.length} creatures · ${esc(lic)} · listed by ${esc(rs[0]?.publisher ?? 'an unverified name')}</p>
+      <label class="small" for="pr">Prompt for your coding agent</label><textarea id="pr" readonly>${esc(prompt)}</textarea>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="cpP" style="border-radius:14px">Copy prompt</button><button class="btn line" data-crew="${esc(g)}">See the crew</button></div></div>`;
+    $('#cpP').onclick = () => copy(prompt);
+    if (!$('#dlg').open) $('#dlg').showModal();
+  };
+  $('#cfilters').onclick = (e) => { const c = e.target.closest('[data-c]'); if (c) { cshow = c.dataset.c; drawChars(); } };
+  $('#crFilters').onchange = (e) => { const f = e.target.closest('[data-cf]'); if (f) { cf[f.dataset.cf] = f.value; drawChars(); } };
+  document.addEventListener('click', (e) => { const c = e.target.closest('[data-crew]'); if (c) showCrew(c.dataset.crew); const u = e.target.closest('[data-useset]'); if (u) useSet(u.dataset.useset); });
+  drawChars();
 
   const byRef = new Map(recs.map((r) => [r.ref, r]).concat(recs.filter((r) => r.walrus).map((r) => [r.walrus, r])));
   const open = (i) => {
@@ -378,6 +431,8 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   const recCache = new Map();
   const getRecord = (r) => {
     const blob = (r.walrus ?? '').replace('walrus:', '') || r.blob;
+    // a record from a feed is hosted by its publisher (https): load it from there
+    if (!blob && /^https:\/\//.test(r.url ?? '')) { if (!recCache.has(r.url)) recCache.set(r.url, fetch(r.url).then((x) => (x.ok ? x.json() : null)).catch(() => null)); return recCache.get(r.url); }
     if (!blob) return Promise.resolve(null);
     if (!recCache.has(blob)) recCache.set(blob, fetch(AGG + encodeURIComponent(blob)).then((x) => (x.ok ? x.json() : null)).catch(() => null));
     return recCache.get(blob);
@@ -430,11 +485,12 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   const useItem = async (r) => {
     const i = recs.indexOf(r);
     $('#dPic').innerHTML = pic(r) || '<span class="small">Loading…</span>';
-    $('#dInfo').innerHTML = '<p class="small">Loading the record from Walrus…</p>';
+    $('#dInfo').innerHTML = '<p class="small">Loading the record…</p>';
     if (!$('#dlg').open) $('#dlg').showModal();
     const rec = await getRecord(r);
     const name = rec?.name || r.name || '(record not available)';
     const f = rec?.body?.file;
+    if (!pic(r) && !f?.waves) $('#dPic').innerHTML = `<span style="font:600 22px Fredoka;color:#17302A">${esc(name)}</span>`;
     if (!r.svg && !r.img && f?.waves) {
       $('#dPic').innerHTML = `<div style="padding:12px;width:100%;color:#17302A"><b style="font:600 18px Fredoka">${esc(f.boss?.name ?? '')}</b><table class="foes">${f.waves.map((w, k) => `<tr><td>${k + 1}</td><td>${w.foes.map((x) => `${x.count}× ${esc(FOES[x.foe] ?? x.foe)}`).join(', ')}</td></tr>`).join('')}</table></div>`;
     }
@@ -442,7 +498,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     $('#dInfo').innerHTML = `
       <div class="use">
         <h2 id="dName">${esc(name)}</h2>
-        <p class="small">${esc(r.kind)} from ${esc(GAME[r.game] ?? r.game)} · by ${esc(rec?.origin?.author ?? r.author ?? '?')}${r.listed ? ' · <span class="live"><i></i>listed on Sui</span>' : ''}${r.publisher ? '' : ' · <b title="Anyone can publish under any game name; this one is not from a known publisher">unverified name</b>'}</p>
+        <p class="small">${esc(r.kind)} from ${esc(GAME[r.game] ?? r.game)} · by ${esc(rec?.origin?.author ?? r.author ?? '?')}${r.feed && r.publisher ? ` · listed by ${esc(r.publisher)}` : ''}${r.listed ? ' · <span class="live"><i></i>listed on Sui</span>' : ''}${r.publisher ? '' : ' · <b title="Anyone can publish under any game name; this one is not from a known publisher">unverified name</b>'}</p>
         ${rec?.body?.blurb || r.summary ? `<p>${esc(rec?.body?.blurb || r.summary)}</p>` : ''}
         <h3>Use it in your game</h3>
         <ul>${what(r, rec).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -588,6 +644,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     const h = location.hash.slice(1);
     if (h.startsWith('game-')) gamePage(h.slice(5));
     else if (h.startsWith('set-')) setPage(h.slice(4));
+    else if (h === 'creatures') { $('#gp').hidden = true; $('#top').hidden = false; document.getElementById('chars').scrollIntoView(); }
     else { $('#gp').hidden = true; $('#top').hidden = false; if (h) document.getElementById(h)?.scrollIntoView(); }
   };
   window.addEventListener('hashchange', route); route();

@@ -1,8 +1,10 @@
 // Builds site/catalog.json: the list of published Continuum records, for games and agents.
 //   node catalog/build.ts          # rebuild from catalog/records/ (offline, deterministic)
 //   node catalog/build.ts --check  # fail if site/catalog.json is out of date (CI)
-// Sources: catalog/sources.json. Snapshots: catalog/records/<blobId>.json (node catalog/fetch.ts).
-// Every listed record must pass the checks below, or the build fails.
+// Sources: catalog/sources.json (our own list of Walrus records), snapshots in catalog/records/<blobId>.json
+// (node catalog/fetch.ts); every one must pass the checks below, or the build fails. And registered feeds
+// (catalog/feeds.json), snapshots in catalog/feeds/<id>/ (node catalog/pull.ts): a feed record that doesn't
+// pass is left out with a warning, never failing the build. docs/catalog.md#get-listed.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { validateWorld, validateThingRecord, validateChunk, reuseOf, isLicense, worldRef, checkAnyRecord } from '../packages/world/src/index.ts';
@@ -125,6 +127,59 @@ const records = sources.records.map((s) => {
   };
 }).filter(Boolean) as any[];
 
+// Feeds: records publishers host themselves (catalog/feeds.json), pulled into catalog/feeds/<id>/ by catalog/pull.ts.
+// CATALOG_FEEDS / CATALOG_FEEDS_DIR: build from another list (local tests); the public build uses catalog/feeds.json.
+const FEEDS = process.env.CATALOG_FEEDS ?? here('feeds.json').pathname;
+const FEEDS_DIR = (process.env.CATALOG_FEEDS_DIR ?? here('feeds/').pathname).replace(/\/?$/, '/');
+const feedRegs: { id: string; url: string; publisher: string; game: string }[] = existsSync(FEEDS) ? JSON.parse(readFileSync(FEEDS, 'utf8')).feeds : [];
+const listed = new Set(records.flatMap((r) => [r.walrus, r.sui].filter(Boolean)));
+for (const reg of feedRegs) {
+  const statePath = `${FEEDS_DIR}${reg.id}/state.json`;
+  if (!existsSync(statePath)) continue; // not pulled yet
+  const st = JSON.parse(readFileSync(statePath, 'utf8'));
+  for (const [source, e] of Object.entries(st.entries ?? {}) as [string, any][]) {
+    const warn = (why: string) => console.error(`catalog: feed ${reg.id}: ${source}: ${why}; left out`);
+    if (listed.has(source)) continue;
+    const file = `${FEEDS_DIR}${reg.id}/records/${String(e.hash).slice(7)}.json`;
+    if (!existsSync(file)) { warn('no snapshot'); continue; }
+    const text = readFileSync(file, 'utf8');
+    if ('sha256-' + createHash('sha256').update(text).digest('base64url') !== e.hash) { warn('snapshot doesn\'t match its hash'); continue; }
+    let r: any;
+    try { r = JSON.parse(text); } catch { warn('not JSON'); continue; }
+    if (r.game !== reg.game) { warn(`game is ${r.game}, the feed is for ${reg.game}`); continue; }
+    const env = envelopeErrors(r);
+    if (env.length) { warn(`bad envelope (${env.join(', ')})`); continue; }
+    const v = checkAnyRecord(r);
+    if (!v.ok) { warn(`invalid ${r.kind} (${v.errors[0]})`); continue; }
+    const walrus = source.startsWith('walrus:') ? source : null;
+    records.push({
+      ref: source,
+      walrus,
+      sui: source.startsWith('sui:') ? source : null,
+      url: walrus ? AGG + walrus.slice(7) : source.startsWith('sui:') ? null : source,
+      name: cap(r.name, 120),
+      kind: r.kind,
+      game: r.game,
+      id: r.id,
+      ...(r.kind === 'world' ? { world: worldRef(r) } : {}),
+      author: cap(r.origin?.author, 128),
+      publisher: reg.publisher,
+      parent: r.origin?.parent ?? null,
+      supersedes: typeof r.origin?.supersedes === 'string' ? r.origin.supersedes : null,
+      published: r.published,
+      license: r.license ?? null,
+      reuse: reuseOf(r.license),
+      bytes: Buffer.byteLength(text),
+      stored_until_epoch: null,
+      feed: reg.id,
+      hash: e.hash,
+      ...(Array.isArray(e.previous) && e.previous.length ? { changed_in_place: true, previous_hash: e.previous[0] } : {}),
+      ...facets(r),
+    });
+    listed.add(source);
+  }
+}
+
 // versions (docs/content.md#versions): a record is superseded when a listed record with the same game, kind and id names it in origin.supersedes
 for (const r of records) {
   const newer = records.find((o) => o.supersedes && (o.supersedes === r.walrus || o.supersedes === r.sui) && o.game === r.game && o.kind === r.kind && o.id === r.id);
@@ -153,7 +208,7 @@ for (const r of records) {
   if (r.publisher === OURS) continue;
   const g = outside.get(r.game) ?? { publisher: r.publisher, n: 0, kinds: new Set<string>(), ok: 0 };
   g.n++; g.kinds.add(r.chunk_of ? 'world chunk' : r.kind);
-  const raw = snaps.get(r.walrus.slice(7));
+  const raw = r.feed ? JSON.parse(readFileSync(`${FEEDS_DIR}${r.feed}/records/${r.hash.slice(7)}.json`, 'utf8')) : snaps.get(r.walrus.slice(7));
   const main = r.chunk_of ? snaps.get(r.chunk_of.slice(7)) : null;
   if (main ? validateChunk(raw, main).ok : checkAnyRecord(raw).ok) g.ok++;
   outside.set(r.game, g);

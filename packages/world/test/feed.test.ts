@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { checkFeed } from '../src/feed.ts';
+import { writeFeed } from '../bin/write-feed.ts';
+
+const base = { feed: 'continuum.feed/0', publisher: 'Ana', game: 'ana-game' };
+const BLOB = 'ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac';
+
+test('checkFeed resolves relative urls against the feed, keeps walrus and sui refs', () => {
+  const c = checkFeed({ ...base, records: [{ url: 'mobs/a.json' }, { url: 'https://other.example/b.json' }, { walrus: BLOB }, { ref: 'sui:0xabc' }] }, 'https://ana.example/feed/feed.json');
+  assert.equal(c.ok, true);
+  assert.deepEqual(c.sources.map((s) => s.source), ['https://ana.example/feed/mobs/a.json', 'https://other.example/b.json', `walrus:${BLOB}`, 'sui:0xabc']);
+  assert.deepEqual(c.skipped, []);
+});
+
+test('checkFeed skips bad entries and refuses a bad feed', () => {
+  const c = checkFeed({ ...base, records: [{ url: 'http://ana.example/a.json' }, { url: 'a.json', walrus: BLOB }, { walrus: 'short' }, { url: 'a.json', hash: 'md5-x' }, { url: 'b.json' }, { url: 'b.json' }, { url: 'https://u:p@ana.example/c.json' }] }, 'https://ana.example/feed.json');
+  assert.equal(c.ok, true);
+  assert.deepEqual(c.sources.map((s) => s.source), ['https://ana.example/b.json']);
+  assert.deepEqual(c.skipped.map((s) => s.entry), [0, 1, 2, 3, 5, 6]);
+  assert.equal(checkFeed({ ...base, feed: 'x' }, 'https://a.example/f.json').ok, false);
+  assert.equal(checkFeed({ ...base, game: 'Not A Slug', records: [] }, 'https://a.example/f.json').ok, false);
+  assert.equal(checkFeed({ ...base, records: Array.from({ length: 501 }, (_, i) => ({ url: `${i}.json` })) }, 'https://a.example/f.json').ok, false);
+  // local files and http://localhost only for local tests
+  assert.equal(checkFeed({ ...base, records: [{ url: 'a.json' }] }, 'file:///tmp/f/feed.json').sources.length, 0);
+  assert.equal(checkFeed({ ...base, records: [{ url: 'a.json' }] }, 'file:///tmp/f/feed.json', { allowLocal: true }).sources[0].source, 'file:///tmp/f/a.json');
+});
+
+test('writeFeed lists the folder\'s own records with sha256, skips other games, ignores other json', () => {
+  const d = mkdtempSync(join(tmpdir(), 'feed-'));
+  mkdirSync(join(d, 'mob-a'));
+  const rec = JSON.stringify({ schema: 'continuum.content/0', game: 'ana-game', kind: 'thing', id: 'a' });
+  writeFileSync(join(d, 'mob-a', 'record.json'), rec);
+  writeFileSync(join(d, 'other.json'), JSON.stringify({ schema: 'continuum.content/0', game: 'not-mine' }));
+  writeFileSync(join(d, 'notes.json'), '{"just":"notes"}');
+  const r = writeFeed(d, { publisher: 'Ana', game: 'ana-game' });
+  assert.equal(r.records, 1);
+  assert.equal(r.skipped.length, 1);
+  const feed = JSON.parse(readFileSync(join(d, 'feed.json'), 'utf8'));
+  assert.deepEqual(feed, { ...base, records: [{ url: 'mob-a/record.json', hash: 'sha256-' + createHash('sha256').update(rec).digest('base64url') }] });
+  assert.equal(checkFeed(feed, `file://${d}/feed.json`, { allowLocal: true }).sources[0].hash, feed.records[0].hash);
+});

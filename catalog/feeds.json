@@ -1,0 +1,4 @@
+{
+  "about": "Feeds the catalog pulls every day (catalog/pull.ts). A feed is one JSON file a publisher hosts anywhere (https, or a Walrus blob) that lists their records (continuum.feed/0, packages/world/src/feed.ts). Registering is the one review step: open a PR adding { id, url, publisher, game }; after that, new and changed records show up without another PR. A feed may only list records of its own game. See docs/catalog.md#get-listed.",
+  "feeds": []
+}

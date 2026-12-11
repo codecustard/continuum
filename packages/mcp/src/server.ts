@@ -412,7 +412,7 @@ export function createServer() {
       const endEpoch = j?.newlyCreated?.blobObject?.storage?.endEpoch ?? j?.alreadyCertified?.endEpoch ?? null;
       return json({ published: true, ref: `walrus:${blob}`, url: `${DEFAULTS.aggregator}/v1/blobs/${blob}`, end_epoch: endEpoch, network: 'testnet',
         report: whatHappened(r, { ref: `walrus:${blob}`, endEpoch }), tell_the_user: 'Show the user the report block as is.',
-        next: ['To list it in the catalog: add it to catalog/sources.json and open a pull request (docs/catalog.md).', 'For verified credit on Sui: prepare_publish (a person signs).'] });
+        next: ['To list it in the catalog: put it in a feed next to your other records and register the feed once (docs/catalog.md#get-listed).', 'For verified credit on Sui: prepare_publish (a person signs).'] });
     } catch (e) { return fail(`publish failed: ${(e as Error).message}`); }
   });
 

@@ -1252,9 +1252,10 @@
         "origin": {
           "author": "0xccgg",
           "parent": null,
-          "game": "continuum-examples"
+          "game": "continuum-examples",
+          "supersedes": "walrus:7ObMe79Xh5kZoi1gC6pcLpaeahRCSd1Ivqum78zPirI"
         },
-        "published": "2026-12-02T02:00:00Z",
+        "published": "2026-12-11T23:30:00Z",
         "license": "CC-BY-4.0",
         "body": {
           "world": "continuum.world/0",
@@ -1277,6 +1278,7 @@
             {
               "id": "entrance",
               "name": "Mine entrance",
+              "like": "hill",
               "description": "A timber-framed opening in the hillside. Lanterns hang on hooks, and a rail track runs inside.",
               "size": "medium",
               "exits": [
@@ -1323,6 +1325,7 @@
             {
               "id": "tunnel",
               "name": "Cart tunnel",
+              "like": "tunnel",
               "description": "A long low tunnel with rails down the middle and lanterns every few steps.",
               "size": "large",
               "exits": [
@@ -1367,6 +1370,7 @@
             {
               "id": "shaft",
               "name": "The deep shaft",
+              "like": "mine",
               "description": "The bottom of a shaft. Water drips, and a pick leans against the wall by a seam of ore.",
               "size": "small",
               "exits": [
@@ -1406,6 +1410,7 @@
             {
               "id": "glitter-cave",
               "name": "The glitter cave",
+              "like": "cave",
               "description": "A round cave whose walls catch the lantern light in a thousand tiny points.",
               "size": "medium",
               "exits": [

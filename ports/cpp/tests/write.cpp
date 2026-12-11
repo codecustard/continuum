@@ -2,6 +2,7 @@
 //   c++ -std=c++17 -Iinclude tests/write.cpp -o write-test && ./write-test [out-dir]
 // With out-dir it also writes thing.json, thing.vox and thing.glb there, to open in other tools.
 #include "continuum.hpp"
+#include "continuum_feed.hpp"
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -135,6 +136,22 @@ int main(int argc, char** argv) {
     check(check_server_envelope(e, list, 3).ok && check_server_envelope(e, list, 3).t == "join", "server envelope: signed here, accepted as a relay checks");
     check(check_server_envelope(e, list, 4).error == "replay", "server envelope: same counter again is a replay");
     check(visitor_rules(json::parse("[\"wave\",\"wave\",\"Bad Verb\",\"fish\"]")).size() == 2 && home_server("p1@mmo") == "mmo" && player_address("P1", "mmo").empty(), "visitor rules, addresses");
+  }
+
+  {  // write_feed: own records by relative path with sha256; other games' records skipped; non-records ignored
+    namespace fs = std::filesystem;
+    auto d = fs::temp_directory_path() / "continuum-feed-test";
+    fs::remove_all(d); fs::create_directories(d / "mob-a");
+    std::string rec = "{\"schema\":\"continuum.content/0\",\"game\":\"feedtest\",\"kind\":\"thing\",\"id\":\"a\"}";
+    std::ofstream(d / "mob-a" / "record.json", std::ios::binary) << rec;
+    std::ofstream(d / "other.json", std::ios::binary) << "{\"schema\":\"continuum.content/0\",\"game\":\"not-mine\"}";
+    std::ofstream(d / "notes.json", std::ios::binary) << "{\"just\":\"notes\"}";
+    auto fr = write_feed(d.string(), "Me", "feedtest");
+    std::ifstream in(d / "feed.json"); std::stringstream ss; ss << in.rdbuf();
+    auto feed = json::parse(ss.str());
+    check(fr.ok && fr.records == 1 && fr.skipped.size() == 1, "write_feed: own records only");
+    check(feed["feed"].str() == "continuum.feed/0" && feed["records"].items()[0]["url"].str() == "mob-a/record.json" && feed["records"].items()[0]["hash"].str() == "sha256-" + sha256_b64url(rec), "write_feed: relative url and sha256");
+    fs::remove_all(d);
   }
 
   if (argc > 1) {
