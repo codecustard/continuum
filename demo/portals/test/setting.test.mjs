@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { settingOf, detailsOf, nightOf } from '../src/setting.js';
 
-const world = (f) => JSON.parse(readFileSync(new URL(`../public/worlds/${f}`, import.meta.url), 'utf8'));
+// the demo's worlds come from these sources (scripts/build.mjs copies them)
+const SRC = { 'pond.world.json': '../../../packages/world/fixtures/', 'savanna.world.json': '../../../packages/world/fixtures/' };
+const world = (f) => JSON.parse(readFileSync(new URL(`${SRC[f] ?? '../../../examples/worlds/'}${f}`, import.meta.url), 'utf8'));
 const places = (f) => Object.fromEntries(world(f).body.places.map((p) => [p.id, settingOf(p)]));
 
 test('the Lantern Mine: entrance outside, tunnel, shaft and cave underground', () => {
