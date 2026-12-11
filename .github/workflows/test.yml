@@ -3,7 +3,7 @@ name: Tests
 on:
   push:
     branches: [main, "overnight/**", "hq/**", "godot/**", "agents/**"]
-    paths: ["packages/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "spec/**", "docs/**", "catalog/**", "examples/**", "site/catalog.json", "site/hub/**", "move/**", "evals/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
+    paths: ["packages/**", "maker/**", "demo/portals/**", "ports/**", "godot/**", "conformance/**", "spec/**", "docs/**", "catalog/**", "examples/**", "site/catalog.json", "site/hub/**", "move/**", "evals/**", "package.json", "package-lock.json", ".github/workflows/test.yml"]
   pull_request:
 
 permissions:

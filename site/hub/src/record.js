@@ -2,6 +2,8 @@
 // storage and a snippet to use it. Bundled with the reference (packages/world) by site/hub/build.mjs, so it checks
 // records exactly as validate.ts does. Every string in a record is a stranger's: escaped, capped, never acted on.
 import { checkAnyRecord, layoutWorld, layoutSvg, reuseOf, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
+import TEMPLATES from '../../../maker/templates.json';
+import { playLinks } from '../../../maker/match.js';
 
 const AGG = 'https://aggregator.walrus-testnet.walrus.space/v1/blobs/';
 const GQL = 'https://graphql.testnet.sui.io/graphql';
@@ -167,6 +169,7 @@ async function show(text, ref, extra = {}) {
         <h1>${esc(rec.name, 80)}</h1>
         ${desc ? `<p>${esc(desc, 600)}</p>` : ''}
         <p class="${check.ok ? 'ok' : 'err'}">${check.ok ? `Valid${check.warnings.length ? `, ${check.warnings.length} warning${check.warnings.length > 1 ? 's' : ''}` : ''}: any game can load it.` : `Not valid: ${check.errors.length} problem${check.errors.length > 1 ? 's' : ''}. Games will refuse it.`}</p>
+        ${check.ok ? playLinks(TEMPLATES, rec, { ref, walrus: extra.walrus ?? cat?.walrus }).map((l) => `<a class="btn koi play" href="${esc(l.url, 300)}" target="_blank" rel="noopener">Play this in ${esc(l.name, 40)} →</a>`).join(' ') : ''}
         ${[...check.errors, ...check.warnings].length ? `<ul class="probs">${[...check.errors, ...check.warnings].slice(0, 8).map((e) => `<li>${esc(e, 200)}</li>`).join('')}</ul>` : ''}
         <dl>
           <dt>License</dt><dd>${esc(rec.license ?? 'none', 64)}. ${REUSE[reuse]}</dd>

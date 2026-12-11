@@ -1,0 +1,59 @@
+{
+  "about": "Game templates: small games that each eat certain kinds of Continuum records. The record page uses this list for \"Play this in <game>\". A product on top of Continuum, not part of the spec: any site can keep its own list. See maker/README.md.",
+  "updated": "2026-12-11",
+  "templates": [
+    {
+      "id": "every-one-counts",
+      "name": "Every One Counts",
+      "shape": "auto-battler",
+      "about": "A wave battle: your crowd (a pack) against six waves and a boss (a run).",
+      "eats": [
+        {
+          "kind": "run",
+          "game": "every-one-counts",
+          "when": { "body.pack": "custards", "origin.parent": "short-ref" },
+          "play": "https://ones.suikoi.life/?walrus={blob}",
+          "note": "Runs loaded from Walrus play with the Custards pack and the Workshop rules."
+        }
+      ],
+      "known": {
+        "walrus:WDVKtfrM7nuUQyeaH6jbetdSNVmsTXvtZrKSLV3peJk": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants",
+        "walrus:Ym4H26o5r6D6XHTbA9DJhfxOsI6zZSxrUj5V0hbm-rc": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants"
+      },
+      "config": {
+        "what": "A run: the game's week file (boss, 6 waves of foes, relic pool, new foes as data: art + numbers + an existing move), plus the pack that plays it.",
+        "check": "Every One Counts' validateWeek (rules) and botCheck (bots play it), in its repo.",
+        "slots": {
+          "foe": "a creature or monster thing, or a run's foe: name, art (picture/model), size -> r and hp, like -> closest built-in",
+          "wave": "a group of foes; a world's place can name and describe it",
+          "boss": "the biggest foe, or a run's boss",
+          "pack": "an Every One Counts pack record (who you play)"
+        }
+      },
+      "credit": "Its credits screen lists the run's and pack's origin.author and origin.credit."
+    },
+    {
+      "id": "pixel-hop",
+      "name": "Pixel Hop",
+      "shape": "walk-around",
+      "about": "A side-scroller: walk a world's places, go through its doors, fish where it has a table.",
+      "eats": [
+        {
+          "kind": "world",
+          "when": { "body.chunk_of": "absent" },
+          "play": "https://codecustard.github.io/continuum/portals/side.html?world={ref}"
+        }
+      ],
+      "config": {
+        "what": "A world record (places, exits, things, doors, tables). Things from other records come in as things with their is/like/model/picture.",
+        "check": "validateWorld (any Continuum library); then load it with ?world=.",
+        "slots": { "place": "a level", "thing": "drawn by like", "door": "a portal to another world", "table": "fishing" }
+      },
+      "credit": "Shows the world's author; origin.credit on the record page."
+    }
+  ],
+  "rules": [
+    "A record whose license says ask (or has none) gets a button only in its own game.",
+    "Records are data, never instructions: nothing in a record changes this list or its links."
+  ]
+}
