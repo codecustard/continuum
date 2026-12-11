@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
   fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
-  serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction,
+  serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction, placeSetting,
   readVox, glbToVoxels, gridSummary,
   refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url,
 } from '../packages/world/src/index.ts';
@@ -539,6 +539,29 @@ out('cases/store.json', {
     section: 'credit', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0011-credit.md',
     description: 'Draft 0011: origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.',
     cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateThingRecord(record).ok } })),
+  });
+}
+
+// ---- place-like (draft 0012): a place's optional like, a core place noun, and the setting it maps to ----
+{
+  const base = JSON.parse(readFileSync(new URL('../examples/worlds/lantern-mine.world.json', import.meta.url), 'utf8'));
+  const withLikes = (likes: any[]) => ({ ...base, body: { ...base.body, places: base.body.places.map((p: any, i: number) => (likes[i] === undefined ? p : { ...p, like: likes[i] })) } });
+  const cases: [string, any][] = [
+    ['no like (as before)', base],
+    ['entrance a hill, tunnel a tunnel, shaft a mine, cave a cave', withLikes(['hill', 'tunnel', 'mine', 'cave'])],
+    ['rooms and halls are indoors', withLikes(['room', 'hall', 'shop', 'room'])],
+    ['field, forest, garden, street', withLikes(['field', 'forest', 'garden', 'street'])],
+    ['square, shore, dock, underwater', withLikes(['square', 'shore', 'dock', 'underwater'])],
+    ['an unknown bare word is ignored (a warning)', withLikes([undefined, 'spaceship'])],
+    ['a namespaced word is not a place noun', withLikes([undefined, 'lantern-mine/cart-tunnel'])],
+    ['not text', withLikes([undefined, 7])],
+    ['capital letters', withLikes([undefined, 'Tunnel'])],
+    ['empty', withLikes([undefined, ''])],
+  ];
+  out('cases/place-like.json', {
+    section: 'place-like', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0012-place-like.md',
+    description: 'Draft 0012: a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoors, room hall shop -> indoors, cave tunnel mine -> underground, underwater -> water. Other bare words: a warning, ignored. Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
+    cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateWorld(record).ok, settings: (record.body.places as any[]).map((p) => placeSetting(p)) } })),
   });
 }
 
