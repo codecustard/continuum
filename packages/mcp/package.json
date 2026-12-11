@@ -6,8 +6,12 @@
   "private": true,
   "type": "module",
   "main": "src/server.ts",
-  "bin": { "continuum-mcp": "bin/continuum-mcp.ts" },
-  "engines": { "node": ">=22.18" },
+  "bin": {
+    "continuum-mcp": "bin/continuum-mcp.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "start": "node bin/continuum-mcp.ts",
     "test": "node --test \"test/*.test.ts\""
@@ -15,7 +19,8 @@
   "dependencies": {
     "@continuum/world": "*",
     "@modelcontextprotocol/sdk": "^1.20.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@continuum/add": "*"
   },
   "devDependencies": {
     "@continuum/relay": "*"

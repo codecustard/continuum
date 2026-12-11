@@ -375,7 +375,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   const useSet = (g) => {
     const rs = creatures.filter((r) => r.game === g && okCreature(r));
     const lic = [...new Set(rs.map((r) => r.license ?? 'no license'))].join(', ');
-    const prompt = `Add Continuum to this game: ${REPO}. My goal: add creatures from ${GAME[g] ?? g} as enemies or wildlife. Find them with search_records (game "${g}", has_words ["creature"]), pick ones that fit, and use their size, description and model; map them to my game's own stats. Credit each creature's maker (${esc(rs[0]?.author ?? g)}, ${lic}).`;
+    const prompt = `In this project, use the use-continuum-records skill (${REPO}, .claude/skills/use-continuum-records) to add creatures from ${GAME[g] ?? g} as enemies: find them with \`npx -y github:codecustard/continuum search --game ${g} --like creature --usable\`, show me your picks, then \`add <ref> --as foe\` each one and map it to my game's own rules. Credit each maker (${lic}).`;
     $('#dPic').innerHTML = `<div class="crew" style="width:100%">${rs.slice(0, 8).map(crewTile).join('')}</div>`;
     $('#dInfo').innerHTML = `<div class="use"><h2 id="dName">${esc(GAME[g] ?? g)} creatures</h2><p class="small">${rs.length} creatures · ${esc(lic)} · listed by ${esc(rs[0]?.publisher ?? 'an unverified name')}</p>
       <label class="small" for="pr">Prompt for your coding agent</label><textarea id="pr" readonly>${esc(prompt)}</textarea>
@@ -467,30 +467,26 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     if (r.kind === 'pack') return ['Make its characters playable in your game, with their own art.', 'Or use them as visitors, NPCs or statues.', 'Credit the artist wherever you show them.'];
     return ['Load it and use what fits your game.'];
   };
+  // the "Use in my game" door: one known step (the add tool), not "read the whole repo and write glue"
+  const roleOf = (r) => r.kind === 'world' ? 'place' : r.kind === 'pack' ? 'hero' : r.kind === 'run' ? 'level' : (r.words ?? []).includes('creature') ? 'foe' : 'prop';
+  const refOf = (r) => r.walrus || r.ref;
+  const commandFor = (r) => `npx -y github:codecustard/continuum add ${refOf(r)} --as ${roleOf(r)}`;
   const promptFor = (r, rec) => {
     const name = rec?.name || r.name || 'this item';
     const by = rec?.origin?.author || r.author || 'its author';
-    const ref = r.walrus || r.ref;
-    const task = {
-      run: `load the ${GAME[r.game] ?? r.game} run "${name}" (${ref}) and play it in my game: spawn its waves in order with my own creatures, the boss last. ${r.game === 'every-one-counts' ? 'The run format is explained in docs/games/every-one-counts.md.' : ''}`,
-      world: `load the world "${name}" (${ref}) and build it in my game with my own pieces, then check it with the expect tool.`,
-      thing: `load "${name}" (${ref}) and show it in my game${r.thing?.model ? ', using its 3D model' : ''}.`,
-      takeout: `accept "${name}" (${ref}) when a player brings it, after checking it with the take-out checks.`,
-      pack: `load the character pack "${name}" (${ref}) and make its characters playable or visible in my game, with their art (the record's assets map each art reference to a Walrus blob).`,
-    }[r.kind] ?? `load ${ref} and use it in my game.`;
-    return `Add Continuum to this game: ${REPO}. My goal: ${task} Credit "${name}" by ${by}${r.license ? ` (${r.license})` : ''}.`;
+    return `In this project, use the use-continuum-records skill (${REPO}, .claude/skills/use-continuum-records) or run \`${commandFor(r)}\` to add "${name}" as a ${roleOf(r)}, then map it to my game's own rules and credit ${by}${r.license ? ` (${r.license})` : ''}.`;
   };
 
   const runWaves = (rec, max = 6) => (rec?.body?.file?.waves ?? []).slice(0, max).map((w) => `<li>${esc(w.name)}</li>`).join('');
   const useItem = async (r) => {
     const i = recs.indexOf(r);
-    $('#dPic').innerHTML = pic(r) || '<span class="small">Loading…</span>';
+    $('#dPic').innerHTML = pic(r) || (r.pack ? `<div class="crew" style="width:100%">${crewPics(r, 8)}</div>` : '<span class="small">Loading…</span>');
     $('#dInfo').innerHTML = '<p class="small">Loading the record…</p>';
     if (!$('#dlg').open) $('#dlg').showModal();
     const rec = await getRecord(r);
     const name = rec?.name || r.name || '(record not available)';
     const f = rec?.body?.file;
-    if (!pic(r) && !f?.waves) $('#dPic').innerHTML = `<span style="font:600 22px Fredoka;color:#17302A">${esc(name)}</span>`;
+    if (!pic(r) && !r.pack && !f?.waves) $('#dPic').innerHTML = `<span style="font:600 22px Fredoka;color:#17302A">${esc(name)}</span>`;
     if (!r.svg && !r.img && f?.waves) {
       $('#dPic').innerHTML = `<div style="padding:12px;width:100%;color:#17302A"><b style="font:600 18px Fredoka">${esc(f.boss?.name ?? '')}</b><table class="foes">${f.waves.map((w, k) => `<tr><td>${k + 1}</td><td>${w.foes.map((x) => `${x.count}× ${esc(FOES[x.foe] ?? x.foe)}`).join(', ')}</td></tr>`).join('')}</table></div>`;
     }
@@ -504,7 +500,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
         <ul>${what(r, rec).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         <label class="small" for="pr">Prompt for your coding agent</label>
         <textarea id="pr" readonly>${esc(prompt)}</textarea>
-        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="cpP" style="border-radius:14px">Copy prompt</button><button class="btn line" id="cpR">Copy reference</button><a class="btn line" href="record.html?ref=${esc(r.walrus || r.ref)}">Record page</a>${(PLAY[name] ?? PLAYRUN({ ...r, walrus: r.walrus }) ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="cpP" style="border-radius:14px">Copy prompt</button><button class="btn line" id="cpC">Copy command</button><button class="btn line" id="cpR">Copy reference</button><a class="btn line" href="record.html?ref=${esc(r.walrus || r.ref)}">Record page</a>${(PLAY[name] ?? PLAYRUN({ ...r, walrus: r.walrus }) ?? []).map(([l, u]) => `<a class="btn" href="${esc(u)}">${esc(l)}</a>`).join('')}</div>
         <dl>
           <dt>License</dt><dd>${(rec?.license ?? r.license) ? esc(rec?.license ?? r.license) + ' · ' + esc(REUSE[r.reuse] ?? '') : 'None: ask the author before remixing'}</dd>
           <dt>Reference</dt><dd><code>${esc(r.walrus || r.ref)}</code>${r.ref !== r.walrus && r.ref?.startsWith('sui:') ? `<br><code>${esc(r.ref)}</code>` : ''}${icpOf(r) ? `<br><code>${esc(icpOf(r))}</code> <span class="small">same bytes, on ICP</span>` : ''}</dd>
@@ -512,6 +508,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
         </dl>
       </div>`;
     $('#cpP').onclick = () => copy(prompt);
+    $('#cpC').onclick = () => copy(commandFor(r));
     $('#cpR').onclick = () => copy(r.walrus || r.ref);
   };
   window.__useItem = useItem;
