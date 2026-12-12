@@ -1,6 +1,6 @@
 # 0011: Credit list (`origin.credit`)
 
-Status: draft · Author: codecustard · Games that need it: godot-tiny-mmo (exporting a kit item as a `thing`); any future game made from several pieces
+Status: **accepted** (HQ, Dec 12, 2026: reference, Godot, C++ and C# all pass the `credit` cases) · Author: codecustard · Games that need it: godot-tiny-mmo (exporting a kit item as a `thing`); any future game made from several pieces
 
 ## Problem
 A record credits two things today: `origin.author` (who published it) and `origin.parent` (the one thing it was made from). Neither fits two real cases:

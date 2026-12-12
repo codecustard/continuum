@@ -107,6 +107,29 @@ static class Program
         Section("thing-validate", "cases/thing-validate.json", i => Validator.Thing(Load(i["record"].Str())));
         Section("encounter-validate", "cases/encounter-validate.json", i => Validator.Encounter(Load(i["record"].Str())));
         Section("chunk-validate", "cases/chunk-validate.json", i => Validator.Chunk(Load(i["record"].Str()), Load(i["world"].Str())));
+        Section("credit", "cases/credit.json", i => Validator.Thing(i["record"]));
+        {
+            var r = new List<(string, bool)>();
+            foreach (var c in Load("cases/place-like.json")["cases"].Items) r.Add((c["name"].Str(), Try(() =>
+            {
+                var rec = c["input"]["record"];
+                if (Validator.World(rec).Ok != c["expect"]["ok"].IsTrue) return false;
+                var pls = rec["body"]["places"].Items; var want = c["expect"]["settings"].Items;
+                if (pls.Count != want.Count) return false;
+                for (int k = 0; k < pls.Count; k++) if (Validator.PlaceSetting(pls[k]) != (want[k].IsNull ? null : want[k].Str())) return false;
+                return true;
+            })));
+            Report("place-like", r);
+        }
+        {
+            var r = new List<(string, bool)>();
+            foreach (var c in Load("cases/picture.json")["cases"].Items) r.Add((c["name"].Str(), Try(() =>
+            {
+                var v = Validator.Thing(Load(c["input"]["record"].Str()));
+                return v.Ok == c["expect"]["ok"].IsTrue && !v.Warnings.Exists(w => w.Path.Contains("[\"picture\"]")) == c["expect"]["picture_usable"].IsTrue;
+            })));
+            Report("picture", r);
+        }
 
         res = new List<(string, bool)>();
         foreach (var c in Load("cases/license.json")["cases"].Items)

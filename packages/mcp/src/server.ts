@@ -8,7 +8,6 @@
 
 import { add as addRecord } from '@continuum/add';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -25,10 +24,6 @@ export const DEFAULTS = {
   aggregator: process.env.WALRUS_AGGREGATOR ?? 'https://aggregator.walrus-testnet.walrus.space',
   graphql: process.env.SUI_GRAPHQL ?? 'https://graphql.testnet.sui.io/graphql',
   publisher: process.env.WALRUS_PUBLISHER ?? 'https://walrus-testnet-publisher.nodes.guru',
-  // Draft proposals a reader opts into (CONTINUUM_DRAFTS=0001). Nothing in a draft is spec.
-  drafts: (process.env.CONTINUUM_DRAFTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-  // Draft 0001: where `icp:<canister-id>/<path>` is fetched. {id} = the canister id. Local replica: http://{id}.raw.localhost:4943
-  icpGateway: process.env.CONTINUUM_ICP_GATEWAY ?? 'https://{id}.raw.icp0.io',
 };
 
 /** The catalog: CONTINUUM_CATALOG (URL or file), else this repo's site/catalog.json, else the live site. */
@@ -52,31 +47,6 @@ async function fetchText(url: string, max = LIMITS.bytes): Promise<string> {
 
 /** Resolve a world reference to record text: walrus:<blob>, sui:<ContentRef id>, https URL, or a local file. */
 export async function loadRecordText(ref: string, opts: typeof DEFAULTS = DEFAULTS): Promise<{ text: string; source: string; knownRefs: string[] }> {
-  // Draft 0001 (opt-in): `icp:<canister>/<path>` locations and a `#sha256-<b64url>` suffix the bytes must match.
-  if (opts.drafts?.includes('0001')) {
-    const m = /^(.*)#sha256-([A-Za-z0-9_-]{43})$/.exec(ref);
-    const loc = m ? m[1] : ref;
-    const icp = /^icp:([a-z0-9]{5}(?:-[a-z0-9]{3,5}){4})\/([A-Za-z0-9._\/-]{1,200})$/.exec(loc);
-    if (m || icp) {
-      let bytes: Buffer, source: string, knownRefs: string[];
-      if (icp) {
-        const url = `${opts.icpGateway.replace('{id}', icp[1])}/${icp[2]}`;
-        const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-        if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-        bytes = Buffer.from(await r.arrayBuffer());
-        if (bytes.length > LIMITS.bytes) throw new Error(`${url}: over ${LIMITS.bytes} bytes`);
-        source = 'icp canister (draft 0001)';
-        knownRefs = [loc];
-      } else {
-        const w = await loadRecordText(loc, opts);
-        bytes = Buffer.from(w.text, 'utf8');
-        source = w.source;
-        knownRefs = w.knownRefs;
-      }
-      if (m && createHash('sha256').update(bytes).digest('base64url') !== m[2]) throw new Error(`${ref}: bytes don't match the sha256 in the reference`);
-      return { text: bytes.toString('utf8'), source, knownRefs: m ? [ref, ...knownRefs] : knownRefs };
-    }
-  }
   if (/^walrus:[A-Za-z0-9_-]{43}$/.test(ref)) {
     return { text: await fetchText(`${opts.aggregator}/v1/blobs/${ref.slice(7)}`), source: 'walrus aggregator', knownRefs: [ref] };
   }

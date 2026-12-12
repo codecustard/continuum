@@ -4070,9 +4070,9 @@ function modelComponent(c, d, p) {
   if (d.up !== void 0 && d.up !== "y" && d.up !== "z") err(c, `${p}.up`, 'must be "y" or "z"');
 }
 function pictureComponent(c, d, p) {
-  if (typeof d.image !== "string" || !d.image || d.image.length > 1024) err(c, `${p}.image`, "required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)");
-  else if (!MODEL_REF.test(d.image) && c.assets && !c.assets.has(d.image)) err(c, `${p}.image`, `"${d.image}" is not in the record's assets`);
-  if (typeof d.alt !== "string" || !d.alt.trim() || d.alt.length > 240) err(c, `${p}.alt`, "required: what the picture shows, in words (1 to 240 characters)");
+  if (typeof d.image !== "string" || !d.image || d.image.length > 1024) warn(c, `${p}.image`, "picture (draft 0009) ignored: image must be an asset name or a walrus:/https: reference (.png, .jpg or .webp)");
+  else if (!MODEL_REF.test(d.image) && c.assets && !c.assets.has(d.image)) warn(c, `${p}.image`, `picture (draft 0009) ignored: "${d.image}" is not in the record's assets`);
+  if (typeof d.alt !== "string" || !d.alt.trim() || d.alt.length > 240) warn(c, `${p}.alt`, "picture (draft 0009) ignored: alt must say what the picture shows (1 to 240 characters)");
 }
 function isLike(c, t, path) {
   const isKind = t.is === void 0 ? (err(c, `${path}.is`, "required"), "malformed") : word(c, t.is, `${path}.is`, "noun");
@@ -4279,7 +4279,10 @@ function validateWorld(input) {
       if (!SIZES.has(pl.size)) err(c, `${p}.size`, "must be small, medium or large");
       if (pl.like !== void 0) {
         if (typeof pl.like !== "string" || !SLUG.test(pl.like)) err(c, `${p}.like`, "must be a core place noun (a bare word like tunnel, room, field)");
-        else if (!isCorePlace(pl.like)) warn(c, `${p}.like`, `"${pl.like}" is not a core place noun in this vocabulary version (ignored)`);
+        else if (!isCorePlace(pl.like)) {
+          if (c.newerVocab) warn(c, `${p}.like`, `"${pl.like}" is not a core place noun in this vocabulary version (ignored)`);
+          else err(c, `${p}.like`, `"${pl.like}" is not a core place noun (field forest garden street square shore dock hill room hall shop stairs cave tunnel mine cellar underwater pond lake sea sky)`);
+        }
       }
       hints(c, pl.hints, `${p}.hints`);
       if (pl.things !== void 0) {

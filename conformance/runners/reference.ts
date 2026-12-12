@@ -79,6 +79,7 @@ report('model-read', load('cases/model-read.json').cases.map((c: any) => {
   report('store', res);
 }
 report('credit', load('cases/credit.json').cases.map((c: any) => validateThingRecord(c.input.record).ok === c.expect.ok));
+report('picture', load('cases/picture.json').cases.map((c: any) => { const r = validateThingRecord(JSON.parse(readFileSync(new URL('../' + c.input.record, import.meta.url), 'utf8'))); return r.ok === c.expect.ok && !r.warnings.some((w) => w.path.includes('["picture"]')) === c.expect.picture_usable; }));
 report('place-like', load('cases/place-like.json').cases.map((c: any) => validateWorld(c.input.record).ok === c.expect.ok && JSON.stringify(c.input.record.body.places.map((p: any) => placeSetting(p))) === JSON.stringify(c.expect.settings)));
 report('meaning', load('cases/meaning.json').cases.map((c: any) => { const m: any = meaning(c.input.item, c.input.world); return Object.entries(c.expect).every(([k, v]) => JSON.stringify(m[k]) === JSON.stringify(v)); }));
 process.exit(fail ? 1 : 0);

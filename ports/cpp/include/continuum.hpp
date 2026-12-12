@@ -260,6 +260,19 @@ const char* const WORD = "([a-z0-9][a-z0-9-]{0,63}/)?[a-z0-9][a-z0-9-]{0,63}";
 const char* const VOCAB = "continuum\\.vocab/[0-9]+";
 const char* const HEX = "#[0-9a-fA-F]{6}";
 const char* const MODEL_REF = "(walrus:[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024})";
+const char* const CREDIT_LINK = "(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64}|https://[^\\s]+|[a-z0-9][a-z0-9-]{0,63}/[a-z0-9][a-z0-9-]{0,63}:[^\\s]+)";
+/** 0012: the core place nouns and the setting each one names. */
+inline const std::map<std::string, std::string>& core_places() {
+  static const std::map<std::string, std::string> m{{"field", "outdoor"}, {"forest", "outdoor"}, {"garden", "outdoor"}, {"street", "outdoor"}, {"square", "outdoor"}, {"shore", "outdoor"}, {"dock", "outdoor"}, {"hill", "outdoor"},
+    {"room", "indoor"}, {"hall", "indoor"}, {"shop", "indoor"}, {"stairs", "indoor"}, {"cave", "underground"}, {"tunnel", "underground"}, {"mine", "underground"}, {"cellar", "underground"},
+    {"underwater", "water"}, {"pond", "water"}, {"lake", "water"}, {"sea", "water"}, {"sky", "sky"}};
+  return m;
+}
+/** A place's setting from its `like` (0012), or "" if it names none we know. */
+inline std::string place_setting(const json::Value& place) {
+  auto l = place.get("like"); if (!l || !l->is_string()) return "";
+  auto it = core_places().find(l->s); return it == core_places().end() ? "" : it->second;
+}
 const char* const ASSET_NAME = "[A-Za-z0-9._/-]{1,128}";
 const char* const ASSET_REF = "((walrus:)?[A-Za-z0-9_-]{43}|https://[^\\s]{1,1024}|[A-Za-z0-9._/-]{1,128})"; // last: a local file name before upload
 const char* const DATE = "[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})"; // RFC 3339 date-time
@@ -350,14 +363,28 @@ struct V {
     if (d.get("vox")) { auto c = d.get("cell_m"); if (!(c && c->is_number() && c->n > 0 && c->n <= 10)) err(p + ".cell_m", "required with vox: the size of one voxel in metres (0 < cell_m <= 10)"); }
     if (auto up = d.get("up")) if (!up->is_string() || (up->s != "y" && up->s != "z")) err(p + ".up", "must be \"y\" or \"z\"");
   }
-  // picture (draft 0009): a 2D image with alt text.
+  // picture (draft 0009, not accepted): a 2D image with alt text. A draft is never an error: problems are
+  // warnings, and a reader ignores a picture that has any.
   void picture(const json::Value& d, const std::string& p) {
     auto v = d.get("image");
-    if (!v || !v->is_string() || v->s.empty() || len16(v->s) > 1024) err(p + ".image", "required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)");
-    else if (!match(v->s, MODEL_REF) && has_assets && !assets.count(v->s)) err(p + ".image", "\"" + v->s + "\" is not in the record's assets");
+    if (!v || !v->is_string() || v->s.empty() || len16(v->s) > 1024) warn(p + ".image", "picture (draft 0009) ignored: image must be an asset name or a walrus:/https: reference");
+    else if (!match(v->s, MODEL_REF) && has_assets && !assets.count(v->s)) warn(p + ".image", "picture (draft 0009) ignored: \"" + v->s + "\" is not in the record's assets");
     auto a = d.get("alt");
     bool blank = true; if (a && a->is_string()) for (char ch : a->s) if (!isspace((unsigned char)ch)) { blank = false; break; }
-    if (!a || !a->is_string() || blank || len16(a->s) > 240) err(p + ".alt", "required: what the picture shows, in words (1 to 240 characters)");
+    if (!a || !a->is_string() || blank || len16(a->s) > 240) warn(p + ".alt", "picture (draft 0009) ignored: alt must say what the picture shows (1 to 240 characters)");
+  }
+  // origin.credit (0011): who or what to credit, shown, never proof.
+  void credit(const json::Value& v) {
+    if (!v.is_array()) { err("$.origin.credit", "must be a list of {name, role?, link?, game?}"); return; }
+    if (v.items().size() > 16) err("$.origin.credit", "more than 16 entries");
+    for (size_t i = 0; i < v.items().size(); i++) {
+      auto& e = v.items()[i]; std::string p = "$.origin.credit[" + std::to_string(i) + "]";
+      if (!e.is_object()) { err(p, "must be an object {name, role?, link?, game?}"); continue; }
+      str(e, "name", p, true, 120);
+      str(e, "role", p, false, 40);
+      if (auto link = str(e, "link", p, false, 256)) if (!match(*link, CREDIT_LINK)) err(p + ".link", "must be a record reference (walrus:, sui:, game/kind:id) or an https:// link");
+      str(e, "game", p, false, 0, SLUG);
+    }
   }
   void components(const json::Value* v, const std::string& path) {
     if (!v) return;
@@ -424,6 +451,7 @@ struct V {
         if (!sup->is_string() || sup->s.empty()) err("$.origin.supersedes", "must be a reference string (the version this one replaces)");
         else if (len16(sup->s) > Limits::ref) err("$.origin.supersedes", "too long (max 256)");
       }
+      if (auto cr = o->get("credit")) credit(*cr);
     }
     if (auto a = r.get("assets")) {
       bool bad = !a->is_object(); for (auto& kv : a->fields()) if (!kv.second.is_string()) bad = true;
@@ -565,6 +593,11 @@ inline Validation validate_world(const json::Value& r) {
       c.str(pl, "name", p, true, Limits::name);
       c.description(pl, p);
       auto sz = pl["size"].str(); if (sz != "small" && sz != "medium" && sz != "large") c.err(p + ".size", "must be small, medium or large");
+      // 0012: what kind of place; the same rule as a thing's like (unknown = error, unless a newer vocabulary)
+      if (auto lk = pl.get("like")) {
+        if (!lk->is_string() || !match(lk->s, SLUG)) c.err(p + ".like", "must be a core place noun (a bare word like tunnel, room, field)");
+        else if (!core_places().count(lk->s)) { if (c.newer_vocab) c.warn(p + ".like", "not a core place noun in this vocabulary version (ignored)"); else c.err(p + ".like", "not a core place noun"); }
+      }
       c.hints(pl.get("hints"), p + ".hints");
       if (auto th = pl.get("things")) {
         if (!th->is_array()) c.err(p + ".things", "must be a list");
@@ -1854,5 +1887,11 @@ inline bool can_travel(const json::Value& link, const std::vector<std::string>& 
   for (auto& o : opens) if (o == "*" || o == w || (!game.empty() && o == game + "/*") || (!scheme.empty() && o == scheme + ":*")) return true;
   return false;
 }
+
+// 0011: is this a credit entry's link (walrus:, sui:0x…, game/kind:id or https://)?
+inline bool credit_link_ok(const std::string& s) { return detail::match(s, detail::CREDIT_LINK); }
+// 0012: a place's setting from its `like` ("" if none we know), and the core place nouns.
+using detail::place_setting;
+using detail::core_places;
 
 } // namespace continuum

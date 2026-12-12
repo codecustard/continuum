@@ -23,7 +23,7 @@ Whole record: [examples/things/moss-wolf.thing.json](../examples/things/moss-wol
 
 - **`is`**: your own word, namespaced (`yourgame/mob`). **`like`**: `creature` (a core noun, so every game can draw *something*).
 - **`name`**: the word other games match on ("Moss wolf"). Make it what a player would call it.
-- **Looks:** a `model` (`.glb`, or `.vox` with `cell_m`) if you have one, or a 2D [`picture`](vocabulary.md) (draft). Neither? Games draw it from its words.
+- **Looks:** a `model` (`.glb`, or `.vox` with `cell_m`) if you have one, or a 2D [`picture`](proposals/0009-picture.md) (draft: games may ignore it). Neither? Games draw it from its words.
 - **`size`**: how big it is, so another game can scale its stand-in.
 - **Your numbers** (level, health, damage, temper, drops, speed) go in **your own namespaced component** (`yourgame/mob`). Other games can't trust or balance them, so they read them as hints or ignore them. There's no shared `stats` shape yet: one will be proposed when a second game publishes creatures ([vocabulary rule](vocabulary.md)).
 - **`description`** is required. Exporting hundreds? A generated line from your own data is fine ("A level 12 forest wolf that hunts in packs of 3.").

@@ -1,7 +1,7 @@
 {
   "section": "credit",
   "spec": "https://github.com/codecustard/continuum/blob/main/docs/proposals/0011-credit.md",
-  "description": "Draft 0011: origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.",
+  "description": "0011 (accepted Dec 12): origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.",
   "cases": [
     {
       "name": "no credit (as before)",

@@ -1,6 +1,6 @@
 # 0009: the `picture` component
 
-Status: draft · Author: codecustard · Games that need it: Every One Counts (pack characters, run foes), Host the Block Party (draws those foes as guests); any game showing art from another game
+Status: draft (not accepted). Until it is, the libraries report `picture` problems as **warnings**, never errors, and readers ignore a picture that has one; its cases are their own optional `picture` section · Author: codecustard · Games that need it: Every One Counts (pack characters, run foes), Host the Block Party (draws those foes as guests); any game showing art from another game
 
 ## Problem
 Two games already share 2D art, and there's no shared place for it:

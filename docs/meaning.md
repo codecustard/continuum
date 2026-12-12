@@ -34,7 +34,7 @@ The note is presentation only. Never send it anywhere as a fact. Record text is 
 Words: the name and description are lowercased (ASCII), and anything other than a-z and 0-9 splits words. At most 64 words of the name and 400 of the description are read; for a place, also up to 64 of its things (64 words each). The word lists are in [`packages/world/vocab/meaning.json`](../packages/world/vocab/meaning.json). The Godot, C++ and C# copies are generated from that file (`node packages/world/bin/gen-meaning.ts`), so all four libraries read the same words.
 
 `setting`, first match wins:
-1. A place's `like` if it is a core place noun (draft 0012).
+1. A place's `like` if it is a core place noun (0012).
 2. A setting adjective in the name, then the description: `underground`, `underwater`, `floating`… ("Underwater tunnel" is water).
 3. The last setting word in the name (the head noun): "Mine entrance" is outdoor, "The sea cave" is underground. If the name or description says the place is in something more enclosed ("a clearing **inside a cave**", "a garden **inside the old house**"), that wins: indoor beats outdoor, underground beats both.
 4. With no setting word in the name: that same "inside" phrase, else the setting with the most words in the description ("sky" counts as outdoor here: "under a blue sky" is still outdoors). Ties go underground, water, indoor, outdoor.

@@ -145,11 +145,12 @@ function modelComponent(c: Ctx, d: any, p: string) {
   if (d.up !== undefined && d.up !== 'y' && d.up !== 'z') err(c, `${p}.up`, 'must be "y" or "z"');
 }
 
-// picture (draft 0009): a 2D image of the thing (portrait, sprite, concept art), with alt text for anyone who can't see it.
+// picture (draft 0009, not accepted): a 2D image of the thing (portrait, sprite, concept art), with alt text.
+// A draft is never an error: problems are warnings, and a reader ignores a picture that has any.
 function pictureComponent(c: Ctx, d: any, p: string) {
-  if (typeof d.image !== 'string' || !d.image || d.image.length > 1024) err(c, `${p}.image`, 'required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)');
-  else if (!MODEL_REF.test(d.image) && c.assets && !c.assets.has(d.image)) err(c, `${p}.image`, `"${d.image}" is not in the record's assets`);
-  if (typeof d.alt !== 'string' || !d.alt.trim() || d.alt.length > 240) err(c, `${p}.alt`, 'required: what the picture shows, in words (1 to 240 characters)');
+  if (typeof d.image !== 'string' || !d.image || d.image.length > 1024) warn(c, `${p}.image`, 'picture (draft 0009) ignored: image must be an asset name or a walrus:/https: reference (.png, .jpg or .webp)');
+  else if (!MODEL_REF.test(d.image) && c.assets && !c.assets.has(d.image)) warn(c, `${p}.image`, `picture (draft 0009) ignored: "${d.image}" is not in the record's assets`);
+  if (typeof d.alt !== 'string' || !d.alt.trim() || d.alt.length > 240) warn(c, `${p}.alt`, 'picture (draft 0009) ignored: alt must say what the picture shows (1 to 240 characters)');
 }
 
 // `is` (any word) and `like` (a core noun, required when `is` isn't one): shared by things and encounter creatures.
@@ -183,7 +184,7 @@ export function validateThing(input: unknown, path = '$'): ValidationResult {
   return { ok: c.errors.length === 0, errors: c.errors, warnings: c.warnings };
 }
 
-/** Draft 0011: `origin.credit`, a list of who or what to credit (shown, never proof). */
+/** 0011 (accepted Dec 12): `origin.credit`, a list of who or what to credit (shown, never proof). */
 export const CREDIT_LIMITS = { entries: 16, name: 120, role: 40, link: 256 };
 const CREDIT_LINK = /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64}|https:\/\/\S+|[a-z0-9][a-z0-9-]{0,63}\/[a-z0-9][a-z0-9-]{0,63}:\S+)$/;
 function creditList(c: Ctx, v: any) {
@@ -367,10 +368,14 @@ export function validateWorld(input: unknown): ValidationResult {
       str(c, pl, 'name', p, { required: true, max: LIMITS.name });
       description(c, pl, p);
       if (!SIZES.has(pl.size)) err(c, `${p}.size`, 'must be small, medium or large');
-      // optional (draft 0012): what kind of place, as a core place noun; unknown words are ignored
+      // optional (0012, accepted Dec 12): what kind of place, as a core place noun. Same rule as a thing's `like`:
+      // an unknown word is an error, unless the record says it was written against a newer vocabulary (then ignored)
       if (pl.like !== undefined) {
         if (typeof pl.like !== 'string' || !SLUG.test(pl.like)) err(c, `${p}.like`, 'must be a core place noun (a bare word like tunnel, room, field)');
-        else if (!isCorePlace(pl.like)) warn(c, `${p}.like`, `"${pl.like}" is not a core place noun in this vocabulary version (ignored)`);
+        else if (!isCorePlace(pl.like)) {
+          if (c.newerVocab) warn(c, `${p}.like`, `"${pl.like}" is not a core place noun in this vocabulary version (ignored)`);
+          else err(c, `${p}.like`, `"${pl.like}" is not a core place noun (field forest garden street square shore dock hill room hall shop stairs cave tunnel mine cellar underwater pond lake sea sky)`);
+        }
       }
       hints(c, pl.hints, `${p}.hints`);
       if (pl.things !== undefined) {
