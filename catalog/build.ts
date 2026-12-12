@@ -7,7 +7,7 @@
 // pass is left out with a warning, never failing the build. docs/catalog.md#get-listed.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { validateWorld, validateThingRecord, validateChunk, reuseOf, isLicense, worldRef, checkAnyRecord, checkRegistration } from '../packages/world/src/index.ts';
+import { validateWorld, validateThingRecord, validateChunk, reuseOf, isLicense, worldRef, checkAnyRecord, checkRegistration, checkPublisher } from '../packages/world/src/index.ts';
 
 const here = (p: string) => new URL(p, import.meta.url);
 const OUT = process.env.CATALOG_OUT ? new URL(process.env.CATALOG_OUT, 'file://') : new URL('../site/catalog.json', import.meta.url);
@@ -18,7 +18,8 @@ const uniq = <T,>(a: T[]) => [...new Set(a)].sort() as T[];
 type Source = { walrus: string; sui?: string; end_epoch?: number };
 const sources: { network: string; records: Source[] } = JSON.parse(readFileSync(here('sources.json'), 'utf8'));
 // `game` is a claim; publishers.json says who we know publishes for each game (docs/catalog.md#publishers)
-const publishers: Record<string, { publisher: string; sui: string[]; authors?: string[] }> = JSON.parse(readFileSync(here('publishers.json'), 'utf8')).games;
+const publishersFile = JSON.parse(readFileSync(process.env.CATALOG_PUBLISHERS ?? here('publishers.json'), 'utf8'));
+const publishers: Record<string, { publisher: string; sui: string[]; authors?: string[] }> = publishersFile.games;
 
 function envelopeErrors(r: any): string[] {
   const e: string[] = [];
@@ -101,6 +102,7 @@ const records = sources.records.map((s) => {
     license: r.license ?? null,
     reuse: reuseOf(r.license),
     bytes: Buffer.byteLength(text),
+    _sha: 'sha256-' + createHash('sha256').update(text).digest('base64url'),
     stored_until_epoch: s.end_epoch ?? null,
     ...facets(r),
   };
@@ -113,7 +115,7 @@ const FEEDS_DIR = (process.env.CATALOG_FEEDS_DIR ?? here('feeds/').pathname).rep
 const feedRegs: { id: string; url: string; publisher: string; game: string }[] = existsSync(FEEDS) ? JSON.parse(readFileSync(FEEDS, 'utf8')).feeds : [];
 const listed = new Set(records.flatMap((r) => [r.walrus, r.sui].filter(Boolean)));
 for (const reg of feedRegs) {
-  const regErrors = process.env.CATALOG_FEEDS ? [] : checkRegistration(reg); // local tests use file: feeds
+  const regErrors = process.env.CATALOG_FEEDS ? checkPublisher(reg, publishersFile) : checkRegistration(reg, publishersFile); // local tests use file: feeds
   if (regErrors.length) { console.error(`catalog: feed ${String(reg.id)}: ${regErrors.join('; ')}; left out`); continue; }
   const statePath = `${FEEDS_DIR}${reg.id}/state.json`;
   if (!existsSync(statePath)) continue; // not pulled yet
@@ -154,6 +156,7 @@ for (const reg of feedRegs) {
       stored_until_epoch: null,
       feed: reg.id,
       hash: e.hash,
+      _sha: e.hash,
       ...(Array.isArray(e.previous) && e.previous.length ? { changed_in_place: true, previous_hash: e.previous[0] } : {}),
       ...facets(r),
     });
@@ -161,12 +164,30 @@ for (const reg of feedRegs) {
   }
 }
 
-// versions (docs/content.md#versions): a record is superseded when a listed record with the same game, kind and id names it in origin.supersedes
+// versions (docs/content.md#versions): a record is superseded when a listed record with the same game, kind and id names it in origin.supersedes.
+// A ref may pin the bytes it means: `<ref>#sha256-<base64url>` (draft 0015). The catalog checks pins on parent and supersedes
+// against the listed record's exact bytes: `parent_pin` / `supersedes_pin` is ok, mismatch or not-listed, and a supersedes
+// pin that doesn't match the listed bytes doesn't supersede them.
+const PIN = /^(.+)#(sha256-[A-Za-z0-9_-]{43})$/;
+const unpin = (ref: unknown) => { const m = typeof ref === 'string' ? PIN.exec(ref) : null; return m ? { ref: m[1], hash: m[2] } : { ref: typeof ref === 'string' ? ref : null, hash: null }; };
+const names = (r: any) => [r.walrus, r.sui, r.feed ? r.url : null].filter(Boolean);
+const byRef = new Map<string, any>();
+for (const r of records) for (const n of names(r)) byRef.set(n, r);
 for (const r of records) {
-  const newer = records.find((o) => o.supersedes && (o.supersedes === r.walrus || o.supersedes === r.sui) && o.game === r.game && o.kind === r.kind && o.id === r.id);
+  for (const f of ['parent', 'supersedes'] as const) {
+    const p = unpin(r[f]);
+    if (p.hash && p.ref) { const t = byRef.get(p.ref); r[`${f}_pin`] = !t ? 'not-listed' : t._sha === p.hash ? 'ok' : 'mismatch'; }
+  }
+}
+for (const r of records) {
+  const newer = records.find((o) => {
+    const p = unpin(o.supersedes);
+    return p.ref && names(r).includes(p.ref) && (!p.hash || p.hash === r._sha) && o.game === r.game && o.kind === r.kind && o.id === r.id;
+  });
   r.superseded_by = newer ? newer.ref : null;
   r.latest = !newer;
 }
+for (const r of records) delete r._sha;
 
 if (errors.length) { console.error('catalog: ' + errors.join('\n catalog: ')); process.exit(1); }
 

@@ -6,7 +6,7 @@
 // Behind a proxy: NODE_USE_ENV_PROXY=1.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { checkFeed, checkRegistration, FEED_LIMITS, LIMITS, checkAnyRecord, refRequest, suiBlob } from '../packages/world/src/index.ts';
+import { checkFeed, checkRegistration, checkPublisher, FEED_LIMITS, LIMITS, checkAnyRecord, refRequest, suiBlob } from '../packages/world/src/index.ts';
 
 const FEEDS = process.env.CATALOG_FEEDS ?? new URL('feeds.json', import.meta.url).pathname;
 const DIR = (process.env.CATALOG_FEEDS_DIR ?? new URL('feeds/', import.meta.url).pathname).replace(/\/?$/, '/');
@@ -40,6 +40,8 @@ async function getRef(ref: string): Promise<Buffer> {
 const sha = (b: Buffer) => 'sha256-' + createHash('sha256').update(b).digest('base64url');
 
 type Reg = { id: string; url: string; publisher: string; game: string };
+// One publisher list: a feed's game and publisher must be in publishers.json (CATALOG_PUBLISHERS: another list, local tests).
+const PUBLISHERS = JSON.parse(readFileSync(process.env.CATALOG_PUBLISHERS ?? new URL('./publishers.json', import.meta.url), 'utf8'));
 const regs: Reg[] = existsSync(FEEDS) ? JSON.parse(readFileSync(FEEDS, 'utf8')).feeds : [];
 let total = 0, kept = 0;
 for (const reg of regs) {
@@ -49,7 +51,7 @@ for (const reg of regs) {
   const prev = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { entries: {} };
   const report: { listed: number; kept: number; skipped: { source: string; why: string }[]; changed: string[]; error?: string } = { listed: 0, kept: 0, skipped: [], changed: [] };
   try {
-    const regErrors = ALLOW_LOCAL ? [] : checkRegistration(reg);
+    const regErrors = ALLOW_LOCAL ? checkPublisher(reg, PUBLISHERS) : checkRegistration(reg, PUBLISHERS);
     if (regErrors.length) throw new Error(`registration: ${regErrors.join('; ')}`);
     const feedUrl = reg.url.startsWith('walrus:') ? `${AGG}/v1/blobs/${reg.url.slice(7)}` : reg.url;
     if (!/^https:\/\//.test(feedUrl) && !(ALLOW_LOCAL && /^(file:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(feedUrl))) throw new Error('feed URL must be https or walrus:');
@@ -58,6 +60,7 @@ for (const reg of regs) {
     const c = checkFeed(feed, feedUrl, { allowLocal: ALLOW_LOCAL });
     if (!c.ok) throw new Error(`feed: ${c.errors.join('; ')}`);
     if (feed.game !== reg.game) throw new Error(`feed says game "${feed.game}"; it is registered for "${reg.game}"`);
+    if (feed.publisher !== reg.publisher) throw new Error(`feed says publisher "${feed.publisher}"; it is registered for "${reg.publisher}"`);
     for (const s of c.skipped) report.skipped.push({ source: `records[${s.entry}]`, why: s.why });
     report.listed = c.sources.length;
     const entries: Record<string, any> = {};
