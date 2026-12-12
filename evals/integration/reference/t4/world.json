@@ -27,7 +27,7 @@
    {
     "id": "shore",
     "name": "The shore",
-    "like": "beach",
+    "like": "shore",
     "description": "Wet sand and a few rocks.",
     "size": "small",
     "things": [

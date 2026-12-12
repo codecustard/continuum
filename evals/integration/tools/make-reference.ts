@@ -58,7 +58,7 @@ put('t4/world.json', { schema: 'continuum.content/0', game: 'continuum-examples'
   origin: { author: 'continuum-evals', parent: null, game: 'continuum-examples', credit: [{ name: 'continuum-evals', role: 'Mud Crab (reference-game, CC0-1.0)' }] },
   published: '2026-12-11T00:00:00Z', license: 'CC0-1.0',
   body: { world: 'continuum.world/0', vocab: 'continuum.vocab/0', description: 'A strip of beach.', rating: 'everyone', start: 'shore',
-    places: [{ id: 'shore', name: 'The shore', like: 'beach', description: 'Wet sand and a few rocks.', size: 'small',
+    places: [{ id: 'shore', name: 'The shore', like: 'shore', description: 'Wet sand and a few rocks.', size: 'small',
       things: [{ id: 'crab', is: 'creature', name: 'Mud Crab', description: 'A small armored crab that scuttles sideways along the shore.' }] }],
     doors: [{ id: 'arrival', place: 'shore', at: { x: 0.5, y: 0.9 }, description: 'Where visitors arrive.' }] } });
 
