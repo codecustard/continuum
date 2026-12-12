@@ -1812,4 +1812,47 @@ inline std::vector<std::string> visitor_rules(const json::Value& v) {
   return out;
 }
 
+/** 0010 amendment: a join is fresh only for its connection. The relay sends {t: "hello", nonce} on connect; the join
+ *  body carries that nonce, and the envelope's `at` is within join_window_s of the relay's clock. */
+constexpr int join_window_s = 60;
+/** The join body to sign (as JSON text): your visitor verbs and the relay's nonce for this connection ("" = none, old relays). */
+inline std::string join_body(const std::vector<std::string>& visitors, const std::string& nonce = "") {
+  json::Array v; for (auto& x : visitors) v.push_back(json::Value(x));
+  json::Object o{{"t", "join"}, {"visitors", json::Value(v)}};
+  if (!nonce.empty()) o.push_back({"nonce", json::Value(nonce)});
+  return json::stringify(json::Value(o));
+}
+/** Seconds since 1970 for an RFC 3339 time; false if it isn't one. */
+inline bool unix_time(const std::string& at, double& out) {
+  if (!detail::match(at, "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})")) return false;
+  long long y = std::stoll(at.substr(0, 4)), m = std::stoll(at.substr(5, 2)), d = std::stoll(at.substr(8, 2));
+  long long hh = std::stoll(at.substr(11, 2)), mm = std::stoll(at.substr(14, 2)), ss = std::stoll(at.substr(17, 2));
+  y -= m <= 2; long long era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400, doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  long long days = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+  double frac = 0; size_t k = 19;
+  if (at[k] == '.') { size_t e = k + 1; while (e < at.size() && isdigit((unsigned char)at[e])) e++; frac = std::stod("0" + at.substr(k, e - k)); k = e; }
+  long long off = 0;
+  if (at[k] != 'Z') off = (at[k] == '+' ? 1 : -1) * (std::stoll(at.substr(k + 1, 2)) * 3600 + std::stoll(at.substr(k + 4, 2)) * 60);
+  out = double(days * 86400 + hh * 3600 + mm * 60 + ss - off) + frac; return true;
+}
+/** Relay side: is this join (its parsed body) for this connection, now? "" = yes, else "stale-join". legacy accepts a join with no nonce. */
+inline std::string check_join(const json::Value& body, const std::string& at, const std::string& nonce, double now_unix, bool legacy = false) {
+  if (body.is_object() && !body.get("nonce") && legacy) return "";
+  double t;
+  if (!body.is_object() || !body["nonce"].is_string() || body["nonce"].s != nonce || !unix_time(at, t) || std::fabs(now_unix - t) > join_window_s) return "stale-join";
+  return "";
+}
+// Step through a door's link, or draw a sign? True only if the link has world and door and your game declared it can open
+// that world: opens lists exact world refs, "<game>/*", "walrus:*", "sui:*" or "*". Nothing declared: false (a sign).
+inline bool can_travel(const json::Value& link, const std::vector<std::string>& opens) {
+  if (!link.is_object() || !link["world"].is_string() || !link["door"].is_string() || link["world"].s.empty() || link["door"].s.empty()) return false;
+  const std::string& w = link["world"].s;
+  std::string game, scheme;
+  auto gi = w.find("/world:");
+  if (gi != std::string::npos && gi > 0 && detail::server_name(w.substr(0, gi))) game = w.substr(0, gi);
+  if (w.rfind("walrus:", 0) == 0) scheme = "walrus"; else if (w.rfind("sui:", 0) == 0) scheme = "sui";
+  for (auto& o : opens) if (o == "*" || o == w || (!game.empty() && o == game + "/*") || (!scheme.empty() && o == scheme + ":*")) return true;
+  return false;
+}
+
 } // namespace continuum

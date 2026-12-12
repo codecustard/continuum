@@ -2,7 +2,7 @@
 // if it doesn't, the kit is stale: run `node conformance/generate.ts`.
 //   node conformance/runners/reference.ts
 import { readFileSync } from 'node:fs';
-import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url, serverMessage, checkServerEnvelope, visitorAction, playerAddress, homeServer, placeSetting, meaning } from '../../packages/world/src/index.ts';
+import { fnv1a32, roll, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld, readVox, glbToVoxels, gridSummary, refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url, serverMessage, checkServerEnvelope, checkJoin, canTravel, visitorAction, playerAddress, homeServer, placeSetting, meaning } from '../../packages/world/src/index.ts';
 import { witnessMessage as relayWitnessMessage } from '../../packages/relay/src/relay.ts';
 import { verify, createPublicKey } from 'node:crypto';
 
@@ -43,6 +43,8 @@ report('witness-message (relay)', load('cases/witness-message.json').cases.map((
     else if (c.group === 'visitor') res.push(visitorAction(c.input.rules, c.input.message) === c.expect);
     else if (c.group === 'address') res.push(playerAddress(c.input.id, c.input.server) === c.expect);
     else if (c.group === 'home') res.push(homeServer(c.input) === c.expect);
+    else if (c.group === 'join') { const r: any = checkJoin(c.input.body, c.input.at, c.input.nonce, Date.parse(c.input.now), c.input.legacy); res.push(r.ok === c.expect.ok && r.error === c.expect.error); }
+    else if (c.group === 'travel') res.push(canTravel(c.input.link, c.input.opens) === c.expect);
     else if (c.group === 'same-roll') res.push(c.input.servers.every(() => { const o = roll(load(c.input.world), c.input.table, c.input.seed); return o.entry === c.expect.entry && (o.size?.value ?? null) === c.expect.size; }));
     else res.push(false);
   }

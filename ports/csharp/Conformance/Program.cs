@@ -245,6 +245,12 @@ static class Program
                     case "visitor": return ServerMode.VisitorAction(ServerMode.VisitorRules(i["rules"]), i["message"]) == e.Str();
                     case "address": return (ServerMode.PlayerAddress(i["id"].Str(), i["server"].Str()) ?? "") == (e.IsNull ? "" : e.Str());
                     case "home": return (ServerMode.HomeServer(i.Str()) ?? "") == (e.IsNull ? "" : e.Str());
+                    case "join":
+                        {
+                            var r = ServerMode.CheckJoin(i["body"], i["at"].Str(), i["nonce"].Str(), ServerMode.UnixTime(i["now"].Str()).Value, i["legacy"].IsTrue);
+                            return (r == null) == e["ok"].IsTrue && (r == null || r == e["error"].Str());
+                        }
+                    case "travel": return ServerMode.CanTravel(i["link"], i["opens"].Items.Select(o => o.Str())) == e.IsTrue;
                     case "same-roll":
                         {
                             var w = Load(i["world"].Str());

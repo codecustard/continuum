@@ -13,8 +13,15 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
 var __commonJS = (cb, mod) => function __require2() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -33,9 +40,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/ws/lib/constants.js
+// ../../node_modules/ws/lib/constants.js
 var require_constants = __commonJS({
-  "node_modules/ws/lib/constants.js"(exports, module) {
+  "../../node_modules/ws/lib/constants.js"(exports, module) {
     "use strict";
     var BINARY_TYPES = ["nodebuffer", "arraybuffer", "fragments"];
     var hasBlob = typeof Blob !== "undefined";
@@ -56,9 +63,9 @@ var require_constants = __commonJS({
   }
 });
 
-// node_modules/ws/lib/buffer-util.js
+// ../../node_modules/ws/lib/buffer-util.js
 var require_buffer_util = __commonJS({
-  "node_modules/ws/lib/buffer-util.js"(exports, module) {
+  "../../node_modules/ws/lib/buffer-util.js"(exports, module) {
     "use strict";
     var { websocketMask, websocketUnmask } = __require("http");
     var {
@@ -144,9 +151,9 @@ var require_buffer_util = __commonJS({
   }
 });
 
-// node_modules/ws/lib/limiter.js
+// ../../node_modules/ws/lib/limiter.js
 var require_limiter = __commonJS({
-  "node_modules/ws/lib/limiter.js"(exports, module) {
+  "../../node_modules/ws/lib/limiter.js"(exports, module) {
     "use strict";
     var kDone = Symbol("kDone");
     var kRun = Symbol("kRun");
@@ -194,9 +201,9 @@ var require_limiter = __commonJS({
   }
 });
 
-// node_modules/ws/lib/permessage-deflate.js
+// ../../node_modules/ws/lib/permessage-deflate.js
 var require_permessage_deflate = __commonJS({
-  "node_modules/ws/lib/permessage-deflate.js"(exports, module) {
+  "../../node_modules/ws/lib/permessage-deflate.js"(exports, module) {
     "use strict";
     var zlib = __require("zlib");
     var bufferUtil = require_buffer_util();
@@ -576,9 +583,9 @@ var require_permessage_deflate = __commonJS({
   }
 });
 
-// node_modules/ws/lib/validation.js
+// ../../node_modules/ws/lib/validation.js
 var require_validation = __commonJS({
-  "node_modules/ws/lib/validation.js"(exports, module) {
+  "../../node_modules/ws/lib/validation.js"(exports, module) {
     "use strict";
     var { isUtf8 } = __require("buffer");
     var { hasBlob } = require_constants();
@@ -777,9 +784,9 @@ var require_validation = __commonJS({
   }
 });
 
-// node_modules/ws/lib/receiver.js
+// ../../node_modules/ws/lib/receiver.js
 var require_receiver = __commonJS({
-  "node_modules/ws/lib/receiver.js"(exports, module) {
+  "../../node_modules/ws/lib/receiver.js"(exports, module) {
     "use strict";
     var { Writable } = __require("stream");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -1411,9 +1418,9 @@ var require_receiver = __commonJS({
   }
 });
 
-// node_modules/ws/lib/sender.js
+// ../../node_modules/ws/lib/sender.js
 var require_sender = __commonJS({
-  "node_modules/ws/lib/sender.js"(exports, module) {
+  "../../node_modules/ws/lib/sender.js"(exports, module) {
     "use strict";
     var { Duplex } = __require("stream");
     var { randomFillSync } = __require("crypto");
@@ -1907,9 +1914,9 @@ var require_sender = __commonJS({
   }
 });
 
-// node_modules/ws/lib/event-target.js
+// ../../node_modules/ws/lib/event-target.js
 var require_event_target = __commonJS({
-  "node_modules/ws/lib/event-target.js"(exports, module) {
+  "../../node_modules/ws/lib/event-target.js"(exports, module) {
     "use strict";
     var { kForOnEventAttribute, kListener } = require_constants();
     var kCode = Symbol("kCode");
@@ -2136,9 +2143,9 @@ var require_event_target = __commonJS({
   }
 });
 
-// node_modules/ws/lib/extension.js
+// ../../node_modules/ws/lib/extension.js
 var require_extension = __commonJS({
-  "node_modules/ws/lib/extension.js"(exports, module) {
+  "../../node_modules/ws/lib/extension.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation();
     function push(dest, name, elem) {
@@ -2289,9 +2296,9 @@ var require_extension = __commonJS({
   }
 });
 
-// node_modules/ws/lib/websocket.js
+// ../../node_modules/ws/lib/websocket.js
 var require_websocket = __commonJS({
-  "node_modules/ws/lib/websocket.js"(exports, module) {
+  "../../node_modules/ws/lib/websocket.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var https = __require("https");
@@ -3231,9 +3238,9 @@ var require_websocket = __commonJS({
   }
 });
 
-// node_modules/ws/lib/stream.js
+// ../../node_modules/ws/lib/stream.js
 var require_stream = __commonJS({
-  "node_modules/ws/lib/stream.js"(exports, module) {
+  "../../node_modules/ws/lib/stream.js"(exports, module) {
     "use strict";
     var WebSocket3 = require_websocket();
     var { Duplex } = __require("stream");
@@ -3329,9 +3336,9 @@ var require_stream = __commonJS({
   }
 });
 
-// node_modules/ws/lib/subprotocol.js
+// ../../node_modules/ws/lib/subprotocol.js
 var require_subprotocol = __commonJS({
-  "node_modules/ws/lib/subprotocol.js"(exports, module) {
+  "../../node_modules/ws/lib/subprotocol.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation();
     function parse(header) {
@@ -3374,9 +3381,9 @@ var require_subprotocol = __commonJS({
   }
 });
 
-// node_modules/ws/lib/websocket-server.js
+// ../../node_modules/ws/lib/websocket-server.js
 var require_websocket_server = __commonJS({
-  "node_modules/ws/lib/websocket-server.js"(exports, module) {
+  "../../node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var http = __require("http");
@@ -3778,13 +3785,41 @@ var require_websocket_server = __commonJS({
   }
 });
 
-// packages/add/src/add.ts
+// ../../node_modules/ws/wrapper.mjs
+var wrapper_exports = {};
+__export(wrapper_exports, {
+  PerMessageDeflate: () => import_permessage_deflate.default,
+  Receiver: () => import_receiver.default,
+  Sender: () => import_sender.default,
+  WebSocket: () => import_websocket.default,
+  WebSocketServer: () => import_websocket_server.default,
+  createWebSocketStream: () => import_stream.default,
+  default: () => wrapper_default,
+  extension: () => import_extension.default,
+  subprotocol: () => import_subprotocol.default
+});
+var import_stream, import_extension, import_permessage_deflate, import_receiver, import_sender, import_subprotocol, import_websocket, import_websocket_server, wrapper_default;
+var init_wrapper = __esm({
+  "../../node_modules/ws/wrapper.mjs"() {
+    import_stream = __toESM(require_stream(), 1);
+    import_extension = __toESM(require_extension(), 1);
+    import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
+    import_receiver = __toESM(require_receiver(), 1);
+    import_sender = __toESM(require_sender(), 1);
+    import_subprotocol = __toESM(require_subprotocol(), 1);
+    import_websocket = __toESM(require_websocket(), 1);
+    import_websocket_server = __toESM(require_websocket_server(), 1);
+    wrapper_default = import_websocket.default;
+  }
+});
+
+// src/add.ts
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-// packages/world/vocab/continuum.vocab.0.json
+// ../world/vocab/continuum.vocab.0.json
 var continuum_vocab_0_default = {
   vocab: "continuum.vocab/0",
   structural: [
@@ -3856,7 +3891,7 @@ var continuum_vocab_0_default = {
   }
 };
 
-// packages/world/src/vocab.ts
+// ../world/src/vocab.ts
 var VOCAB = continuum_vocab_0_default;
 var VOCAB_VERSION = continuum_vocab_0_default.vocab;
 var NOUNS = /* @__PURE__ */ new Set([...continuum_vocab_0_default.structural, ...continuum_vocab_0_default.nouns]);
@@ -3883,7 +3918,7 @@ function componentKind(word2) {
   return COMPONENTS.has(word2) ? "core" : "unknown-core";
 }
 
-// packages/world/src/license.ts
+// ../world/src/license.ts
 var LICENSE_RE = /^(LicenseRef-[A-Za-z0-9.-]{1,64}|(?!LicenseRef-)[A-Za-z0-9][A-Za-z0-9.+-]{0,63})$/;
 var FREE = /* @__PURE__ */ new Set(["CC0-1.0", "Unlicense", "0BSD"]);
 var CREDIT = /* @__PURE__ */ new Set(["CC-BY-4.0", "CC-BY-3.0", "CC-BY-2.5", "CC-BY-2.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"]);
@@ -3899,7 +3934,7 @@ function reuseOf(license) {
   return "ask";
 }
 
-// packages/world/src/validate.ts
+// ../world/src/validate.ts
 var LIMITS = {
   bytes: 512 * 1024,
   slug: 64,
@@ -4375,7 +4410,7 @@ function worldRef(w) {
   return `${w.game}/world:${w.id}`;
 }
 
-// packages/world/src/roll.ts
+// ../world/src/roll.ts
 var enc = new TextEncoder();
 function fnv1a32(s) {
   let h = 2166136261;
@@ -4410,7 +4445,7 @@ function roll(record, tableId, seed) {
   return rollTable(worldRef(record), tableId, t, seed);
 }
 
-// packages/world/src/records.ts
+// ../world/src/records.ts
 function witnessMessage(w) {
   return ["continuum.witness/0", w.world, w.handle, w.verb, w.target ?? "", w.seed, w.at].join("\n");
 }
@@ -4428,17 +4463,17 @@ async function verifyWitness(w, fact, trusted) {
   }
 }
 
-// packages/world/src/layout.ts
+// ../world/src/layout.ts
 var LAYOUT_AS = [...VOCAB.nouns, "door", "marker"];
 
-// packages/world/src/report.ts
+// ../world/src/report.ts
 var EPOCH_ANCHOR = { epoch: 606, day: Date.UTC(2026, 11, 8) };
 function checkAnyRecord(r) {
   const v = r?.kind === "world" ? validateWorld(r) : r?.kind === "thing" ? validateThingRecord(r) : r?.kind === "encounter" ? validateEncounterRecord(r) : validateEnvelope(r);
   return { ok: v.ok, errors: v.errors.map((e) => `${e.path}: ${e.message}`), warnings: v.warnings.map((e) => `${e.path}: ${e.message}`) };
 }
 
-// packages/world/src/server.ts
+// ../world/src/server.ts
 var SERVER_LIMITS = { bodyBytes: 8 * 1024, playersPerServer: 64, visitorVerbs: 32 };
 var NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var VERB = /^([a-z0-9][a-z0-9-]{0,63}\/)?[a-z0-9][a-z0-9-]{0,63}$/;
@@ -4485,8 +4520,26 @@ function visitorAction(rules, msg) {
 function visitorRules(v) {
   return Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && VERB.test(x)))].slice(0, SERVER_LIMITS.visitorVerbs) : [];
 }
+var JOIN_WINDOW_S = 60;
+function joinBody(visitors, nonce) {
+  return nonce ? { t: "join", visitors, nonce } : { t: "join", visitors };
+}
+function checkJoin(body, at, nonce, nowMs, legacy = false) {
+  if (body?.nonce === void 0 && legacy) return { ok: true };
+  const t = Date.parse(at);
+  if (typeof body?.nonce !== "string" || body.nonce !== nonce || !Number.isFinite(t) || Math.abs(nowMs - t) > JOIN_WINDOW_S * 1e3) return { ok: false, error: "stale-join" };
+  return { ok: true };
+}
+function spawnSpot(world) {
+  const b = world?.body;
+  if (!b || typeof b.start !== "string") return null;
+  const doors = Array.isArray(b.doors) ? b.doors.filter((d2) => d2 && typeof d2.place === "string" && !d2.link) : [];
+  const d = doors.find((x) => x.place === b.start) ?? doors[0];
+  const ok = (a) => a && typeof a.x === "number" && typeof a.y === "number";
+  return d ? { place: d.place, at: ok(d.at) ? { x: d.at.x, y: d.at.y } : { x: 0.5, y: 0.9 } } : { place: b.start, at: { x: 0.5, y: 0.9 } };
+}
 
-// packages/world/src/model.ts
+// ../world/src/model.ts
 var MODEL_LIMITS = { voxBytes: 4 * 1024 * 1024, glbBytes: 16 * 1024 * 1024, axis: 256, nodes: 1024, depth: 32, triangles: 1e6, samples: 2e7 };
 var VOX_DEFAULT_PALETTE = [16777215, 16777164, 16777113, 16777062, 16777011, 16776960, 16764159, 16764108, 16764057, 16764006, 16763955, 16763904, 16751103, 16751052, 16751001, 16750950, 16750899, 16750848, 16738047, 16737996, 16737945, 16737894, 16737843, 16737792, 16724991, 16724940, 16724889, 16724838, 16724787, 16724736, 16711935, 16711884, 16711833, 16711782, 16711731, 16711680, 13434879, 13434828, 13434777, 13434726, 13434675, 13434624, 13421823, 13421772, 13421721, 13421670, 13421619, 13421568, 13408767, 13408716, 13408665, 13408614, 13408563, 13408512, 13395711, 13395660, 13395609, 13395558, 13395507, 13395456, 13382655, 13382604, 13382553, 13382502, 13382451, 13382400, 13369599, 13369548, 13369497, 13369446, 13369395, 13369344, 10092543, 10092492, 10092441, 10092390, 10092339, 10092288, 10079487, 10079436, 10079385, 10079334, 10079283, 10079232, 10066431, 10066380, 10066329, 10066278, 10066227, 10066176, 10053375, 10053324, 10053273, 10053222, 10053171, 10053120, 10040319, 10040268, 10040217, 10040166, 10040115, 10040064, 10027263, 10027212, 10027161, 10027110, 10027059, 10027008, 6750207, 6750156, 6750105, 6750054, 6750003, 6749952, 6737151, 6737100, 6737049, 6736998, 6736947, 6736896, 6724095, 6724044, 6723993, 6723942, 6723891, 6723840, 6711039, 6710988, 6710937, 6710886, 6710835, 6710784, 6697983, 6697932, 6697881, 6697830, 6697779, 6697728, 6684927, 6684876, 6684825, 6684774, 6684723, 6684672, 3407871, 3407820, 3407769, 3407718, 3407667, 3407616, 3394815, 3394764, 3394713, 3394662, 3394611, 3394560, 3381759, 3381708, 3381657, 3381606, 3381555, 3381504, 3368703, 3368652, 3368601, 3368550, 3368499, 3368448, 3355647, 3355596, 3355545, 3355494, 3355443, 3355392, 3342591, 3342540, 3342489, 3342438, 3342387, 3342336, 65535, 65484, 65433, 65382, 65331, 65280, 52479, 52428, 52377, 52326, 52275, 52224, 39423, 39372, 39321, 39270, 39219, 39168, 26367, 26316, 26265, 26214, 26163, 26112, 13311, 13260, 13209, 13158, 13107, 13056, 255, 204, 153, 102, 51, 15597568, 14483456, 12255232, 11141120, 8912896, 7798784, 5570560, 4456448, 2228224, 1114112, 60928, 56576, 47872, 43520, 34816, 30464, 21760, 17408, 8704, 4352, 238, 221, 187, 170, 136, 119, 85, 68, 34, 17, 15658734, 14540253, 12303291, 11184810, 8947848, 7829367, 5592405, 4473924, 2236962, 1118481];
 var fail = (error) => ({ ok: false, error });
@@ -4767,7 +4820,7 @@ function glbToVoxels(bytes, cell_m) {
   return { ok: true, grid: { sx, sy, sz, cells, palette } };
 }
 
-// packages/world/vocab/meaning.json
+// ../world/vocab/meaning.json
 var meaning_default = {
   meaning: "continuum.meaning/0",
   about: "Word lists for meaning(place or thing): what kind of place it is, whether it's lit, what a drawing can show. One source for every library; godot/addons/continuum/meaning_data.gd, ports/cpp/include/continuum_meaning.hpp and ports/csharp/Continuum/MeaningData.cs are generated from it by `node packages/world/bin/gen-meaning.ts`. A test harness format, not part of the record spec.",
@@ -4830,7 +4883,7 @@ var meaning_default = {
   caps: { name_words: 64, description_words: 400, thing_words: 64, things: 64 }
 };
 
-// packages/world/vocab/behaviors.json
+// ../world/vocab/behaviors.json
 var behaviors_default = {
   behaviors: "continuum.behaviors/0",
   about: "Shared behavior words: what a thing could DO in a game, suggested by what a record says it is. Not a record field (records stay descriptive): meaning() returns them as `suggests`, and a game's manifest (continuum.game/0) says which of its pieces suit which word. A suggestion is a hint for a composer, never a rule. `from`: words in the name or description, `like:<core noun>`, `size:<class>`, `setting:<setting>` or `prop:<prop>`.",
@@ -4868,7 +4921,7 @@ var behaviors_default = {
   }
 };
 
-// packages/world/src/meaning.ts
+// ../world/src/meaning.ts
 var PLACES = continuum_vocab_0_default.places ?? {};
 var NOUNS2 = /* @__PURE__ */ new Set([...continuum_vocab_0_default.structural, ...continuum_vocab_0_default.nouns]);
 var invert = (lists) => {
@@ -4995,13 +5048,13 @@ function meaning(item, world) {
   return { setting, lit, night, props, like, size_class, suggests };
 }
 
-// packages/world/src/feed.ts
+// ../world/src/feed.ts
 var FEED_LIMITS = { records: 500, feedBytes: 1024 * 1024, publisher: 120 };
 
-// packages/world/src/game.ts
+// ../world/src/game.ts
 var BEHAVIOR_WORDS = new Set(Object.keys(behaviors_default.words));
 
-// packages/world/src/store.ts
+// ../world/src/store.ts
 var STORE_DEFAULTS = {
   aggregator: "https://aggregator.walrus-testnet.walrus.space",
   publisher: "https://walrus-testnet-publisher.nodes.guru",
@@ -5042,7 +5095,7 @@ function suiBlob(answer) {
   return { ok: true, ref: `walrus:${blob}` };
 }
 
-// packages/add/src/png.ts
+// src/png.ts
 import { deflateSync } from "node:zlib";
 var CRC = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -5097,7 +5150,7 @@ function flatPng(g, target = 256) {
   return encodePng(w, h, px);
 }
 
-// packages/add/src/add.ts
+// src/add.ts
 var AGG = process.env.WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space";
 var BLOB2 = /^[A-Za-z0-9_-]{43}$/;
 var REPO_CATALOG = fileURLToPath(new URL("../../../site/catalog.json", import.meta.url));
@@ -5277,26 +5330,15 @@ async function add(ref, o = {}) {
   return { ok: true, ref: got.ref, hash, name: clean(rec.name), kind: rec.kind, license: rec.license ?? null, reuse, dir, files, stub, warnings };
 }
 
-// packages/relay/src/cli.ts
+// ../relay/src/cli.ts
 import { readFileSync as readFileSync2, appendFileSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { createPrivateKey, createPublicKey, generateKeyPairSync as generateKeyPairSync2 } from "node:crypto";
 
-// packages/relay/src/relay.ts
+// ../relay/src/relay.ts
+init_wrapper();
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join as join2, normalize, resolve as resolve2 } from "node:path";
-
-// node_modules/ws/wrapper.mjs
-var import_stream = __toESM(require_stream(), 1);
-var import_extension = __toESM(require_extension(), 1);
-var import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
-var import_receiver = __toESM(require_receiver(), 1);
-var import_sender = __toESM(require_sender(), 1);
-var import_subprotocol = __toESM(require_subprotocol(), 1);
-var import_websocket = __toESM(require_websocket(), 1);
-var import_websocket_server = __toESM(require_websocket_server(), 1);
-
-// packages/relay/src/relay.ts
 import { generateKeyPairSync, randomBytes, sign as edSign } from "node:crypto";
 var LIMITS2 = {
   frameBytes: 8 * 1024,
@@ -5351,6 +5393,10 @@ async function startRelay(opts = {}) {
   const wss = new import_websocket_server.default({ server, maxPayload: opts.places?.length ? LIMITS2.serverFrameBytes : LIMITS2.frameBytes });
   const placeLists = new Map((opts.places ?? []).map((l) => [l.place, l]));
   const places = /* @__PURE__ */ new Map();
+  const watchers = /* @__PURE__ */ new Map();
+  const toWatchers = (place, m) => {
+    for (const w of watchers.get(place) ?? []) if (m.t !== "acted" || w.watchVerbs?.includes(m.verb)) send(w, m);
+  };
   const guests = /* @__PURE__ */ new Map();
   const peers = (c) => c.world ? worlds.get(c.world) ?? /* @__PURE__ */ new Set() : /* @__PURE__ */ new Set();
   const send = (c, m) => c.ws.readyState === import_websocket.default.OPEN && c.ws.send(JSON.stringify(m));
@@ -5378,6 +5424,7 @@ async function startRelay(opts = {}) {
   }
   const sendTo = (place, m, except) => {
     for (const o of places.get(place) ?? []) if (o !== except && o.srv?.joined) send(o, m);
+    toWatchers(place, m);
   };
   const playerOut = (s, p) => ({ player: playerAddress(p.id, s.name), handle: p.handle, look: p.look, place: p.place, at: p.at });
   function serverLeave(c) {
@@ -5401,6 +5448,11 @@ async function startRelay(opts = {}) {
     const m = r.body;
     if (m.t === "join") {
       if (s.joined) return fail2("already joined");
+      const j = checkJoin(m, e.at, c.nonce ?? "", Date.now(), opts.allowLegacyJoin);
+      if (!j.ok) {
+        c.srv = void 0;
+        return fail2(j.error);
+      }
       for (const o of places.get(s.place) ?? []) if (o.srv?.name === s.name) {
         serverLeave(o);
         o.ws.close();
@@ -5462,6 +5514,7 @@ async function startRelay(opts = {}) {
           if (visitorAction(o.srv.rules, { t: "act", verb }) === "apply") send(o, out);
           else if (opts.logDropped) log2(`dropped ${verb} from ${address} for ${o.srv.name} (not in its visitor rules)`);
         }
+        toWatchers(s.place, out);
         return;
       }
       case "leave":
@@ -5492,6 +5545,10 @@ async function startRelay(opts = {}) {
     ws.on("pong", () => alive.set(ws, true));
     const c = { ws, player: null, world: null, tokens: LIMITS2.msgsPerSecond, last: Date.now(), muted: /* @__PURE__ */ new Set() };
     const fail2 = (why) => send(c, { t: "error", error: why });
+    if (placeLists.size) {
+      c.nonce = randomBytes(16).toString("base64url");
+      send(c, { t: "hello", nonce: c.nonce });
+    }
     ws.on("message", (raw, isBinary) => {
       const now = Date.now();
       const rate = c.srv ? LIMITS2.serverMsgsPerSecond : LIMITS2.msgsPerSecond;
@@ -5512,7 +5569,23 @@ async function startRelay(opts = {}) {
         return;
       }
       if (c.srv) return fail2("a server connection sends only continuum.server/0 envelopes");
+      if (c.watch) return fail2("a watcher sends nothing");
       if (!m || typeof m !== "object" || typeof m.t !== "string") return fail2("missing t");
+      if (m.t === "watch") {
+        if (opts.watch === false) return fail2("watching is off on this relay");
+        if (c.player) return fail2("a player connection cannot watch");
+        const place = typeof m.place === "string" ? m.place : "";
+        if (!placeLists.has(place)) return fail2("wrong-place");
+        const set = watchers.get(place) ?? /* @__PURE__ */ new Set();
+        if (set.size >= (opts.maxWatchers ?? 64)) return fail2("too many watchers");
+        set.add(c);
+        watchers.set(place, set);
+        c.watch = place;
+        c.watchVerbs = m.verbs === void 0 ? ["wave"] : visitorRules(m.verbs);
+        const here = [...places.get(place) ?? []].filter((o) => o.srv?.joined).flatMap((o) => [...o.srv.players.values()].map((p) => playerOut(o.srv, p)));
+        log2(`a watcher joined ${place}`);
+        return send(c, { t: "watching", place, relayKey: publicKey, servers: [...places.get(place) ?? []].map((o) => o.srv.name), players: here });
+      }
       if (m.t === "join") {
         if (c.player) leave(c);
         const world = typeof m.world === "string" && WORLD.test(m.world) ? m.world : null;
@@ -5616,13 +5689,18 @@ async function startRelay(opts = {}) {
           return fail2(`unknown message "${String(m.t).slice(0, 20)}"`);
       }
     });
+    const unwatch = () => {
+      if (c.watch) watchers.get(c.watch)?.delete(c);
+    };
     ws.on("close", () => {
       leave(c);
       serverLeave(c);
+      unwatch();
     });
     ws.on("error", () => {
       leave(c);
       serverLeave(c);
+      unwatch();
     });
   });
   await new Promise((ok) => server.listen(opts.port ?? 0, opts.host ?? "127.0.0.1", ok));
@@ -5701,7 +5779,8 @@ async function serveStatic(req, res, dir) {
   }
 }
 
-// packages/relay/src/game-server.ts
+// ../relay/src/game-server.ts
+init_wrapper();
 import { sign as edSign2 } from "node:crypto";
 async function startGameServer(o) {
   const log2 = o.log ?? (() => {
@@ -5713,7 +5792,7 @@ async function startGameServer(o) {
   let up = null;
   let joined = false;
   let closing = false;
-  const backoff = { min: o.reconnect?.min ?? 1e3, max: o.reconnect?.max ?? 3e4 };
+  const backoff = { min: o.reconnect?.min ?? 1e3, max: o.reconnect?.max ?? 5e3 };
   let wait = backoff.min;
   let timer;
   const shown = /* @__PURE__ */ new Set();
@@ -5748,7 +5827,15 @@ async function startGameServer(o) {
   const ours = () => [...local.worlds.get(o.place) ?? []].map((c) => c.player).filter((p) => !!p);
   const mine = (address) => homeServer(address) === o.name;
   const localId = (address) => mine(address) ? address.slice(0, address.lastIndexOf("@")) : address;
-  const guest = (m) => ({ id: m.player, handle: String(m.handle ?? m.player), engine: homeServer(m.player) ?? "visitor", look: m.look ?? {}, place: m.place ?? null, at: m.at ?? null });
+  const spawn = spawnSpot(o.world);
+  const guest = (m) => ({
+    id: m.player,
+    handle: String(m.handle ?? m.player),
+    engine: homeServer(m.player) ?? "visitor",
+    look: m.look ?? {},
+    place: m.place ?? spawn?.place ?? null,
+    at: m.place ? m.at ?? null : m.at ?? spawn?.at ?? null
+  });
   let ok;
   const ready = new Promise((r) => {
     ok = r;
@@ -5762,7 +5849,20 @@ async function startGameServer(o) {
     joined = false;
     const ws = new import_websocket.default(o.relayUrl);
     up = ws;
-    ws.on("open", () => send({ t: "join", visitors: rules }));
+    let sentJoin = false;
+    const join3 = (nonce) => {
+      if (sentJoin || up !== ws) return;
+      sentJoin = true;
+      send(joinBody(rules, nonce));
+    };
+    ws.on("open", () => setTimeout(() => join3(), 1500));
+    ws.on("message", (raw) => {
+      try {
+        const m = JSON.parse(String(raw));
+        if (m?.t === "hello" && typeof m.nonce === "string") join3(m.nonce);
+      } catch {
+      }
+    });
     ws.on("error", (e) => log2(`${o.name}: shared relay: ${e.message}`));
     ws.on("close", () => {
       if (up !== ws) return;
@@ -5771,7 +5871,7 @@ async function startGameServer(o) {
       if (closing) return;
       log2(`${o.name}: shared relay gone; retrying in ${wait / 1e3}s`);
       timer = setTimeout(connect, wait);
-      wait = Math.min(wait * 2, backoff.max);
+      wait = Math.min(wait * 2, backoff.max) * (0.8 + Math.random() * 0.4);
     });
     ws.on("message", (raw) => onMessage(raw));
   }
@@ -5843,7 +5943,7 @@ async function startGameServer(o) {
   };
 }
 
-// packages/relay/src/cli.ts
+// ../relay/src/cli.ts
 var flags = (argv) => {
   const get = (k) => {
     const i = argv.indexOf(`--${k}`);
@@ -5855,9 +5955,22 @@ var log = (s) => console.log((/* @__PURE__ */ new Date()).toISOString().slice(11
 async function relayMain(argv) {
   const f = flags(argv);
   const places = f.get("places") ? [JSON.parse(readFileSync2(f.get("places"), "utf8"))].flat() : void 0;
-  const relay = await startRelay({ port: Number(f.get("port") ?? process.env.PORT ?? 8787), staticDir: f.get("static"), places, logDropped: f.has("log-dropped"), modToken: process.env.RELAY_MOD_TOKEN, log });
+  const relay = await startRelay({ port: Number(f.get("port") ?? process.env.PORT ?? 8787), staticDir: f.get("static"), places, logDropped: f.has("log-dropped"), watch: !f.has("no-watch"), maxWatchers: f.get("max-watchers") ? Number(f.get("max-watchers")) : void 0, allowLegacyJoin: f.has("allow-legacy-join"), modToken: process.env.RELAY_MOD_TOKEN, log });
   console.log(`relay on ws://127.0.0.1:${relay.port}${places ? `  (shared places: ${places.map((p) => p.place).join(", ")})` : ""}`);
   return relay;
+}
+async function watchMain(argv) {
+  const f = flags(argv);
+  const { WebSocket: WebSocket3 } = await Promise.resolve().then(() => (init_wrapper(), wrapper_exports));
+  const ws = new WebSocket3(f.get("relay") ?? "ws://127.0.0.1:8787");
+  ws.on("open", () => ws.send(JSON.stringify({ t: "watch", place: f.get("place"), ...f.get("verbs") ? { verbs: f.get("verbs").split(",") } : {} })));
+  ws.on("message", (raw) => {
+    const m = JSON.parse(String(raw));
+    if (m.t !== "hello") console.log(JSON.stringify(m));
+    if (m.t === "error") process.exitCode = 1;
+  });
+  ws.on("close", () => process.exit());
+  if (f.get("seconds")) setTimeout(() => ws.close(), Number(f.get("seconds")) * 1e3);
 }
 function keygenMain(name) {
   const k = generateKeyPairSync2("ed25519");
@@ -5963,7 +6076,7 @@ async function botsMain(argv) {
   await runBots({ to: f.get("to"), world: f.get("world"), room: f.get("room"), players: Number(f.get("players") ?? 2), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), axis: f.get("axis"), log: f.get("log"), engine: f.get("engine"), verbs: f.get("verbs")?.split(",") });
 }
 
-// packages/add/bin/continuum.ts
+// bin/continuum.ts
 var [cmd, ...rest] = process.argv.slice(2);
 var flag = (k) => {
   const i = rest.indexOf(k);
@@ -5974,14 +6087,15 @@ var bool = (k) => {
   return i >= 0 ? (rest.splice(i, 1), true) : false;
 };
 var usage = () => {
-  console.error('usage:\n  continuum relay | keygen <name> | game-server \u2026 | bots \u2026   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]');
+  console.error('usage:\n  continuum relay | keygen <name> | game-server \u2026 | bots \u2026 | watch \u2026   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]');
   process.exit(2);
 };
 if (cmd === "relay") await relayMain(rest);
 else if (cmd === "keygen") {
   if (!rest[0]) usage();
   keygenMain(rest[0]);
-} else if (cmd === "game-server") await gameServerMain(rest);
+} else if (cmd === "watch") await watchMain(rest);
+else if (cmd === "game-server") await gameServerMain(rest);
 else if (cmd === "bots") {
   await botsMain(rest);
   process.exit(0);

@@ -7,11 +7,12 @@ extends SceneTree
 
 var a := ContinuumServerLink.new()
 var b := ContinuumServerLink.new()
+var w := ContinuumServerLink.new()   # a watcher: no key, read-only
 var args := {}
 var t := 0.0
 var phase := "start"
 var fails := 0
-var seen := {"a_welcome": 0, "b_welcome": 0, "b_entered": 0, "b_moved": 0, "b_last_at": {}, "b_waves": 0, "b_jumps": 0, "errors": [], "a_home": 0, "a_closed": -2, "a_lost": 0, "b_lost": 0, "b_exited_lost": 0}
+var seen := {"a_welcome": 0, "b_welcome": 0, "b_entered": 0, "b_moved": 0, "b_last_at": {}, "b_waves": 0, "b_jumps": 0, "errors": [], "a_home": 0, "a_closed": -2, "a_lost": 0, "b_lost": 0, "b_exited_lost": 0, "w_entered": 0, "w_moved": 0, "w_waves": 0, "w_jumps": 0, "unplaced": 0}
 
 
 func check(ok: bool, what: String) -> void:
@@ -40,7 +41,14 @@ func _initialize() -> void:
 	a.disconnected.connect(func(c): seen.a_closed = c; seen.a_lost += 1)
 	b.disconnected.connect(func(_c): seen.b_lost += 1)
 	b.exited.connect(func(m): seen.b_exited_lost += 1 if m.get("lost", false) else 0)
+	w.reconnect_min = 0.5
+	root.add_child(w)
+	w.entered.connect(func(m): seen.w_entered += 1 if m.player == "p1@gd-a" else 0)
+	w.moved.connect(func(m): seen.w_moved += 1 if m.player == "p1@gd-a" else 0)
+	w.acted.connect(func(m): seen.w_waves += 1 if m.verb == "wave" else 0; seen.w_jumps += 1 if m.verb == "jump" else 0)
+	b.spawn_room = "dock"
 	var place: String = args.get("place", "suikoi/world:the-pond")
+	check(w.start_watch(args.relay, place), "a watcher starts with no key")
 	check(a.start(args.relay, place, "gd-a", ContinuumServer.read_key_file(args["key-a"]), ["wave", "jump"]), "link a starts")
 	check(b.start(args.relay, place, "gd-b", ContinuumServer.read_key_file(args["key-b"]), ["wave"]), "link b starts (visitors may only wave)")
 	var c := ContinuumServerLink.new()
@@ -53,6 +61,9 @@ func _initialize() -> void:
 func _b_entered(m: Dictionary) -> void:
 	if m.player == "p1@gd-a":
 		seen.b_entered += 1
+		if m.get("unplaced", false):
+			seen.unplaced += 1
+			check(m.place == "dock" and is_equal_approx(float(m.at.y), 0.9), "a visitor with no place yet is shown at the spawn (dock door), never invisible")
 		check(m.handle == "Rook [lb]b]", "visitor handles arrive escaped (no BBCode): %s" % m.handle)
 
 
@@ -93,6 +104,9 @@ func _process(delta: float) -> bool:
 				check(seen.b_jumps == 0 and b.dropped_acts == 0, "b never saw the jump (the relay dropped it)")
 				check(seen.a_home == 2, "a got both results home")
 				check(seen.errors.is_empty(), "no relay errors (none out of order): %s" % str(seen.errors))
+				check(seen.unplaced >= 1, "b was told about a's player before its first move")
+				check(seen.w_entered >= 1 and seen.w_moved == 20 and seen.w_waves == 1 and seen.w_jumps == 0, "the watcher saw entered, 20 moves, the wave, not the jump (%d, %d, %d, %d)" % [seen.w_entered, seen.w_moved, seen.w_waves, seen.w_jumps])
+				check(not w.act("p1", "wave") and w.players().is_empty(), "a watcher sends nothing")
 				FileAccess.open(args.marker, FileAccess.WRITE).store_string("restart")
 				phase = "restart"
 				t = 0.0
@@ -124,6 +138,7 @@ func _process(delta: float) -> bool:
 				check(seen.a_closed == 1000, "a left and closed cleanly (%d)" % seen.a_closed)
 				check(not a.joined and a.players() == ["p1"], "after stop: not joined, players kept for the next start")
 				b.stop()
+				w.stop()
 				print("%d failed" % fails)
 				quit(1 if fails else 0)
 	if t > 40.0:

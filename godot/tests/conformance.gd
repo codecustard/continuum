@@ -153,6 +153,11 @@ func _initialize() -> void:
 				ok = S.player_address(i.id, i.server) == ("" if e == null else e)
 			"home":
 				ok = S.home_server(i) == ("" if e == null else e)
+			"join":
+				var r: Dictionary = S.check_join(i.body, i.at, i.nonce, S.unix_time(i.now), i.legacy)
+				ok = r.ok == e.ok and r.get("error") == e.get("error")
+			"travel":
+				ok = S.can_travel(i.link, i.opens) == e
 			"same-roll":
 				var w = _load(i.world)
 				ok = true

@@ -55,7 +55,7 @@ From a server, about its own players (ids are local: `pip`):
 
 | `t` | Fields | Meaning |
 | --- | --- | --- |
-| `join` | `visitors` (verbs) | This server is here, and these are the verbs it accepts from visitors. |
+| `join` | `visitors` (verbs), `nonce` | This server is here, and these are the verbs it accepts from visitors. `nonce` is the relay's for this connection ([amendment](#amendment-dec-11-watchers-and-fresh-joins)). |
 | `enter` / `exit` | `player`, `handle`, `look?` | One of its players arrives in / leaves the shared place. |
 | `move` | `player`, `place`, `at` | As in client mode. |
 | `act` | `player`, `verb`, `target`, `seed?`, `result?` | As in client mode; `seed: "relay"` asks for a witnessed seed. |
@@ -65,6 +65,7 @@ From the relay to a server (plain JSON on that server's connection; `player` is 
 
 | `t` | Fields | When |
 | --- | --- | --- |
+| `hello` | `nonce` | Sent on connect, before anything else. Sign it into your `join`. |
 | `welcome` | `place`, `relayKey` (raw Ed25519 public key, base64url), `servers` (names), `players` (each as in `entered`) | Answer to `join`. |
 | `entered` | `player`, `handle`, `look`, `place`, `at` | Another server's player arrived (`place`/`at` are null until it moves). |
 | `moved` | `player`, `place`, `at` | It moved. |
@@ -87,6 +88,37 @@ Each server says which verbs it accepts from visitors (`visitors` in `join`; at 
 - Anything else: **ignore**. Never an error.
 
 The relay doesn't forward an `act` to a server whose rules don't list its verb, and a server applies its own rules again on what it receives.
+
+## Amendment (Dec 11): watchers and fresh joins
+
+Status: **draft amendment** (text, reference relay, Godot addon, TS/Godot/C++/C# helpers, conformance cases; needs HQ).
+
+### Watch: listen-only, no key
+
+The cheapest way for a game to show a shared place: a connection **with no key** sends `{t: "watch", place, verbs?}` (plain JSON) and joins that place **read-only**.
+
+- It gets `watching` (as `welcome`: `place`, `relayKey`, `servers`, `players`), then every `entered`, `moved`, `exited`, and `acted` for the verbs it listed (default `["wave"]`). Never a result sent home.
+- It can send nothing more: any other message gets `error: "a watcher sends nothing"` and goes nowhere.
+- It is **never shown**: not in `welcome.players`, not in `servers`, never `entered`. Servers can't tell it is there.
+- The relay operator can turn watching off (`--no-watch`: `error: "watching is off on this relay"`) and caps watchers per place (`--max-watchers`, default 64: `error: "too many watchers"`).
+- No per-install keys and no companion server: a single-player or client-only game can show who is in the place. To be **seen**, a game still needs a game server and a key.
+
+### Fresh joins: a nonce per connection
+
+Without this, a captured `join` envelope could be replayed on a new connection (counters restart per connection).
+
+- On connect the relay sends `{t: "hello", nonce}` (16 random bytes, base64url).
+- The server's `join` body carries that `nonce` (`joinBody(visitors, nonce)`), and the envelope's `at` must be within **60 s** of the relay's clock.
+- Otherwise the relay answers `error: "stale-join"` and forgets the connection's counter (`checkJoin`).
+- **Old servers** (no `nonce`): refused unless the relay runs with `--allow-legacy-join` (off by default). A server waits up to ~1.5 s for `hello` and joins without a nonce if none comes, so it still works with an old relay.
+
+### Also in this amendment (library behavior, not wire format)
+
+- Reconnect backoff caps at **5 s** (was 30 s), with ±20% jitter.
+- A visitor that enters before its first move (`place: null`) is shown at the world's arrival door (`spawnSpot`: the first unlinked door in the start place) until it moves, never invisible.
+- `canTravel(link, opens)`: true only if the game declared it can open that world (exact refs, `<game>/*`, `walrus:*`, `sui:*`, `*`); otherwise draw the door as a sign ([world.md](../world.md#links-portals)).
+
+Conformance: `server-relay` groups `join` (9 cases: window edges, another connection's nonce, legacy) and `travel` (10 cases). Tests: `packages/relay/test/server-mode.test.ts` (a replayed join on a fresh socket is refused; legacy flag; watch sees but is never shown, can't send, off and capped), `godot/tests/server_link_live.gd` (a Godot watcher; the unplaced visitor).
 
 ## Compatibility
 

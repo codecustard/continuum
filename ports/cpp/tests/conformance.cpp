@@ -247,6 +247,8 @@ int main(int argc, char** argv) {
         else if (g == "visitor") ok = visitor_action(visitor_rules(in["rules"]), in["message"]) == e.str();
         else if (g == "address") ok = player_address(in["id"].str(), in["server"].str()) == (e.is_null() ? "" : e.str());
         else if (g == "home") ok = home_server(in.str()) == (e.is_null() ? "" : e.str());
+        else if (g == "join") { double now = 0; unix_time(in["now"].str(), now); std::string r = check_join(in["body"], in["at"].str(), in["nonce"].str(), now, in["legacy"].type == json::Value::Bool && in["legacy"].b); ok = (r.empty() == e["ok"].b) && (r.empty() || r == e["error"].str()); }
+        else if (g == "travel") { std::vector<std::string> opens; for (auto& o : in["opens"].items()) opens.push_back(o.str()); ok = can_travel(in["link"], opens) == e.b; }
         else if (g == "same-roll") {
           auto w = load(in["world"].str()); ok = true;
           for (size_t i = 0; i < in["servers"].items().size(); i++) { auto o = roll(w, in["table"].str(), in["seed"].str()); ok = ok && o.entry == (int)e["entry"].num() && (e["size"].is_number() ? o.has_size && o.size == (long long)e["size"].num() : !o.has_size); }

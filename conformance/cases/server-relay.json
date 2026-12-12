@@ -1,7 +1,7 @@
 {
   "section": "server-relay",
   "spec": "https://github.com/codecustard/continuum/blob/main/docs/proposals/0010-server-relay.md",
-  "description": "Draft 0010: game servers in a shared place. message: serverMessage(place, from, n, at, body), the text a server signs. envelope: checkServerEnvelope(envelope, place list, last counter seen) → ok (and the body's t) or the first error, in the order malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body (keys are raw Ed25519, base64url). visitor: visitorAction(rules, message) → apply or ignore. address: playerAddress(id, server); home: homeServer(address). same-roll: every server rolls the witnessed seed with the world's table and gets the same outcome (as the roll section).",
+  "description": "Draft 0010: game servers in a shared place. message: serverMessage(place, from, n, at, body), the text a server signs. envelope: checkServerEnvelope(envelope, place list, last counter seen) → ok (and the body's t) or the first error, in the order malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body (keys are raw Ed25519, base64url). visitor: visitorAction(rules, message) → apply or ignore. address: playerAddress(id, server); home: homeServer(address). join: checkJoin(body, at, this connection's nonce, now, legacy allowed) → {ok} or {ok: false, error: stale-join} (0010 amendment; window 60 s). travel: canTravel(link, opens) → step through, or false = draw a sign. same-roll: every server rolls the witnessed seed with the world's table and gets the same outcome (as the roll section).",
   "place": {
     "schema": "continuum.place/0",
     "place": "suikoi/world:the-pond",
@@ -414,6 +414,318 @@
       "name": "a@b@c",
       "input": "a@b@c",
       "expect": null
+    },
+    {
+      "group": "join",
+      "name": "right nonce, now",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg"
+        },
+        "at": "2026-12-11T21:00:00Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "group": "join",
+      "name": "right nonce, 59 s late",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg"
+        },
+        "at": "2026-12-11T20:59:01Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "group": "join",
+      "name": "right nonce, 61 s late",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg"
+        },
+        "at": "2026-12-11T20:58:59Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": false,
+        "error": "stale-join"
+      }
+    },
+    {
+      "group": "join",
+      "name": "right nonce, 61 s ahead",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg"
+        },
+        "at": "2026-12-11T21:01:01Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": false,
+        "error": "stale-join"
+      }
+    },
+    {
+      "group": "join",
+      "name": "another connection's nonce (a replay)",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": "AAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "at": "2026-12-11T21:00:00Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": false,
+        "error": "stale-join"
+      }
+    },
+    {
+      "group": "join",
+      "name": "no nonce",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": []
+        },
+        "at": "2026-12-11T21:00:00Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": false,
+        "error": "stale-join"
+      }
+    },
+    {
+      "group": "join",
+      "name": "no nonce, legacy allowed",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": []
+        },
+        "at": "2020-01-01T00:00:00Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": true
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "group": "join",
+      "name": "wrong nonce, legacy allowed",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": "x"
+        },
+        "at": "2026-12-11T21:00:00Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": true
+      },
+      "expect": {
+        "ok": false,
+        "error": "stale-join"
+      }
+    },
+    {
+      "group": "join",
+      "name": "nonce not a string",
+      "input": {
+        "body": {
+          "t": "join",
+          "visitors": [],
+          "nonce": 7
+        },
+        "at": "2026-12-11T21:00:00Z",
+        "nonce": "q7Rk2mZ0x9Lw4Tn1Bv8Ycg",
+        "now": "2026-12-11T21:00:00Z",
+        "legacy": false
+      },
+      "expect": {
+        "ok": false,
+        "error": "stale-join"
+      }
+    },
+    {
+      "group": "travel",
+      "name": "a world of a game it opens",
+      "input": {
+        "link": {
+          "world": "suikoi/world:the-pond",
+          "door": "dock-door"
+        },
+        "opens": [
+          "suikoi/*",
+          "custard-savanna/world:the-savanna",
+          "walrus:*"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "group": "travel",
+      "name": "an exact world it opens",
+      "input": {
+        "link": {
+          "world": "custard-savanna/world:the-savanna",
+          "door": "pond-gate"
+        },
+        "opens": [
+          "suikoi/*",
+          "custard-savanna/world:the-savanna",
+          "walrus:*"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "group": "travel",
+      "name": "another world of that game",
+      "input": {
+        "link": {
+          "world": "custard-savanna/world:the-jungle",
+          "door": "gate"
+        },
+        "opens": [
+          "suikoi/*",
+          "custard-savanna/world:the-savanna",
+          "walrus:*"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "group": "travel",
+      "name": "any walrus world",
+      "input": {
+        "link": {
+          "world": "walrus:AbC123",
+          "door": "d"
+        },
+        "opens": [
+          "suikoi/*",
+          "custard-savanna/world:the-savanna",
+          "walrus:*"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "group": "travel",
+      "name": "a sui world (not declared)",
+      "input": {
+        "link": {
+          "world": "sui:0x12",
+          "door": "d"
+        },
+        "opens": [
+          "suikoi/*",
+          "custard-savanna/world:the-savanna",
+          "walrus:*"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "group": "travel",
+      "name": "declares nothing",
+      "input": {
+        "link": {
+          "world": "suikoi/world:the-pond",
+          "door": "dock-door"
+        },
+        "opens": []
+      },
+      "expect": false
+    },
+    {
+      "group": "travel",
+      "name": "declares everything",
+      "input": {
+        "link": {
+          "world": "sui:0x12",
+          "door": "d"
+        },
+        "opens": [
+          "*"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "group": "travel",
+      "name": "no door",
+      "input": {
+        "link": {
+          "world": "suikoi/world:the-pond"
+        },
+        "opens": [
+          "*"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "group": "travel",
+      "name": "not a link",
+      "input": {
+        "link": null,
+        "opens": [
+          "*"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "group": "travel",
+      "name": "prefix is not a game",
+      "input": {
+        "link": {
+          "world": "suikoi-evil/world:x",
+          "door": "d"
+        },
+        "opens": [
+          "suikoi/*",
+          "custard-savanna/world:the-savanna",
+          "walrus:*"
+        ]
+      },
+      "expect": false
     },
     {
       "group": "same-roll",

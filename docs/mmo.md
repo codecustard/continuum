@@ -19,7 +19,9 @@ A dock, a street, a bridge or a shop counter reads well in a side-scroller, a to
 3. The off switch is closing the connection to the shared relay (a config flag, off by default, works well). Visitors disappear; nothing else changes.
 
 ## First a window: receive only
-Start by **only showing visitors**: send `join`, never send your own players' `enter`. Your players see others at the pond; nobody sees yours. This is a pattern, not a mode: when you're ready, start sending `enter`/`move`/`act` for players in that room.
+**Cheapest: watch, no key, no server** (draft amendment). Any connection sends `{"t": "watch", "place": "<world ref>"}` and gets `watching` (like `welcome`), then `entered`/`moved`/`exited` and `wave`s. It sends nothing else and is never shown. A single-player or client-only game can do this straight from the client. Try it: `npx -y github:codecustard/continuum watch --relay ws://127.0.0.1:8787 --place suikoi/world:the-pond` prints one JSON line per event. Godot: `link.start_watch(url, place_ref)`. Relay operators can turn it off (`--no-watch`) and cap it (`--max-watchers`).
+
+**With a server:** send `join`, never send your own players' `enter`. Same view, and you're ready for the next step: start sending `enter`/`move`/`act` for players in that room, and others see yours.
 
 ## Visitors may be dressed up, never moved
 On your own screen you may add cosmetic behaviour to visitors: spread side-scroller visitors into lanes, smooth their turns, idle shuffles, face nearby players, sit when idle. Never change a visitor's real position or state (their home server sends that) and never send it back. Same split as looks: each game draws visitors its own way; nobody changes another game's facts.
@@ -39,7 +41,7 @@ Every message is the envelope `continuum.server/0` `{ v, place, from, n, at, bod
 
 | Step | Send | Notes |
 | --- | --- | --- |
-| Connect | `join` with `visitors: [verbs]` | You get `welcome` (below) |
+| Connect | wait for `hello {nonce}`, then `join` with `visitors: [verbs]` and that `nonce` | You get `welcome` (below). `at` must be within 60 s of the relay's clock. A join without the nonce gets `stale-join` (it could be a replay) unless the relay runs `--allow-legacy-join` |
 | Your player arrives / leaves | `enter` (`player`, `handle`, `look?`) / `exit` (`player`) | Skip both for a window |
 | Your player moves | `move` (`player`, `place`, `at`) | `place` is a room id; `at` is `{x, y}` from 0 to 1 seen from above, as in worlds |
 | Your player acts | `act` (`player`, `verb`, `target?`, `seed: "relay"` for a shared roll, `req?`) | The relay picks and signs the seed |
@@ -54,8 +56,9 @@ Plain JSON on your connection (not envelopes: you trust your line to the relay; 
 
 | `t` | Fields | When |
 | --- | --- | --- |
+| `hello` | `nonce` | On connect: sign it into your `join` |
 | `welcome` | `place`, `relayKey`, `servers`, `players` (each as in `entered`) | Answer to `join` |
-| `entered` | `player`, `handle`, `look`, `place`, `at` | A visitor arrived (`place`/`at` null until it moves) |
+| `entered` | `player`, `handle`, `look`, `place`, `at` | A visitor arrived (`place`/`at` null until it moves: show it at your arrival door, `spawnSpot(world)`, never invisible) |
 | `moved` | `player`, `place`, `at` | It moved |
 | `exited` | `player` | It left (also when its server leaves or drops, or stops answering the relay's pings for 10–20 s) |
 | `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only for verbs on your list: the relay drops the rest, so you usually see nothing to filter. Check your rules again anyway (`visitor_action`) |
@@ -71,6 +74,7 @@ A witnessed seed is signed by the **shared relay**, not by your server. Anything
 - **The relay pings every connection** every 10 s; one that hasn't answered the last ping is dropped, so a frozen server's players `exited` for everyone. Answer pings (WebSocket libraries do by default).
 - **Ping the relay too**, and drop and reconnect when it stops answering: a frozen relay never closes your socket. When your line drops, every visitor you show has left: remove them all (they come back in the next `welcome`). The Godot `ContinuumServerLink` does both (`heartbeat`, `join_timeout`) and emits `exited` with `lost: true` for each visitor; the reference game server clears its visitors the same way.
 - Only show a visitor's `moved`/`acted` after its `entered` (or the `welcome` list).
+- Reconnect with backoff capped at 5 s, with some jitter, so many servers don't retry at once.
 
 ## Transport
 The relay speaks WebSocket text frames (one JSON message per frame). A server needs: the HTTP upgrade handshake, masked client frames, text frames up to 16 KB, answering pings, and reconnecting. Many C++ MMOs only have UDP: use [`ports/cpp/include/continuum_ws.hpp`](../ports/cpp/include/continuum_ws.hpp) (one optional header, framing only: you give it a `send(bytes)` function and feed it what your socket reads; it answers pings and joins fragments), or your engine's or a library's client. A hosted relay will be `wss://` (TLS): use a TLS library, or a local TLS-terminating proxy (e.g. `stunnel`) and talk plain `ws://` to it.

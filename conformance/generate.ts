@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import {
   fnv1a32, roll, describeOutcome, LIMITS, validateWorld, validateEnvelope, validateThingRecord, validateEncounterRecord, validateChunk, parseWorld, worldRef,
   makeTakeout, checkTakeout, verifyTakeoutWitness, witnessMessage, isLicense, reuseOf, layoutWorld,
-  serverMessage, checkServerEnvelope, playerAddress, homeServer, visitorAction, placeSetting, meaning,
+  serverMessage, checkServerEnvelope, checkJoin, canTravel, playerAddress, homeServer, visitorAction, placeSetting, meaning,
   readVox, glbToVoxels, gridSummary,
   refRequest, suiBlob, recordAnswer, chunkRefs, uploadRequest, uploadAnswer, publishPlan, supersede, sha256b64url,
 } from '../packages/world/src/index.ts';
@@ -298,10 +298,37 @@ const addrCases = [
 const homeCases = ['pip@birdpals', 'mika@pixel-hop', 'pip', 'pip@', 'a@b@c'].map((a) => ({ name: a, input: a, expect: homeServer(a) }));
 // one relay seed, witnessed for a visitor, rolls the same catch in every server's game
 let srvSeed = ''; let srvRoll: any;
+// join freshness (0010 amendment): the relay's nonce for this connection, and `at` within JOIN_WINDOW_S
+const joinNow = '2026-12-11T21:00:00Z', NONCE = 'q7Rk2mZ0x9Lw4Tn1Bv8Ycg';
+const joinCases = [
+  { name: 'right nonce, now', input: { body: { t: 'join', visitors: [], nonce: NONCE }, at: joinNow, nonce: NONCE, now: joinNow, legacy: false } },
+  { name: 'right nonce, 59 s late', input: { body: { t: 'join', visitors: [], nonce: NONCE }, at: '2026-12-11T20:59:01Z', nonce: NONCE, now: joinNow, legacy: false } },
+  { name: 'right nonce, 61 s late', input: { body: { t: 'join', visitors: [], nonce: NONCE }, at: '2026-12-11T20:58:59Z', nonce: NONCE, now: joinNow, legacy: false } },
+  { name: 'right nonce, 61 s ahead', input: { body: { t: 'join', visitors: [], nonce: NONCE }, at: '2026-12-11T21:01:01Z', nonce: NONCE, now: joinNow, legacy: false } },
+  { name: 'another connection\'s nonce (a replay)', input: { body: { t: 'join', visitors: [], nonce: 'AAAAAAAAAAAAAAAAAAAAAA' }, at: joinNow, nonce: NONCE, now: joinNow, legacy: false } },
+  { name: 'no nonce', input: { body: { t: 'join', visitors: [] }, at: joinNow, nonce: NONCE, now: joinNow, legacy: false } },
+  { name: 'no nonce, legacy allowed', input: { body: { t: 'join', visitors: [] }, at: '2020-01-01T00:00:00Z', nonce: NONCE, now: joinNow, legacy: true } },
+  { name: 'wrong nonce, legacy allowed', input: { body: { t: 'join', visitors: [], nonce: 'x' }, at: joinNow, nonce: NONCE, now: joinNow, legacy: true } },
+  { name: 'nonce not a string', input: { body: { t: 'join', visitors: [], nonce: 7 }, at: joinNow, nonce: NONCE, now: joinNow, legacy: false } },
+].map((c) => ({ ...c, expect: checkJoin(c.input.body, c.input.at, c.input.nonce, Date.parse(c.input.now), c.input.legacy) }));
+// can_travel: step through a door's link only if the game declared it can open that world; else draw a sign
+const opens = ['suikoi/*', 'custard-savanna/world:the-savanna', 'walrus:*'];
+const travelCases = [
+  { name: 'a world of a game it opens', input: { link: { world: 'suikoi/world:the-pond', door: 'dock-door' }, opens } },
+  { name: 'an exact world it opens', input: { link: { world: 'custard-savanna/world:the-savanna', door: 'pond-gate' }, opens } },
+  { name: 'another world of that game', input: { link: { world: 'custard-savanna/world:the-jungle', door: 'gate' }, opens } },
+  { name: 'any walrus world', input: { link: { world: 'walrus:AbC123', door: 'd' }, opens } },
+  { name: 'a sui world (not declared)', input: { link: { world: 'sui:0x12', door: 'd' }, opens } },
+  { name: 'declares nothing', input: { link: { world: 'suikoi/world:the-pond', door: 'dock-door' }, opens: [] } },
+  { name: 'declares everything', input: { link: { world: 'sui:0x12', door: 'd' }, opens: ['*'] } },
+  { name: 'no door', input: { link: { world: 'suikoi/world:the-pond' }, opens: ['*'] } },
+  { name: 'not a link', input: { link: null, opens: ['*'] } },
+  { name: 'prefix is not a game', input: { link: { world: 'suikoi-evil/world:x', door: 'd' }, opens } },
+].map((c) => ({ ...c, expect: canTravel(c.input.link, c.input.opens) }));
 for (let i = 0; ; i++) { srvSeed = `server-relay-${i}`; srvRoll = roll(pond, 'pond-catch', srvSeed); if (!srvRoll.nothing) break; }
 out('cases/server-relay.json', {
   section: 'server-relay', spec: SPEC + 'proposals/0010-server-relay.md',
-  description: 'Draft 0010: game servers in a shared place. message: serverMessage(place, from, n, at, body), the text a server signs. envelope: checkServerEnvelope(envelope, place list, last counter seen) → ok (and the body\'s t) or the first error, in the order malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body (keys are raw Ed25519, base64url). visitor: visitorAction(rules, message) → apply or ignore. address: playerAddress(id, server); home: homeServer(address). same-roll: every server rolls the witnessed seed with the world\'s table and gets the same outcome (as the roll section).',
+  description: 'Draft 0010: game servers in a shared place. message: serverMessage(place, from, n, at, body), the text a server signs. envelope: checkServerEnvelope(envelope, place list, last counter seen) → ok (and the body\'s t) or the first error, in the order malformed, unsigned, wrong-place, unknown-server, bad-signature, replay, bad-body (keys are raw Ed25519, base64url). visitor: visitorAction(rules, message) → apply or ignore. address: playerAddress(id, server); home: homeServer(address). join: checkJoin(body, at, this connection\'s nonce, now, legacy allowed) → {ok} or {ok: false, error: stale-join} (0010 amendment; window 60 s). travel: canTravel(link, opens) → step through, or false = draw a sign. same-roll: every server rolls the witnessed seed with the world\'s table and gets the same outcome (as the roll section).',
   place: placeList,
   cases: [
   ...[
@@ -312,6 +339,8 @@ out('cases/server-relay.json', {
   ...visitorCases.map((c) => ({ group: 'visitor', ...c })),
   ...addrCases.map((c) => ({ group: 'address', ...c })),
   ...homeCases.map((c) => ({ group: 'home', ...c })),
+  ...joinCases.map((c) => ({ group: 'join', ...c })),
+  ...travelCases.map((c) => ({ group: 'travel', ...c })),
   ...[{ name: 'a catch witnessed for pip@birdpals, rolled by birdpals and by pixel-hop', input: { world: 'worlds/pond.world.json', table: 'pond-catch', seed: srvSeed, servers: ['birdpals', 'pixel-hop'] }, expect: { entry: srvRoll.entry, size: srvRoll.size?.value ?? null } }].map((c) => ({ group: 'same-roll', ...c })),
   ],
 });
