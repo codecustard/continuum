@@ -84,7 +84,7 @@ export function whatHappened(r: any, o: HappenedOptions = {}): string {
   }
   const reuse = reuseOf(r?.license);
   const parent = r?.origin?.parent ? `made from ${r.origin.parent}` : 'an original';
-  lines.push(`- License: ${r?.license ?? 'none'} (${REUSE_WORDS[reuse] ?? reuse}) · Credit: ${r?.origin?.author ?? '?'}${r?.origin?.game && r.origin.game !== r.game ? ` in ${r.origin.game}` : ''}, ${parent}`);
+  lines.push(`- License: ${r?.license ?? 'none'} (${REUSE_WORDS[reuse] ?? reuse}) · Credit: ${r?.origin?.author ?? '?'}${r?.origin?.game && r.origin.game !== r.game ? ` in ${r.origin.game}` : ''}${Array.isArray(r?.origin?.credit) && r.origin.credit.length ? `; also ${r.origin.credit.slice(0, 8).map((c: any) => String(c?.name ?? '?').slice(0, 60) + (c?.role ? ` (${String(c.role).slice(0, 40)})` : '')).join(', ')}` : ''}, ${parent}`);
   if (verb === 'Loaded') lines.push(`- In your game: ${o.shownAs ?? '(say what it became and how to see it)'}`);
   else lines.push(`- Another game uses it: ${useLine(r, ref ?? (o.file ?? 'the file'))}`);
   return lines.join('\n');

@@ -1,0 +1,32 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "thing",
+  "id": "lantern-moth",
+  "name": "Lantern Moth",
+  "origin": {
+    "author": "continuum-evals",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-11T18:00:00Z",
+  "assets": {
+    "lantern-moth.png": "lantern-moth.png"
+  },
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "thing": {
+      "id": "lantern-moth",
+      "is": "creature",
+      "name": "Lantern Moth",
+      "description": "A big moth with glowing wings that swarms toward light.",
+      "components": {
+        "picture": {
+          "image": "lantern-moth.png",
+          "alt": "Pixel art of a lantern moth"
+        }
+      }
+    }
+  }
+}

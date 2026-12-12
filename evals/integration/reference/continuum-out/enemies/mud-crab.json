@@ -1,0 +1,24 @@
+{
+ "schema": "continuum.content/0",
+ "game": "reference-game",
+ "kind": "thing",
+ "id": "mud-crab",
+ "name": "Mud Crab",
+ "origin": {
+  "author": "continuum-evals",
+  "parent": null,
+  "game": "reference-game"
+ },
+ "published": "2026-12-11T00:00:00Z",
+ "license": "CC0-1.0",
+ "body": {
+  "vocab": "continuum.vocab/0",
+  "rating": "everyone",
+  "thing": {
+   "id": "mud-crab",
+   "is": "creature",
+   "name": "Mud Crab",
+   "description": "A small armored crab that scuttles sideways along the shore."
+  }
+ }
+}

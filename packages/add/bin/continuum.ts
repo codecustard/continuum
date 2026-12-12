@@ -8,7 +8,7 @@ import { search, add, clean } from '../src/add.ts';
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? rest.splice(i, 2)[1] : undefined; };
 const bool = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? (rest.splice(i, 1), true) : false; };
-const usage = () => { console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--json]'); process.exit(2); };
+const usage = () => { console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]'); process.exit(2); };
 
 if (cmd === 'search') {
   const o = { kind: flag('--kind'), like: flag('--like'), game: flag('--game'), catalog: flag('--catalog'), limit: Number(flag('--limit') ?? 20), usable: bool('--usable') };
@@ -18,6 +18,10 @@ if (cmd === 'search') {
   else {
     if (!hits.length) console.log('nothing found');
     for (const r of hits) console.log(`${clean(r.name, 40).padEnd(40)} ${String(r.kind).padEnd(7)} ${clean(r.game, 20).padEnd(20)} ${String(r.reuse).padEnd(11)} ${clean(r.license ?? 'no license', 14).padEnd(14)} ${r.ref}`);
+    if (o.usable) { // say what --usable left out, so a record someone asked for by name isn't silently missing
+      const asks = (await search(rest.join(' '), { ...o, usable: false, limit: 500 })).filter((r) => r.reuse === 'ask');
+      if (asks.length) console.log(`(${asks.length} more need their owner's OK first, left out by --usable: ${asks.slice(0, 5).map((r) => clean(r.name, 30)).join(', ')}${asks.length > 5 ? ', …' : ''})`);
+    }
   }
 } else if (cmd === 'add') {
   const o = { as: flag('--as'), to: flag('--to'), ownerOk: flag('--owner-ok'), catalog: flag('--catalog') };

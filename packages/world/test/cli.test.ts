@@ -36,3 +36,36 @@ test('validate CLI: a record without a kind is still checked as a world', () => 
   assert.equal(r.status, 1);
   assert.match(r.stdout, /FAIL/);
 });
+
+test('validate CLI: a feed is checked with its hashes; a config against the manifest next to it', async () => {
+  const { mkdirSync, writeFileSync: w } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const d = mkdtempSync(join(tmpdir(), 'cli-feed-'));
+  const rec = JSON.stringify(envelope('pack', { license: 'CC0-1.0' }));
+  w(join(d, 'a.json'), rec);
+  const hash = 'sha256-' + createHash('sha256').update(rec).digest('base64url');
+  w(join(d, 'feed.json'), JSON.stringify({ feed: 'continuum.feed/0', publisher: 'p', game: 'some-game', records: [{ url: 'a.json', hash }] }));
+  let r = spawnSync(process.execPath, [BIN, join(d, 'feed.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /^ok .*feed: 1 records/);
+  w(join(d, 'a.json'), rec + ' ');
+  r = spawnSync(process.execPath, [BIN, join(d, 'feed.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /hash differs/);
+
+  const g = join(d, 'game'); mkdirSync(g);
+  w(join(g, 'continuum.game.json'), JSON.stringify({ manifest: 'continuum.game/0', game: 'g', name: 'G', check: { command: 'x {file}' },
+    eats: [{ id: 'enemy', does: 'a foe', from: ['thing'], schema: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } } }] }));
+  w(join(g, 'good.json'), JSON.stringify({ name: 'Bat' }));
+  w(join(g, 'list.json'), JSON.stringify([{ name: 'Bat' }, { name: 'Golem' }]));
+  r = spawnSync(process.execPath, [BIN, join(g, 'good.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /^ok .*config for "enemy"/);
+  r = spawnSync(process.execPath, [BIN, join(g, 'list.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /must be object, got array/);
+  w(join(d, 'loose.json'), JSON.stringify({ name: 'Bat' }));
+  r = spawnSync(process.execPath, [BIN, join(d, 'loose.json')], { encoding: 'utf8', cwd: d });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /--manifest/);
+});

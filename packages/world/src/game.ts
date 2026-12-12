@@ -80,3 +80,68 @@ export function piecesFor(manifest: any, suggests: string[], forSlot?: string): 
     .filter((x: any) => x.matched.length)
     .sort((a: any, b: any) => b.matched.length - a.matched.length || (a.id < b.id ? -1 : 1));
 }
+
+/** The JSON Schema keywords checkConfig understands. Others are ignored and reported once as a warning. */
+const SCHEMA_KEYS = new Set(['type', 'required', 'properties', 'additionalProperties', 'items', 'minItems', 'maxItems', 'enum', 'const',
+  'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'description', 'title', 'default', 'examples', '$schema', '$id', '$comment']);
+
+/** Check a config against a JSON Schema (the subset game manifests use: type, required, properties, additionalProperties,
+ *  items, min/maxItems, enum, const, minimum/maximum, min/maxLength, pattern). */
+export function checkSchema(schema: any, value: unknown, path = '$', out: { errors: Issue[]; unknown: Set<string> } = { errors: [], unknown: new Set() }) {
+  const err = (p: string, message: string) => out.errors.push({ path: p, message });
+  if (!schema || typeof schema !== 'object') return out;
+  for (const k of Object.keys(schema)) if (!SCHEMA_KEYS.has(k)) out.unknown.add(k);
+  const t = schema.type;
+  const kind = (v: unknown) => v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v;
+  if (t !== undefined) {
+    const types = Array.isArray(t) ? t : [t];
+    const k = kind(value);
+    if (!types.some((x: string) => x === k || (x === 'number' && k === 'integer'))) { err(path, `must be ${types.join(' or ')}, got ${k}`); return out; }
+  }
+  if ('const' in schema && JSON.stringify(schema.const) !== JSON.stringify(value)) err(path, `must be ${JSON.stringify(schema.const)}`);
+  if (Array.isArray(schema.enum) && !schema.enum.some((e: unknown) => JSON.stringify(e) === JSON.stringify(value))) err(path, `must be one of ${schema.enum.map((e: unknown) => JSON.stringify(e)).join(', ')}`);
+  if (typeof value === 'number') {
+    if (typeof schema.minimum === 'number' && value < schema.minimum) err(path, `must be at least ${schema.minimum}`);
+    if (typeof schema.maximum === 'number' && value > schema.maximum) err(path, `must be at most ${schema.maximum}`);
+  }
+  if (typeof value === 'string') {
+    if (typeof schema.minLength === 'number' && value.length < schema.minLength) err(path, `at least ${schema.minLength} characters`);
+    if (typeof schema.maxLength === 'number' && value.length > schema.maxLength) err(path, `at most ${schema.maxLength} characters`);
+    if (typeof schema.pattern === 'string') { try { if (!new RegExp(schema.pattern, 'u').test(value)) err(path, `must match ${schema.pattern}`); } catch { out.unknown.add('pattern (bad regex)'); } }
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === 'number' && value.length < schema.minItems) err(path, `at least ${schema.minItems} items`);
+    if (typeof schema.maxItems === 'number' && value.length > schema.maxItems) err(path, `at most ${schema.maxItems} items`);
+    if (schema.items && typeof schema.items === 'object') value.slice(0, 10_000).forEach((v, i) => checkSchema(schema.items, v, `${path}[${i}]`, out));
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const o = value as Record<string, unknown>;
+    if (Array.isArray(schema.required)) for (const k of schema.required) if (!Object.hasOwn(o, k)) err(`${path}.${k}`, 'required');
+    const props = schema.properties && typeof schema.properties === 'object' ? schema.properties : {};
+    for (const [k, v] of Object.entries(o)) {
+      if (Object.hasOwn(props, k)) checkSchema(props[k], v, `${path}.${k}`, out);
+      else if (schema.additionalProperties === false) err(`${path}.${k}`, 'not allowed');
+      else if (schema.additionalProperties && typeof schema.additionalProperties === 'object') checkSchema(schema.additionalProperties, v, `${path}.${k}`, out);
+    }
+  }
+  return out;
+}
+
+/** Is this config something the game eats? Checks it against an `eats` entry's schema (by id, or the one it matches).
+ *  The game's own `check` still decides if it plays well; this only says the shape is right. */
+export function checkConfig(manifest: any, config: unknown, eatsId?: string): { ok: boolean; eats: string | null; errors: Issue[]; warnings: Issue[] } {
+  const warnings: Issue[] = [];
+  const all: any[] = Array.isArray(manifest?.eats) ? manifest.eats : [];
+  const pool = eatsId ? all.filter((e) => e?.id === eatsId) : all;
+  if (!pool.length) return { ok: false, eats: null, errors: [{ path: '$', message: eatsId ? `the game doesn't eat "${eatsId}"` : 'the manifest has no eats' }], warnings };
+  let best: { e: any; r: { errors: Issue[]; unknown: Set<string> } } | null = null;
+  for (const e of pool) {
+    if (!e?.schema) { warnings.push({ path: `eats ${e?.id}`, message: e?.schema_url ? 'schema is at schema_url: not fetched here' : 'no schema' }); continue; }
+    const r = checkSchema(e.schema, config);
+    if (!best || r.errors.length < best.r.errors.length) best = { e, r };
+    if (!r.errors.length) break;
+  }
+  if (!best) return { ok: false, eats: null, errors: [{ path: '$', message: 'no eats entry has a schema to check against' }], warnings };
+  if (best.r.unknown.size) warnings.push({ path: `eats ${best.e.id}`, message: `schema keywords not checked: ${[...best.r.unknown].join(', ')}` });
+  return { ok: !best.r.errors.length, eats: best.e.id, errors: best.r.errors.slice(0, 50), warnings };
+}

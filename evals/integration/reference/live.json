@@ -1,0 +1,23 @@
+{
+ "t1_check": {
+  "ok": true,
+  "problems": [],
+  "metrics": {
+   "win_rate": 0
+  }
+ },
+ "t2_check": {
+  "ok": true,
+  "problems": [],
+  "metrics": {
+   "win_rate": 0.5
+  }
+ },
+ "build": {
+  "count": 0,
+  "sample": []
+ },
+ "baseline": {
+  "import_errors": 0
+ }
+}

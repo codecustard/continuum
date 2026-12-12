@@ -783,6 +783,62 @@
      "stomp"
     ]
    }
+  },
+  {
+   "name": "hit by arrows is not ranged; walks slowly is slow",
+   "input": {
+    "item": {
+     "id": "g",
+     "is": "creature",
+     "name": "Stone Golem",
+     "description": "A large, heavy golem of stacked rock that walks slowly and shrugs off arrows."
+    }
+   },
+   "expect": {
+    "like": "creature",
+    "size_class": "medium",
+    "suggests": [
+     "armored",
+     "slow",
+     "stomp"
+    ]
+   }
+  },
+  {
+   "name": "shoots arrows is ranged",
+   "input": {
+    "item": {
+     "id": "a",
+     "is": "npc",
+     "name": "Goblin Scout",
+     "description": "Shoots arrows from the trees."
+    }
+   },
+   "expect": {
+    "like": "npc",
+    "size_class": "medium",
+    "suggests": [
+     "ranged"
+    ]
+   }
+  },
+  {
+   "name": "darts quickly is fast",
+   "input": {
+    "item": {
+     "id": "m",
+     "is": "creature",
+     "name": "Marsh Mouse",
+     "description": "Darts quickly between reeds."
+    }
+   },
+   "expect": {
+    "like": "creature",
+    "size_class": "small",
+    "suggests": [
+     "fast"
+    ]
+   }
   }
  ]
 }
