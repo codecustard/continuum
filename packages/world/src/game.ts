@@ -127,6 +127,9 @@ export function checkSchema(schema: any, value: unknown, path = '$', out: { erro
   return out;
 }
 
+/** A ".." path segment, or an absolute path (/x, \\x, C:\\x, file:). */
+const OUTSIDE = /(^|[\/\\])\.\.([\/\\]|$)|^[\/\\]|^[A-Za-z]:[\/\\]|^file:/;
+
 /** Is this config something the game eats? Checks it against an `eats` entry's schema (by id, or the one it matches).
  *  The game's own `check` still decides if it plays well; this only says the shape is right. */
 export function checkConfig(manifest: any, config: unknown, eatsId?: string): { ok: boolean; eats: string | null; errors: Issue[]; warnings: Issue[] } {
@@ -141,7 +144,17 @@ export function checkConfig(manifest: any, config: unknown, eatsId?: string): { 
     if (!best || r.errors.length < best.r.errors.length) best = { e, r };
     if (!r.errors.length) break;
   }
-  if (!best) return { ok: false, eats: null, errors: [{ path: '$', message: 'no eats entry has a schema to check against' }], warnings };
+  // a config is data from someone else: no value may point outside the game's folder
+  const outside: Issue[] = [];
+  const walk = (v: unknown, path: string, depth: number) => {
+    if (depth > 32 || outside.length >= 20) return;
+    if (typeof v === 'string') { if (OUTSIDE.test(v)) outside.push({ path, message: 'points outside the game folder (".." or an absolute path)' }); return; }
+    if (Array.isArray(v)) v.slice(0, 10_000).forEach((x, i) => walk(x, `${path}[${i}]`, depth + 1));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`, depth + 1);
+  };
+  walk(config, '$', 0);
+  if (!best) return { ok: false, eats: null, errors: [{ path: '$', message: 'no eats entry has a schema to check against' }, ...outside], warnings };
   if (best.r.unknown.size) warnings.push({ path: `eats ${best.e.id}`, message: `schema keywords not checked: ${[...best.r.unknown].join(', ')}` });
-  return { ok: !best.r.errors.length, eats: best.e.id, errors: best.r.errors.slice(0, 50), warnings };
+  const errors = [...best.r.errors, ...outside].slice(0, 50);
+  return { ok: !errors.length, eats: best.e.id, errors, warnings };
 }

@@ -14,8 +14,8 @@ export const LICENSE_RE = /^(LicenseRef-[A-Za-z0-9.-]{1,64}|(?!LicenseRef-)[A-Za
 export type Reuse = 'free' | 'credit' | 'share-alike' | 'ask';
 
 const FREE = new Set(['CC0-1.0', 'Unlicense', '0BSD']);
-const CREDIT = new Set(['CC-BY-4.0', 'CC-BY-3.0', 'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'Zlib']);
-const SHARE_ALIKE = new Set(['CC-BY-SA-4.0', 'CC-BY-SA-3.0']);
+const CREDIT = new Set(['CC-BY-4.0', 'CC-BY-3.0', 'CC-BY-2.5', 'CC-BY-2.0', 'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'Zlib']);
+const SHARE_ALIKE = new Set(['CC-BY-SA-4.0', 'CC-BY-SA-3.0', 'CC-BY-SA-2.5', 'CC-BY-SA-2.0']);
 
 export function isLicense(v: unknown): v is string {
   return typeof v === 'string' && LICENSE_RE.test(v);

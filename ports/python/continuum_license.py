@@ -3,8 +3,8 @@ import re
 
 LICENSE_RE = re.compile(r"^(LicenseRef-[A-Za-z0-9.-]{1,64}|(?!LicenseRef-)[A-Za-z0-9][A-Za-z0-9.+-]{0,63})$")
 _FREE = {"CC0-1.0", "Unlicense", "0BSD"}
-_CREDIT = {"CC-BY-4.0", "CC-BY-3.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"}
-_SHARE_ALIKE = {"CC-BY-SA-4.0", "CC-BY-SA-3.0"}
+_CREDIT = {"CC-BY-4.0", "CC-BY-3.0", "CC-BY-2.5", "CC-BY-2.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"}
+_SHARE_ALIKE = {"CC-BY-SA-4.0", "CC-BY-SA-3.0", "CC-BY-SA-2.5", "CC-BY-SA-2.0"}
 
 
 def is_license(v):

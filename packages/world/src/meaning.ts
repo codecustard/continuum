@@ -34,6 +34,9 @@ const invert = (lists: Record<string, string[]>) => {
 const SETTING_OF = invert(data.settings);
 const ADJ_OF = invert(data.adjectives);
 const SIZE_OF = invert(data.sizes);
+const NOUN_SIZE = invert((data as any).size_by_noun ?? {});
+/** The usual size of the first noun we know ("golem" large, "rat" small), singular or plural. */
+const nounSize = (L: string[]): SizeClass | null => { for (const w of L) { const s = NOUN_SIZE.get(w) ?? (w.endsWith('s') ? NOUN_SIZE.get(w.slice(0, -1)) : undefined); if (s) return s as SizeClass; } return null; };
 const CONTAINERS = new Set(data.containers);
 const ARTICLES = new Set(data.articles);
 const LIGHT = new Set(data.light);
@@ -131,9 +134,10 @@ export function meaning(item: any, world?: any): Meaning {
   if (typeof it.size === 'string' && SIZES.has(it.size)) size_class = it.size as SizeClass;
   else if (thing && sizeFromComponent(it.components?.size)) size_class = sizeFromComponent(it.components.size);
   else {
-    // a size word before another word is an adjective ("giant rat"): one step from the thing's usual size;
-    // as the last word ("a giant") it is the size itself. Name first, then description.
-    const base = like && Object.hasOwn(data.size_by_like, like) ? (data.size_by_like as Record<string, SizeClass>)[like] : null;
+    // the usual size: of a noun we know ("golem" large, "rat" small), else of its like. A size word before another
+    // word is an adjective ("giant rat"): its size, kept within one step of the usual size; as the last word
+    // ("a giant") it is the size itself. Name first, then description.
+    const base = nounSize(N) ?? nounSize(D) ?? (like && Object.hasOwn(data.size_by_like, like) ? (data.size_by_like as Record<string, SizeClass>)[like] : null);
     const order = data.size_order as SizeClass[];
     for (const L of [N, D]) {
       const i = L.findIndex((x) => SIZE_OF.has(x));
@@ -141,8 +145,8 @@ export function meaning(item: any, world?: any): Meaning {
       const own = SIZE_OF.get(L[i]) as SizeClass;
       if (i === L.length - 1) size_class = own;
       else {
-        const step = Math.sign(order.indexOf(own) - order.indexOf('medium'));
-        size_class = order[Math.max(0, Math.min(order.length - 1, order.indexOf(base ?? 'medium') + step))];
+        const b = order.indexOf(base ?? 'medium');
+        size_class = order[Math.max(b - 1, Math.min(b + 1, order.indexOf(own)))];
       }
       break;
     }

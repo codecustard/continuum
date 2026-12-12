@@ -41,6 +41,7 @@
   "huge": ["huge", "giant", "enormous", "vast", "massive"]
  },
  "size_order": ["tiny", "small", "medium", "large", "huge"],
+ "size_by_noun": { "large": ["golem", "troll", "ogre", "dragon", "whale", "bear", "elephant", "behemoth", "titan", "mammoth", "kraken", "yeti", "cyclops"], "small": ["rat", "bat", "mouse", "frog", "toad", "beetle", "spider", "slime", "moth", "bee", "ant", "wisp", "imp", "crab", "snail", "worm"] },
  "size_by_like": {
   "creature": "small", "item": "small", "light": "small", "seat": "small", "sign": "small", "container": "small",
   "plant": "medium", "rock": "medium", "npc": "medium",

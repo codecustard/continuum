@@ -1,0 +1,12 @@
+{
+  "about": "Games for the shared-places eval (HQ 19:05). Pixel Hop is the reference: the harness runs it (packages/relay's game server + bots). Local forks only.",
+  "games": [
+    { "id": "godot-tiny-mmo", "name": "godot-tiny-mmo (our fork, main)", "repo": "https://github.com/codecustard/godot-tiny-mmo.git", "commit": "f4ed04f20963c3285117e58b1149fa1117658d3c",
+      "license": "MIT code (LICENSE); art used with permission only", "view": "top-down 2D", "tasks": ["P1", "P2", "P3", "P4"] },
+    { "id": "mp3d", "name": "Godot 3D Multiplayer Template (devmoreir4)", "repo": "https://github.com/devmoreir4/godot-3d-multiplayer-template.git", "commit": "51b2614fbd92e4c79a3353832256d41d79a6cf4a",
+      "license": "MIT code (LICENSE); robot CC0 (AGChow), hats CC BY 3.0 (Poly by Google), Quaternius items, Kenney textures CC0 (ATTRIBUTIONS.md files)", "view": "3D", "tasks": ["P1", "P2", "P3", "P4"] },
+    { "id": "godot-2d-platformer", "name": "Godot 2D Platformer Starter Kit", "repo": "https://github.com/brettchalupa/godot_2d_platformer.git", "commit": "8a776826a6c6af92ff9ad3a4cfd29f344a49a47d",
+      "license": "CC0 code; Kenney 1-Bit Platformer Pack CC0", "view": "side 2D, single player", "tasks": ["P0"] }
+  ],
+  "reference": { "id": "pixel-hop", "view": "side 2D", "server": "packages/relay/src/game-server.ts (startGameServer)", "bots": "harness/pixel-hop-bot.ts" }
+}
