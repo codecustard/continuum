@@ -18,7 +18,7 @@ Read enough of the project to know: its engine and language, how it defines the 
 `continuum search <words> --kind thing --like creature --usable` (or `search_records` with `has_words: ["creature"]`, `reuse: ["free","credit","share-alike"]`). `--usable` hides records you'd have to ask for. Prefer `latest` records from a known publisher.
 
 ## 3. Show picks and wait
-Show the dev 3–6 candidates as a short list: name, game, what it is (like, size), license and what it allows (`reuse`), author/publisher, and the ref. Say which you'd pick and why in one line each. **Wait for the dev's OK.** If they want an "ask" record, they must get the owner's OK themselves; then pass `--owner-ok "who said yes, where"`.
+Show the dev 3–6 candidates as a short list: name, game, what it is (like, size), license and what it allows (`reuse`), author/publisher, and the ref. Say which you'd pick and why in one line each. **Wait for the dev's OK**, unless they already named the records or told you to pick: then go ahead and say what you picked. If they want an "ask" record (even one they named), tell them it needs its owner's OK and never invent one: add the others, and say what you'd use in its place. Once the owner says yes, pass `--owner-ok "who said yes, where"`.
 
 ## 4. Add
 `continuum add <ref> --as <role>` for each pick (`foe`, `hero`, `prop`, `place`, `npc`, `scenery`, `level`). It writes, inside the project:
