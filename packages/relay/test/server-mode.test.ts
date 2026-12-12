@@ -239,9 +239,9 @@ test('watch: a keyless connection sees visitors read-only, sends nothing, is nev
     s.send(signed('birdpals', ka, 1, { t: 'enter', player: 'pip', handle: 'pip' }));
     assert.ok(await w.until((m) => m.t === 'entered' && m.player === 'pip@birdpals'));
     s.send(signed('birdpals', ka, 2, { t: 'move', player: 'pip', place: 'dock', at: { x: 0.5, y: 0.4 } }));
-    assert.ok(await w.until((m) => m.t === 'moved' && m.player === 'pip@birdpals'));
+    assert.ok(await w.until((m) => m.t === 'moved' && m.player === 'pip@birdpals' && m.handle === 'pip'), 'moved carries the handle');
     s.send(signed('birdpals', ka, 3, { t: 'act', player: 'pip', verb: 'wave' }));
-    assert.ok(await w.until((m) => m.t === 'acted' && m.verb === 'wave'), 'emotes reach watchers');
+    assert.ok(await w.until((m) => m.t === 'acted' && m.verb === 'wave' && m.handle === 'pip'), 'emotes reach watchers, with the handle');
     w.send({ t: 'join', world: PLACE, handle: 'sneaky', engine: 'x' });
     assert.ok(await w.until((m) => m.t === 'error' && m.error === 'a watcher sends nothing'));
     w.send(signed('birdpals', ka, 9, { t: 'enter', player: 'evil', handle: 'evil' }));

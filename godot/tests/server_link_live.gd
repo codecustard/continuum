@@ -43,8 +43,16 @@ func _initialize() -> void:
 	b.exited.connect(func(m): seen.b_exited_lost += 1 if m.get("lost", false) else 0)
 	w.reconnect_min = 0.5
 	root.add_child(w)
-	w.entered.connect(func(m): seen.w_entered += 1 if m.player == "p1@gd-a" else 0)
-	w.moved.connect(func(m): seen.w_moved += 1 if m.player == "p1@gd-a" else 0)
+	w.bbcode_handles = false   # a plain Label: cleaned, not BBCode-escaped
+	w.entered.connect(func(m):
+		if m.player == "p1@gd-a":
+			seen.w_entered += 1
+			check(m.handle == "Rook [b]", "bbcode_handles = false: the handle arrives plain (%s)" % m.handle))
+	w.moved.connect(func(m):
+		if m.player == "p1@gd-a":
+			seen.w_moved += 1
+			if seen.w_moved == 1:
+				check(m.get("handle") == "Rook [b]", "moved carries the handle (%s)" % str(m.get("handle"))))
 	w.acted.connect(func(m): seen.w_waves += 1 if m.verb == "wave" else 0; seen.w_jumps += 1 if m.verb == "jump" else 0)
 	b.spawn_room = "dock"
 	var place: String = args.get("place", "suikoi/world:the-pond")

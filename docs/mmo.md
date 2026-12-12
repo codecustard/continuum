@@ -11,7 +11,7 @@
 ## Pick a path-shaped place
 A dock, a street, a bridge or a shop counter reads well in a side-scroller, a top-down game and 3D alike. In a wide open field a side-scroller's players look stuck on a line. The pond's dock is the model.
 
-**Side views** (side-scrollers) only move along one axis: `y` when the room's exits are only north/south (the pond's dock), else `x`. Send the other coordinate as the room's path line (0.5 unless your room says otherwise), not whatever the player arrived with: otherwise a top-down game shows every side-scroller visitor standing on the line of the door they came in by. Pixel Hop does this.
+**Side views** (side-scrollers) only move along one axis: `y` when the room's exits are only north/south (the pond's dock), else `x`. Send the other coordinate as the room's path line (0.5 unless your room says otherwise), not whatever the player arrived with: otherwise a top-down game shows every side-scroller visitor standing on the line of the door they came in by. Pixel Hop does this. **Which end is left:** draw the room as if seen from its south side for `x` (west on the left, `x` = 0 left) and from its east side for `y` (south on the left: `y` = 1 left, `y` = 0 right). So on the pond's dock the pond end (north, `y` = 0) is on the right. Pixel Hop does this, so side views agree on which way a visitor walks.
 
 ## Start small: one room
 1. The shared place is a **world**; `place` in your messages is a **room** of it. Load the world record on your server (see [integrate-a-game](../.claude/skills/integrate-a-game/SKILL.md) step 1) and open **one room** to visitors first; keep the others closed. Later you may open more, or all.
@@ -19,7 +19,7 @@ A dock, a street, a bridge or a shop counter reads well in a side-scroller, a to
 3. The off switch is closing the connection to the shared relay (a config flag, off by default, works well). Visitors disappear; nothing else changes.
 
 ## First a window: receive only
-**Cheapest: watch, no key, no server** (draft amendment). Any connection sends `{"t": "watch", "place": "<world ref>"}` and gets `watching` (like `welcome`), then `entered`/`moved`/`exited` and `wave`s. It sends nothing else and is never shown. A single-player or client-only game can do this straight from the client. Try it: `npx -y github:codecustard/continuum watch --relay ws://127.0.0.1:8787 --place suikoi/world:the-pond` prints one JSON line per event. Godot: `link.start_watch(url, place_ref)`. Relay operators can turn it off (`--no-watch`) and cap it (`--max-watchers`).
+**Cheapest: watch, no key, no server.** Any connection sends `{"t": "watch", "place": "<world ref>"}` and gets `watching` (like `welcome`), then `entered`/`moved`/`exited` and `wave`s. It sends nothing else and is never shown. A single-player or client-only game can do this straight from the client. Try it: `npx -y github:codecustard/continuum watch --relay ws://127.0.0.1:8787 --place suikoi/world:the-pond` prints one JSON line per event. Godot: `link.start_watch(url, place_ref)`. Relay operators can turn it off (`--no-watch`) and cap it (`--max-watchers`).
 
 **With a server:** send `join`, never send your own players' `enter`. Same view, and you're ready for the next step: start sending `enter`/`move`/`act` for players in that room, and others see yours.
 
@@ -59,9 +59,9 @@ Plain JSON on your connection (not envelopes: you trust your line to the relay; 
 | `hello` | `nonce` | On connect: sign it into your `join` |
 | `welcome` | `place`, `relayKey`, `servers`, `players` (each as in `entered`) | Answer to `join` |
 | `entered` | `player`, `handle`, `look`, `place`, `at` | A visitor arrived (`place`/`at` null until it moves: show it at your arrival door, `spawnSpot(world)`, never invisible) |
-| `moved` | `player`, `place`, `at` | It moved |
+| `moved` | `player`, `handle`, `place`, `at` | It moved |
 | `exited` | `player` | It left (also when its server leaves or drops, or stops answering the relay's pings for 10–20 s) |
-| `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only for verbs on your list: the relay drops the rest, so you usually see nothing to filter. Check your rules again anyway (`visitor_action`) |
+| `acted` | `player`, `handle`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only for verbs on your list: the relay drops the rest, so you usually see nothing to filter. Check your rules again anyway (`visitor_action`) |
 | `acted` + `home: true` | as above, plus your `req` | The result for **your** player: verify the witness against `relayKey`, roll the place's table with the seed, store the item |
 | `error` | `error` | Your envelope or message was refused (`unsigned`, `bad-signature`, `replay`, `join first`, …) |
 
@@ -83,7 +83,7 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 - **Rules and checks:** pass the `server-relay` section of `conformance/` (28 cases: signed text, envelope checks, visitor rules, addresses, same roll). Reference: `packages/world/src/server.ts`.
 - **C++:** `ports/cpp/include/continuum.hpp` has it all, with its own Ed25519 (no dependency): `make_server_envelope`, `check_server_envelope`, `visitor_action`, `player_address`, `witness_message`, `ed25519_verify`, plus `roll`. Passes `ed25519`, `witness-message` and `server-relay`. If your build already has Monocypher, libsodium or OpenSSL you may use those instead. WebSocket: `continuum_ws.hpp` (optional, no sockets inside).
 - **C# (Unity, .NET):** `ports/csharp` has the same as the C++ header (`ServerMode.MakeEnvelope`, `CheckEnvelope`, `VisitorAction`, `Ed25519`), no dependencies. `System.Net.WebSockets.ClientWebSocket` is the transport in both .NET and Unity.
-- **Godot:** the addon's `ContinuumServerLink` node is the whole connection (join, signing on its own thread, reconnect, signals for what visitors do), in pure GDScript: your bridge is the mapping (who is in the room, where, how they look). See [docs/godot.md](godot.md#join-a-shared-place-server-mode); example [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd). Lower level: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `ContinuumEd25519.sign`.
+- **Godot:** copy `godot/addons/continuum/` into your project, then run `godot --headless --path . --import` once (and in CI or any fresh checkout, since `.godot/` is usually gitignored): otherwise headless runs don't know the addon's `class_name`s. Show handles in a plain `Label`? Set the link's `bbcode_handles = false`. The addon's `ContinuumServerLink` node is the whole connection (join, signing on its own thread, reconnect, signals for what visitors do), in pure GDScript: your bridge is the mapping (who is in the room, where, how they look). See [docs/godot.md](godot.md#join-a-shared-place-server-mode); example [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd). Lower level: `ContinuumServer.make_envelope`, `check_envelope`, `visitor_action`, `ContinuumEd25519.sign`.
 - **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~150 lines) as the worked example. Like the Godot link it reconnects with backoff, clears visitors while the shared relay is gone and says its players again after it comes back.
 
 ## Try it locally

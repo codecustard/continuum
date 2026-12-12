@@ -233,7 +233,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         const at = pos(m.at);
         if (!p || !place || !at) return fail('move needs a player of yours, place and at');
         p.place = place; p.at = at;
-        return sendTo(s.place, { t: 'moved', player: playerAddress(pid!, s.name), place, at }, c);
+        return sendTo(s.place, { t: 'moved', player: playerAddress(pid!, s.name), handle: p.handle, place, at }, c);
       }
       case 'act': {
         const p = pid ? s.players.get(pid) : undefined;
@@ -241,7 +241,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         if (!p || !verb) return fail('act needs a player of yours and a verb');
         const address = playerAddress(p.id, s.name)!;
         const target = typeof m.target === 'string' && ID.test(m.target) ? m.target : null;
-        const out: any = { t: 'acted', player: address, verb, target, place: p.place };
+        const out: any = { t: 'acted', player: address, handle: p.handle, verb, target, place: p.place };
         if (m.seed === 'relay') {
           const seed = 'r-' + randomBytes(8).toString('hex');
           const at = new Date().toISOString();

@@ -55,7 +55,7 @@ From a server, about its own players (ids are local: `pip`):
 
 | `t` | Fields | Meaning |
 | --- | --- | --- |
-| `join` | `visitors` (verbs), `nonce` | This server is here, and these are the verbs it accepts from visitors. `nonce` is the relay's for this connection ([amendment](#amendment-dec-11-watchers-and-fresh-joins)). |
+| `join` | `visitors` (verbs), `nonce` | This server is here, and these are the verbs it accepts from visitors. `nonce` is the relay's for this connection ([amendment](#amendment-dec-11-accepted-dec-12-watchers-and-fresh-joins)). |
 | `enter` / `exit` | `player`, `handle`, `look?` | One of its players arrives in / leaves the shared place. |
 | `move` | `player`, `place`, `at` | As in client mode. |
 | `act` | `player`, `verb`, `target`, `seed?`, `result?` | As in client mode; `seed: "relay"` asks for a witnessed seed. |
@@ -68,9 +68,9 @@ From the relay to a server (plain JSON on that server's connection; `player` is 
 | `hello` | `nonce` | Sent on connect, before anything else. Sign it into your `join`. |
 | `welcome` | `place`, `relayKey` (raw Ed25519 public key, base64url), `servers` (names), `players` (each as in `entered`) | Answer to `join`. |
 | `entered` | `player`, `handle`, `look`, `place`, `at` | Another server's player arrived (`place`/`at` are null until it moves). |
-| `moved` | `player`, `place`, `at` | It moved. |
+| `moved` | `player`, `handle`, `place`, `at` | It moved. |
 | `exited` | `player` | It left (also sent for each of a server's players when that server leaves or drops). |
-| `acted` | `player`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only if your visitor rules list `verb`. To the home server it also comes back with `home: true` (and its `req`, if the act had one). |
+| `acted` | `player`, `handle`, `verb`, `target`, `place`, `seed?`, `witness?`, `result?` | Only if your visitor rules list `verb`. To the home server it also comes back with `home: true` (and its `req`, if the act had one). |
 | `error` | `error` | Your envelope was refused (the check names above) or a message was wrong (`join first`, `move needs a player of yours, place and at`, …). |
 
 A relay-picked seed is witnessed exactly as in client mode ([relay witness](../relay.md#relay-witness)), with the address as the handle.
@@ -89,9 +89,9 @@ Each server says which verbs it accepts from visitors (`visitors` in `join`; at 
 
 The relay doesn't forward an `act` to a server whose rules don't list its verb, and a server applies its own rules again on what it receives.
 
-## Amendment (Dec 11): watchers and fresh joins
+## Amendment (Dec 11, accepted Dec 12): watchers and fresh joins
 
-Status: **draft amendment** (text, reference relay, Godot addon, TS/Godot/C++/C# helpers, conformance cases; needs HQ).
+Status: **accepted** (HQ, Dec 12) as the current relay protocol; 0010 as a whole stays a draft standard. `--allow-legacy-join` stays off by default. Reference relay, Godot addon, TS/Godot/C++/C# helpers, conformance cases.
 
 ### Watch: listen-only, no key
 
