@@ -76,3 +76,46 @@ export function visitorAction(rules: string[], msg: { t: string; verb?: unknown 
 export function visitorRules(v: unknown): string[] {
   return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && VERB.test(x)))].slice(0, SERVER_LIMITS.visitorVerbs) : [];
 }
+
+/** A `join` is fresh only for the connection it was made for (0010 amendment, Dec 11): the relay sends
+ *  `{t: "hello", nonce}` on connect; the join body carries that `nonce`, and the envelope's `at` is within
+ *  JOIN_WINDOW_S of the relay's clock. A captured join replayed on a new socket has the wrong nonce. */
+export const JOIN_WINDOW_S = 60;
+
+/** The join body a server signs: its visitor verbs, and the relay's nonce for this connection. */
+export function joinBody(visitors: string[], nonce?: string): { t: 'join'; visitors: string[]; nonce?: string } {
+  return nonce ? { t: 'join', visitors, nonce } : { t: 'join', visitors };
+}
+
+/** Is this join for this connection, now? `legacy` accepts a join with no nonce (old servers; off by default). */
+export function checkJoin(body: any, at: string, nonce: string, nowMs: number, legacy = false): { ok: true } | { ok: false; error: 'stale-join' } {
+  if (body?.nonce === undefined && legacy) return { ok: true };
+  const t = Date.parse(at);
+  if (typeof body?.nonce !== 'string' || body.nonce !== nonce || !Number.isFinite(t) || Math.abs(nowMs - t) > JOIN_WINDOW_S * 1000) return { ok: false, error: 'stale-join' };
+  return { ok: true };
+}
+
+/**
+ * Can this game step through a door's link, or should it draw a sign? True only if the link is well formed
+ * (`world` and `door` strings) and the game declared it can open that world: `opens` lists exact world refs,
+ * `<game>/*` (any world of that game), `walrus:*`, `sui:*`, or `*`. Nothing declared: false, draw a sign.
+ */
+export function canTravel(link: unknown, opens: readonly string[] = []): boolean {
+  const l = link as { world?: unknown; door?: unknown } | null;
+  if (!l || typeof l !== 'object' || typeof l.world !== 'string' || typeof l.door !== 'string' || !l.world || !l.door) return false;
+  const w = l.world;
+  const game = /^([a-z0-9][a-z0-9-]{0,63})\/world:/.exec(w)?.[1];
+  const scheme = /^(walrus|sui):/.exec(w)?.[1];
+  return opens.some((o) => o === '*' || o === w || (game !== undefined && o === `${game}/*`) || (scheme !== undefined && o === `${scheme}:*`));
+}
+
+/** Where to show a visitor that entered before its first move (`place` null): never invisible. The first unlinked
+ *  door in the world's start place, else the first unlinked door, else the start place's middle-front (0.5, 0.9). */
+export function spawnSpot(world: any): { place: string; at: { x: number; y: number } } | null {
+  const b = world?.body;
+  if (!b || typeof b.start !== 'string') return null;
+  const doors: any[] = Array.isArray(b.doors) ? b.doors.filter((d: any) => d && typeof d.place === 'string' && !d.link) : [];
+  const d = doors.find((x) => x.place === b.start) ?? doors[0];
+  const ok = (a: any) => a && typeof a.x === 'number' && typeof a.y === 'number';
+  return d ? { place: d.place, at: ok(d.at) ? { x: d.at.x, y: d.at.y } : { x: 0.5, y: 0.9 } } : { place: b.start, at: { x: 0.5, y: 0.9 } };
+}

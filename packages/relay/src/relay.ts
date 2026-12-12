@@ -10,7 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { generateKeyPairSync, randomBytes, sign as edSign, type KeyObject } from 'node:crypto';
-import { checkServerEnvelope, visitorAction, visitorRules, playerAddress, SERVER_LIMITS, type PlaceList } from '@continuum/world';
+import { checkServerEnvelope, checkJoin, visitorAction, visitorRules, playerAddress, SERVER_LIMITS, type PlaceList } from '@continuum/world';
 
 export const LIMITS = {
   frameBytes: 8 * 1024,
@@ -29,7 +29,7 @@ export type Pos = { x: number; y: number; z?: number };
 export type Look = { shape?: string; colors?: string[]; description?: string };
 export type Player = { id: string; handle: string; engine: string; look: Look; place: string | null; at: Pos | null };
 
-type Conn = { ws: WebSocket; player: Player | null; world: string | null; tokens: number; last: number; muted: Set<string>; srv?: Srv; queue?: Promise<void> };
+type Conn = { ws: WebSocket; player: Player | null; world: string | null; tokens: number; last: number; muted: Set<string>; srv?: Srv; queue?: Promise<void>; nonce?: string; watch?: string; watchVerbs?: string[] };
 /** A game server in a shared place (server mode, draft 0010). Its players are keyed by their local id. */
 type Srv = { name: string; place: string; lastN: number; rules: string[]; joined: boolean; players: Map<string, Player> };
 /** What a local relay tells a bridge (the reference game server) about its own clients. */
@@ -97,6 +97,13 @@ export type RelayOptions = {
   /** Ping every connection this often (ms); one that hasn't answered the last ping is dropped, so a frozen game
    *  server's players leave (`exited`) instead of standing still forever. Default 10000; 0 turns it off. */
   heartbeatMs?: number;
+  /** Server mode: accept a `join` without the relay's nonce (servers from before the 0010 amendment). Off by default. */
+  allowLegacyJoin?: boolean;
+  /** Server mode: let connections without a key watch a place read-only (`{t: "watch", place}`): they get what
+   *  servers get about visitors, send nothing, and are never shown. On by default; false turns it off. */
+  watch?: boolean;
+  /** Most watchers per place (default 64). */
+  maxWatchers?: number;
   /** For a game server's own local relay: told about its clients, so it can carry them to a shared place. */
   bridge?: Bridge;
 };
@@ -135,6 +142,11 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
   const wss = new WebSocketServer({ server, maxPayload: opts.places?.length ? LIMITS.serverFrameBytes : LIMITS.frameBytes });
   const placeLists = new Map((opts.places ?? []).map((l) => [l.place, l]));
   const places = new Map<string, Set<Conn>>(); // shared place -> game servers in it
+  const watchers = new Map<string, Set<Conn>>(); // shared place -> read-only watchers (no key, never shown)
+  // a watcher sees presence always; acts only for the verbs it asked for (default: the wave gesture)
+  const toWatchers = (place: string, m: any) => {
+    for (const w of watchers.get(place) ?? []) if (m.t !== 'acted' || w.watchVerbs?.includes(m.verb)) send(w, m);
+  };
   const guests = new Map<string, Map<string, Player>>(); // world -> visitors (players of other servers)
 
   const peers = (c: Conn) => (c.world ? worlds.get(c.world) ?? new Set<Conn>() : new Set<Conn>());
@@ -164,7 +176,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
   }
 
   // ---- server mode (draft 0010): game servers in shared places ----
-  const sendTo = (place: string, m: any, except?: Conn) => { for (const o of places.get(place) ?? []) if (o !== except && o.srv?.joined) send(o, m); };
+  const sendTo = (place: string, m: any, except?: Conn) => { for (const o of places.get(place) ?? []) if (o !== except && o.srv?.joined) send(o, m); toWatchers(place, m); };
   const playerOut = (s: Srv, p: Player) => ({ player: playerAddress(p.id, s.name), handle: p.handle, look: p.look, place: p.place, at: p.at });
   function serverLeave(c: Conn) {
     const s = c.srv;
@@ -187,6 +199,8 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     const m: any = r.body;
     if (m.t === 'join') {
       if (s.joined) return fail('already joined');
+      const j = checkJoin(m, e.at, c.nonce ?? '', Date.now(), opts.allowLegacyJoin);
+      if (!j.ok) { c.srv = undefined; return fail(j.error); }
       // one connection per server name in a place: a new one replaces the old
       for (const o of places.get(s.place) ?? []) if (o.srv?.name === s.name) { serverLeave(o); o.ws.close(); }
       s.rules = visitorRules(m.visitors);
@@ -246,6 +260,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
           if (visitorAction(o.srv.rules, { t: 'act', verb }) === 'apply') send(o, out);
           else if (opts.logDropped) log(`dropped ${verb} from ${address} for ${o.srv.name} (not in its visitor rules)`);
         }
+        toWatchers(s.place, out);
         return;
       }
       case 'leave':
@@ -272,6 +287,8 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     ws.on('pong', () => alive.set(ws, true));
     const c: Conn = { ws, player: null, world: null, tokens: LIMITS.msgsPerSecond, last: Date.now(), muted: new Set() };
     const fail = (why: string) => send(c, { t: 'error', error: why });
+    // server mode: every connection gets a nonce; a server's join signs it, so a captured join is useless elsewhere
+    if (placeLists.size) { c.nonce = randomBytes(16).toString('base64url'); send(c, { t: 'hello', nonce: c.nonce }); }
 
     ws.on('message', (raw, isBinary) => {
       // Token bucket rate limit
@@ -296,7 +313,21 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         return;
       }
       if (c.srv) return fail('a server connection sends only continuum.server/0 envelopes');
+      if (c.watch) return fail('a watcher sends nothing');
       if (!m || typeof m !== 'object' || typeof m.t !== 'string') return fail('missing t');
+      if (m.t === 'watch') { // read-only: no key, never shown, sees visitors the way a server does
+        if (opts.watch === false) return fail('watching is off on this relay');
+        if (c.player) return fail('a player connection cannot watch');
+        const place = typeof m.place === 'string' ? m.place : '';
+        if (!placeLists.has(place)) return fail('wrong-place');
+        const set = watchers.get(place) ?? new Set<Conn>();
+        if (set.size >= (opts.maxWatchers ?? 64)) return fail('too many watchers');
+        set.add(c); watchers.set(place, set); c.watch = place;
+        c.watchVerbs = m.verbs === undefined ? ['wave'] : visitorRules(m.verbs);
+        const here = [...(places.get(place) ?? [])].filter((o) => o.srv?.joined).flatMap((o) => [...o.srv!.players.values()].map((p) => playerOut(o.srv!, p)));
+        log(`a watcher joined ${place}`);
+        return send(c, { t: 'watching', place, relayKey: publicKey, servers: [...(places.get(place) ?? [])].map((o) => o.srv!.name), players: here });
+      }
 
       if (m.t === 'join') {
         if (c.player) leave(c);
@@ -406,8 +437,9 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
           return fail(`unknown message "${String(m.t).slice(0, 20)}"`);
       }
     });
-    ws.on('close', () => { leave(c); serverLeave(c); });
-    ws.on('error', () => { leave(c); serverLeave(c); });
+    const unwatch = () => { if (c.watch) watchers.get(c.watch)?.delete(c); };
+    ws.on('close', () => { leave(c); serverLeave(c); unwatch(); });
+    ws.on('error', () => { leave(c); serverLeave(c); unwatch(); });
   });
 
   await new Promise<void>((ok) => server.listen(opts.port ?? 0, opts.host ?? '127.0.0.1', ok));

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { serverMessage, checkServerEnvelope, visitorAction, visitorRules, playerAddress, homeServer, type PlaceList } from '../src/index.ts';
 
 const keys = () => { const k = generateKeyPairSync('ed25519'); return { k: k.privateKey, pub: (k.publicKey.export({ format: 'jwk' }) as any).x as string }; };
@@ -44,4 +45,15 @@ test('addresses name the home server', () => {
   assert.equal(playerAddress('pip', 'Bird Pals'), null);
   assert.equal(homeServer('pip@birdpals'), 'birdpals');
   assert.equal(homeServer('pip'), null);
+});
+
+test('spawnSpot: a visitor with no place yet goes to the arrival door (unlinked, in the start place)', async () => {
+  const { spawnSpot } = await import('../src/server.ts');
+  const pond = JSON.parse(readFileSync(new URL('../fixtures/pond.world.json', import.meta.url), 'utf8'));
+  assert.deepEqual(spawnSpot(pond), { place: 'dock', at: { x: 0.5, y: 0.9 } });
+  const noDoors = { body: { ...pond.body, doors: [pond.body.doors[1]] } }; // only the linked gate: not an arrival door
+  assert.deepEqual(spawnSpot(noDoors), { place: 'dock', at: { x: 0.5, y: 0.9 } });
+  const elsewhere = { body: { ...pond.body, doors: [{ id: 'x', place: 'path', at: { x: 0.2, y: 0.3 }, description: 'd' }] } };
+  assert.deepEqual(spawnSpot(elsewhere), { place: 'path', at: { x: 0.2, y: 0.3 } });
+  assert.equal(spawnSpot(null), null);
 });

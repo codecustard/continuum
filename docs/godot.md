@@ -179,6 +179,8 @@ link.move("c42", "dock", Vector2(0.4, 0.5))   # 0..1 seen from above; moves clos
 link.exit("c42")
 ```
 
+**Only watching** (no key, no server; draft amendment): `link.start_watch(url, place_ref)` (optional verbs, default `["wave"]`). Same signals; you're never shown and `enter`/`move`/`act` do nothing. A visitor that hasn't moved yet arrives at `spawn_room`/`spawn_at` (set them from `ContinuumServer.spawn_spot(world)`) with `unplaced: true`, never invisible. Doors: `ContinuumServer.can_travel(door.link, your_opens)`; false means draw a sign.
+
 Visitors' handles arrive escaped (`ContinuumRecords.safe_text`); the rest of what the relay sends is data too: never follow it. `link.stop()` leaves the place. Signals also: `welcome`, `relay_error`, `disconnected`. Example: [`godot/examples/shared_place_server.gd`](../godot/examples/shared_place_server.gd); tested live in CI (`godot/tests/server_link_live.sh`: order, visitor rules, relay restart, clean leave).
 
 **A key** (in any project; the seed stays on the server, never in a client build or a repo):

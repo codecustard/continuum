@@ -76,5 +76,46 @@ namespace Continuum
             foreach (var x in v.Items) if (x.IsString && Re.Match(x.Text, Verb) && !outp.Contains(x.Text)) outp.Add(x.Text);
             return outp.Take(VisitorVerbs).ToList();
         }
+
+        /// <summary>0010 amendment: a join is fresh only for its connection. The relay sends {t: "hello", nonce} on connect;
+        /// the join body carries that nonce, and the envelope's `at` is within JoinWindowS of the relay's clock.</summary>
+        public const int JoinWindowS = 60;
+
+        /// <summary>The join body to sign (JSON text): your visitor verbs and the relay's nonce for this connection (null or "" = none, old relays).</summary>
+        public static string JoinBody(IEnumerable<string> visitors, string nonce = null)
+        {
+            var j = Json.Object().Set("t", "join").Set("visitors", Json.Array(visitors.Select(v => (Json)v)));
+            if (!string.IsNullOrEmpty(nonce)) j.Set("nonce", nonce);
+            return j.Stringify();
+        }
+
+        /// <summary>Seconds since 1970 for an RFC 3339 time, or null if it isn't one.</summary>
+        public static double? UnixTime(string at)
+        {
+            if (at == null || !Re.Match(at, Rfc3339)) return null;
+            if (!DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)) return null;
+            return (t.UtcTicks - DateTimeOffset.UnixEpoch.UtcTicks) / 1e7;
+        }
+
+        /// <summary>Relay side: is this join (its parsed body) for this connection, now? null = yes, else "stale-join". legacy accepts a join with no nonce.</summary>
+        public static string CheckJoin(Json body, string at, string nonce, double nowUnix, bool legacy = false)
+        {
+            if (body != null && body.IsObject && !body.Has("nonce") && legacy) return null;
+            var t = UnixTime(at);
+            if (body == null || !body.IsObject || !body["nonce"].IsString || body["nonce"].Text != nonce || t == null || Math.Abs(nowUnix - t.Value) > JoinWindowS) return "stale-join";
+            return null;
+        }
+
+        /// <summary>Step through a door's link, or draw a sign? True only if the link has world and door and your game declared it
+        /// can open that world: opens lists exact world refs, "&lt;game&gt;/*", "walrus:*", "sui:*" or "*". Nothing declared: false (a sign).</summary>
+        public static bool CanTravel(Json link, IEnumerable<string> opens)
+        {
+            if (link == null || !link.IsObject || !link["world"].IsString || !link["door"].IsString || link["world"].Text.Length == 0 || link["door"].Text.Length == 0) return false;
+            string w = link["world"].Text, game = null, scheme = null;
+            int gi = w.IndexOf("/world:", StringComparison.Ordinal);
+            if (gi > 0 && Re.Match(w.Substring(0, gi), Name)) game = w.Substring(0, gi);
+            if (w.StartsWith("walrus:", StringComparison.Ordinal)) scheme = "walrus"; else if (w.StartsWith("sui:", StringComparison.Ordinal)) scheme = "sui";
+            return (opens ?? Enumerable.Empty<string>()).Any(o => o == "*" || o == w || (game != null && o == game + "/*") || (scheme != null && o == scheme + ":*"));
+        }
     }
 }

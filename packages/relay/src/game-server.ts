@@ -7,7 +7,7 @@
 //   - if the shared relay goes away it clears the visitors, reconnects with backoff and says its players again.
 import { WebSocket } from 'ws';
 import { sign as edSign, type KeyObject } from 'node:crypto';
-import { serverMessage, homeServer, visitorAction, visitorRules, roll, verifyWitness, type WorldRecord } from '@continuum/world';
+import { serverMessage, homeServer, joinBody, spawnSpot, visitorAction, visitorRules, roll, verifyWitness, type WorldRecord } from '@continuum/world';
 import { startRelay, type Relay, type Player, type Pos } from './relay.ts';
 
 export type GameServerOptions = {
@@ -45,7 +45,7 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
   let up: WebSocket | null = null;
   let joined = false;
   let closing = false;
-  const backoff = { min: o.reconnect?.min ?? 1000, max: o.reconnect?.max ?? 30000 };
+  const backoff = { min: o.reconnect?.min ?? 1000, max: o.reconnect?.max ?? 5000 };
   let wait = backoff.min;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const shown = new Set<string>(); // visitors we show, cleared when the shared relay goes away
@@ -76,7 +76,10 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
 
   const mine = (address: string) => homeServer(address) === o.name;
   const localId = (address: string) => (mine(address) ? address.slice(0, address.lastIndexOf('@')) : address);
-  const guest = (m: any): Player => ({ id: m.player, handle: String(m.handle ?? m.player), engine: homeServer(m.player) ?? 'visitor', look: m.look ?? {}, place: m.place ?? null, at: m.at ?? null });
+  // a visitor with no place yet is shown at the world's arrival door until it moves, never invisible
+  const spawn = spawnSpot(o.world);
+  const guest = (m: any): Player => ({ id: m.player, handle: String(m.handle ?? m.player), engine: homeServer(m.player) ?? 'visitor', look: m.look ?? {},
+    place: m.place ?? spawn?.place ?? null, at: m.place ? m.at ?? null : m.at ?? spawn?.at ?? null });
 
   let ok!: () => void;
   const ready = new Promise<void>((r) => { ok = r; });
@@ -89,7 +92,11 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
     joined = false;
     const ws = new WebSocket(o.relayUrl);
     up = ws;
-    ws.on('open', () => send({ t: 'join', visitors: rules }));
+    // join after the relay's hello, signing its nonce (0010 amendment); a relay that sends none gets a plain join
+    let sentJoin = false;
+    const join = (nonce?: string) => { if (sentJoin || up !== ws) return; sentJoin = true; send(joinBody(rules, nonce)); };
+    ws.on('open', () => setTimeout(() => join(), 1500));
+    ws.on('message', (raw) => { try { const m = JSON.parse(String(raw)); if (m?.t === 'hello' && typeof m.nonce === 'string') join(m.nonce); } catch {} });
     ws.on('error', (e) => log(`${o.name}: shared relay: ${e.message}`));
     ws.on('close', () => {
       if (up !== ws) return;
@@ -98,7 +105,8 @@ export async function startGameServer(o: GameServerOptions): Promise<GameServer>
       if (closing) return;
       log(`${o.name}: shared relay gone; retrying in ${wait / 1000}s`);
       timer = setTimeout(connect, wait);
-      wait = Math.min(wait * 2, backoff.max);
+      // back off, capped and jittered so many servers don't all retry at once
+      wait = Math.min(wait * 2, backoff.max) * (0.8 + Math.random() * 0.4);
     });
     ws.on('message', (raw) => onMessage(raw));
   }

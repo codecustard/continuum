@@ -4,20 +4,22 @@
 //   continuum add <ref> [--as foe] [--to continuum] [--owner-ok "who said yes, where"] [--catalog <url|file>]
 // <ref>: walrus:<blob>, sui:0x…, an https URL, a file, or a catalog name like suikoi/world:the-pond.
 // Shared places (docs/mmo.md), no install needed:
-//   continuum relay [--port 8787] [--places places.json] [--log-dropped]
+//   continuum relay [--port 8787] [--places places.json] [--log-dropped] [--no-watch] [--max-watchers 64] [--allow-legacy-join]
+//   continuum watch --relay ws://… --place <world ref> [--verbs wave] [--seconds S]   (read-only, no key)
 //   continuum keygen <server name>
 //   continuum game-server --name n --key file --relay ws://… --place <world ref> [--visitors wave] [--bots 2 --seconds 30]
 //   continuum bots --to ws://127.0.0.1:PORT --world <world ref> [--room dock] [--players 2] [--side] [--log seen.jsonl]
 import { search, add, clean } from '../src/add.ts';
-import { relayMain, keygenMain, gameServerMain, botsMain } from '../../relay/src/cli.ts';
+import { relayMain, keygenMain, gameServerMain, botsMain, watchMain } from '../../relay/src/cli.ts';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? rest.splice(i, 2)[1] : undefined; };
 const bool = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? (rest.splice(i, 1), true) : false; };
-const usage = () => { console.error('usage:\n  continuum relay | keygen <name> | game-server … | bots …   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]'); process.exit(2); };
+const usage = () => { console.error('usage:\n  continuum relay | keygen <name> | game-server … | bots … | watch …   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]'); process.exit(2); };
 
 if (cmd === 'relay') await relayMain(rest);
 else if (cmd === 'keygen') { if (!rest[0]) usage(); keygenMain(rest[0]); }
+else if (cmd === 'watch') await watchMain(rest);
 else if (cmd === 'game-server') await gameServerMain(rest);
 else if (cmd === 'bots') { await botsMain(rest); process.exit(0); }
 else if (cmd === 'search') {

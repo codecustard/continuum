@@ -156,7 +156,7 @@ A door can lead somewhere: `link` names another world and a door there.
 - Stepping through: the engine loads the linked world record (validating it like any other), leaves the relay room of this world, joins the other world's room, and puts the player at the linked door's place and position. The engine stays the same; only the world changes.
 - Links are one-way claims. The other world may not link back, may not exist, or may not have that door; engines show such a link as broken, not as an error.
 - **Engines choose which links they show** (an allowlist, a featured set, the world's rating). A link is an invitation, never an instruction to go.
-- **Games that can't travel** (one zone, a fixed map, no loading of other worlds): show a linked door as a sign with the link's `description` (escaped, capped), and don't follow it.
+- **Games that can't travel** (one zone, a fixed map, no loading of other worlds): show a linked door as a sign with the link's `description` (escaped, capped), and don't follow it. Deciding per link: `canTravel(link, opens)` (TS; `can_travel` in Godot and C++, `CanTravel` in C#), where `opens` is what your game declares it can load (exact world refs, `<game>/*`, `walrus:*`, `sui:*`, `*`); false means draw the sign.
 
 ### Positions
 

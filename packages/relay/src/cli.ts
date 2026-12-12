@@ -11,13 +11,24 @@ const flags = (argv: string[]) => {
 };
 const log = (s: string) => console.log(new Date().toISOString().slice(11, 19), s);
 
-/** relay [--port 8787] [--places places.json] [--static dir] [--log-dropped] */
+/** relay [--port 8787] [--places places.json] [--static dir] [--log-dropped] [--no-watch] [--max-watchers 64] [--allow-legacy-join] */
 export async function relayMain(argv: string[]) {
   const f = flags(argv);
   const places = f.get('places') ? [JSON.parse(readFileSync(f.get('places')!, 'utf8'))].flat() : undefined;
-  const relay = await startRelay({ port: Number(f.get('port') ?? process.env.PORT ?? 8787), staticDir: f.get('static'), places, logDropped: f.has('log-dropped'), modToken: process.env.RELAY_MOD_TOKEN, log });
+  const relay = await startRelay({ port: Number(f.get('port') ?? process.env.PORT ?? 8787), staticDir: f.get('static'), places, logDropped: f.has('log-dropped'), watch: !f.has('no-watch'), maxWatchers: f.get('max-watchers') ? Number(f.get('max-watchers')) : undefined, allowLegacyJoin: f.has('allow-legacy-join'), modToken: process.env.RELAY_MOD_TOKEN, log });
   console.log(`relay on ws://127.0.0.1:${relay.port}${places ? `  (shared places: ${places.map((p: any) => p.place).join(', ')})` : ''}`);
   return relay;
+}
+
+/** watch --relay ws://… --place world-ref [--verbs wave] [--seconds S]: read-only, no key. One JSON line per visitor event. */
+export async function watchMain(argv: string[]) {
+  const f = flags(argv);
+  const { WebSocket } = await import('ws');
+  const ws = new WebSocket(f.get('relay') ?? 'ws://127.0.0.1:8787');
+  ws.on('open', () => ws.send(JSON.stringify({ t: 'watch', place: f.get('place'), ...(f.get('verbs') ? { verbs: f.get('verbs')!.split(',') } : {}) })));
+  ws.on('message', (raw) => { const m = JSON.parse(String(raw)); if (m.t !== 'hello') console.log(JSON.stringify(m)); if (m.t === 'error') process.exitCode = 1; });
+  ws.on('close', () => process.exit());
+  if (f.get('seconds')) setTimeout(() => ws.close(), Number(f.get('seconds')) * 1000);
 }
 
 /** keygen <name>: a key file {name, seed, key} on stdout (keep it secret), the place-list entry on stderr */
