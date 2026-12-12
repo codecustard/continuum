@@ -34,7 +34,10 @@
       },
       "expect": {
         "setting": "water",
-        "lit": true
+        "lit": true,
+        "suggests": [
+          "swim"
+        ]
       }
     },
     {
@@ -245,7 +248,10 @@
       },
       "expect": {
         "setting": "sky",
-        "lit": true
+        "lit": true,
+        "suggests": [
+          "fly"
+        ]
       }
     },
     {
@@ -303,7 +309,8 @@
         "night": false,
         "props": [],
         "like": null,
-        "size_class": null
+        "size_class": null,
+        "suggests": []
       }
     },
     {
@@ -480,6 +487,9 @@
         "size_class": "small",
         "props": [
           "lanterns"
+        ],
+        "suggests": [
+          "glow"
         ]
       }
     },
@@ -518,7 +528,10 @@
         "like": "creature",
         "size_class": "small",
         "setting": "unknown",
-        "lit": null
+        "lit": null,
+        "suggests": [
+          "swim"
+        ]
       }
     },
     {
@@ -533,7 +546,12 @@
       },
       "expect": {
         "like": "creature",
-        "size_class": "huge"
+        "size_class": "huge",
+        "suggests": [
+          "armored",
+          "slow",
+          "stomp"
+        ]
       }
     },
     {
@@ -586,7 +604,8 @@
       "expect": {
         "like": null,
         "size_class": null,
-        "setting": "unknown"
+        "setting": "unknown",
+        "suggests": []
       }
     },
     {
@@ -603,6 +622,94 @@
         "like": "underwater",
         "props": [
           "underwater"
+        ]
+      }
+    },
+    {
+      "name": "thing: ghost",
+      "input": {
+        "item": {
+          "id": "g",
+          "is": "creature",
+          "name": "Pale ghost",
+          "description": "A spirit that drifts through walls."
+        }
+      },
+      "expect": {
+        "like": "creature",
+        "suggests": [
+          "fragile",
+          "phase"
+        ]
+      }
+    },
+    {
+      "name": "thing: party hat",
+      "input": {
+        "item": {
+          "id": "h",
+          "is": "item",
+          "name": "Party hat",
+          "description": "A paper cone with a pom-pom."
+        }
+      },
+      "expect": {
+        "like": "item",
+        "suggests": [
+          "fragile",
+          "wear"
+        ]
+      }
+    },
+    {
+      "name": "thing: bat",
+      "input": {
+        "item": {
+          "id": "b",
+          "is": "creature",
+          "name": "Cave bat",
+          "description": "Squeaks and flaps."
+        }
+      },
+      "expect": {
+        "suggests": [
+          "fly"
+        ]
+      }
+    },
+    {
+      "name": "thing: dire wolf, words from another game",
+      "input": {
+        "item": {
+          "id": "w",
+          "is": "hiili/mob",
+          "like": "creature",
+          "name": "Dire wolf",
+          "description": "A beast of Hiili's land, level 120, aggressive, 98 cm tall."
+        }
+      },
+      "expect": {
+        "like": "creature",
+        "suggests": [
+          "roar"
+        ]
+      }
+    },
+    {
+      "name": "thing: undead knight",
+      "input": {
+        "item": {
+          "id": "k",
+          "is": "npc",
+          "name": "Skeleton knight",
+          "description": "Bones in iron armor."
+        }
+      },
+      "expect": {
+        "like": "npc",
+        "suggests": [
+          "armored",
+          "revive"
         ]
       }
     }

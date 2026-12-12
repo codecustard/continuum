@@ -4,6 +4,7 @@
 // Word lists: vocab/meaning.json (one source; the Godot, C++ and C# copies are generated from it).
 import data from '../vocab/meaning.json' with { type: 'json' };
 import vocab0 from '../vocab/continuum.vocab.0.json' with { type: 'json' };
+import behaviors from '../vocab/behaviors.json' with { type: 'json' };
 
 export type Setting = 'underground' | 'indoor' | 'outdoor' | 'water' | 'sky' | 'unknown';
 export type SizeClass = 'tiny' | 'small' | 'medium' | 'large' | 'huge';
@@ -17,9 +18,12 @@ export interface Meaning {
   /** The core noun it is like (a place's draft-0012 `like`, a thing's `like` or core `is`), or null. */
   like: string | null;
   size_class: SizeClass | null;
+  /** Shared behavior words (vocab/behaviors.json) its words suggest, sorted: hints for a composer, never rules. */
+  suggests: string[];
 }
 
 export const MEANING_DATA = data;
+export const BEHAVIORS = behaviors;
 const PLACES: Record<string, string> = (vocab0 as any).places ?? {};
 const NOUNS = new Set<string>([...vocab0.structural, ...vocab0.nouns]);
 const invert = (lists: Record<string, string[]>) => {
@@ -131,5 +135,8 @@ export function meaning(item: any, world?: any): Meaning {
     if (w) size_class = SIZE_OF.get(w) as SizeClass;
     else if (like && Object.hasOwn(data.size_by_like, like)) size_class = (data.size_by_like as Record<string, SizeClass>)[like];
   }
-  return { setting, lit, night, props, like, size_class };
+  // behavior words: any of a word's `from` entries matches a word, or like:/size:/setting:/prop: of this note
+  const keys = new Set([...words, ...(like ? [`like:${like}`] : []), ...(size_class ? [`size:${size_class}`] : []), `setting:${setting}`, ...props.map((p) => `prop:${p}`)]);
+  const suggests = Object.keys(behaviors.words).sort().filter((b) => (behaviors.words as Record<string, { from: string[] }>)[b].from.some((f) => keys.has(f)));
+  return { setting, lit, night, props, like, size_class, suggests };
 }

@@ -16,6 +16,7 @@ Read in this order:
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [proposals/](proposals/README.md) | How the spec changes: proposal + reference change + conformance cases + a second implementation |
+| [games.md](games.md) | Make your game composable: a game manifest (`continuum.game/0`) says what it eats, its pieces and its checks; shared behavior words |
 | [meaning.md](meaning.md) | `meaning()`: what a place or thing says it is (setting, light, props, size), the same in every library; meaning tests |
 | [layout.md](layout.md) | `continuum.layout/0`: a world on a grid of cells, for block, voxel and tile games |
 | [games/every-one-counts.md](games/every-one-counts.md) | Using Every One Counts' runs (wave battles) in another game: the run format decoded, built-in foes, ideas |

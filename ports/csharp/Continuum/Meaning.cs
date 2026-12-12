@@ -19,6 +19,8 @@ namespace Continuum
         public List<string> Props = new List<string>();
         public string Like;       // null: none
         public string SizeClass;  // null: none
+        /// <summary>Behavior words (behaviors.json) its words suggest, sorted (ordinal).</summary>
+        public List<string> Suggests = new List<string>();
 
         static Json data;
         static Dictionary<string, string> settingOf, adjOf, sizeOf;
@@ -155,6 +157,13 @@ namespace Continuum
                 o.SizeClass = nd.Select(w => Find(sizeOf, w)).FirstOrDefault(s => s != null);
                 if (o.SizeClass == null && o.Like != null && d["size_by_like"].Has(o.Like)) o.SizeClass = d["size_by_like"][o.Like].Str();
             }
+            // behavior words: a word's `from` matches a word, or like:/size:/setting:/prop: of this note
+            var keys = new HashSet<string>(all, StringComparer.Ordinal) { "setting:" + o.Setting };
+            if (o.Like != null) keys.Add("like:" + o.Like);
+            if (o.SizeClass != null) keys.Add("size:" + o.SizeClass);
+            foreach (var p in o.Props) keys.Add("prop:" + p);
+            o.Suggests = d["behaviors"].Fields.Select(kv => kv.Key).OrderBy(k => k, StringComparer.Ordinal)
+                .Where(b => d["behaviors"][b].Items.Any(f => keys.Contains(f.Str()))).ToList();
             return o;
         }
     }

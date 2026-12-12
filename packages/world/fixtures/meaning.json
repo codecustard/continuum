@@ -1,42 +1,715 @@
 {
  "about": "Meaning fixtures: places and things with the answers a reader should give, written by hand (not generated). conformance/generate.ts checks the reference against them and writes conformance/cases/meaning.json. Only the fields listed in `expect` are checked.",
  "cases": [
-  { "name": "tunnel", "input": { "item": { "id": "t", "name": "Cart tunnel", "description": "A long low tunnel with rails down the middle and lanterns every few steps.", "size": "large" } }, "expect": { "setting": "underground", "lit": true, "props": ["lanterns", "rails"], "size_class": "large" } },
-  { "name": "pond", "input": { "item": { "id": "p", "name": "The pond", "description": "Open water ringed with reeds. Lily pads in the middle." } }, "expect": { "setting": "water", "lit": true } },
-  { "name": "meadow", "input": { "item": { "id": "m", "name": "Meadow", "description": "Tall grass and wildflowers." } }, "expect": { "setting": "outdoor", "lit": true, "night": false } },
-  { "name": "cellar", "input": { "item": { "id": "c", "name": "The cellar", "description": "A damp stone cellar under the tower, packed with old crates." } }, "expect": { "setting": "underground", "lit": false, "props": ["crates"] } },
-  { "name": "room", "input": { "item": { "id": "r", "name": "The keeper's rooms", "description": "A round stone room with a cold stove and a narrow bed." } }, "expect": { "setting": "indoor", "lit": true } },
-  { "name": "cave with a lantern", "input": { "item": { "id": "g", "name": "The glitter cave", "description": "A round cave whose walls catch the lantern light." } }, "expect": { "setting": "underground", "lit": true, "props": ["crystals", "lanterns"] } },
-  { "name": "dark cave", "input": { "item": { "id": "g", "name": "Bat cave", "description": "Pitch dark and dripping." } }, "expect": { "setting": "underground", "lit": false, "props": ["water"] } },
-  { "name": "entrance beats mine", "input": { "item": { "id": "e", "name": "Mine entrance", "description": "A timber-framed opening in the hillside. A rail track runs inside." } }, "expect": { "setting": "outdoor", "props": ["rails"] } },
-  { "name": "sea cave", "input": { "item": { "id": "s", "name": "The sea cave", "description": "Waves wash in through a low opening." } }, "expect": { "setting": "underground", "props": ["water"] } },
-  { "name": "underwater tunnel", "input": { "item": { "id": "u", "name": "Underwater tunnel", "description": "A glass tube along the seabed." } }, "expect": { "setting": "water", "props": ["underwater"] } },
-  { "name": "underground lake", "input": { "item": { "id": "l", "name": "Underground lake", "description": "Still black water under a low roof." } }, "expect": { "setting": "underground", "lit": false } },
-  { "name": "sunny clearing inside a cave", "input": { "item": { "id": "c", "name": "Sunny clearing", "description": "A sunny clearing inside a cave, under a hole in the roof." } }, "expect": { "setting": "underground", "lit": true } },
-  { "name": "garden inside a house", "input": { "item": { "id": "g", "name": "Winter garden", "description": "A garden inside the old house, under glass." } }, "expect": { "setting": "indoor" } },
-  { "name": "cellar under a tower stays underground", "input": { "item": { "id": "c", "name": "Wine cellar", "description": "Under the tower." } }, "expect": { "setting": "underground" } },
-  { "name": "meadow under the sky", "input": { "item": { "id": "m", "name": "Big meadow", "description": "A meadow under a wide blue sky." } }, "expect": { "setting": "outdoor", "size_class": "large" } },
-  { "name": "sky island", "input": { "item": { "id": "s", "name": "Floating island", "description": "A rock adrift among the clouds." } }, "expect": { "setting": "sky", "lit": true } },
-  { "name": "clouds", "input": { "item": { "id": "s", "name": "Above the clouds", "description": "Nothing but wind." } }, "expect": { "setting": "sky" } },
-  { "name": "unknown word", "input": { "item": { "id": "g", "name": "A glimmerhollow", "description": "It hums." } }, "expect": { "setting": "unknown", "lit": null, "props": [], "like": null, "size_class": null } },
-  { "name": "no description", "input": { "item": { "id": "x", "name": "Spot" } }, "expect": { "setting": "unknown", "lit": null, "props": [] } },
-  { "name": "nothing at all", "input": { "item": {} }, "expect": { "setting": "unknown", "lit": null, "night": false, "props": [], "like": null, "size_class": null } },
-  { "name": "not text", "input": { "item": { "id": "x", "name": 7, "description": ["cave"], "like": 3 } }, "expect": { "setting": "unknown", "like": null } },
-  { "name": "like beats words", "input": { "item": { "id": "t", "name": "The tunnel", "description": "A tunnel.", "like": "field" } }, "expect": { "setting": "outdoor", "like": "field" } },
-  { "name": "like cave", "input": { "item": { "id": "m", "name": "Meadow", "description": "Grass.", "like": "cave" } }, "expect": { "setting": "underground", "like": "cave", "lit": false } },
-  { "name": "unknown like is ignored", "input": { "item": { "id": "t", "name": "The tunnel", "description": "A tunnel.", "like": "spaceship" } }, "expect": { "setting": "underground", "like": null } },
-  { "name": "night market", "input": { "item": { "id": "g", "name": "Market gate", "description": "A tall wooden gate hung with paper lanterns." }, "world": { "name": "The Night Market" } }, "expect": { "setting": "outdoor", "lit": true, "night": true, "props": ["doors", "lanterns"] } },
-  { "name": "moonlit field", "input": { "item": { "id": "f", "name": "Moonlit field", "description": "Silver grass." } }, "expect": { "setting": "outdoor", "lit": false, "night": true } },
-  { "name": "upper case and punctuation", "input": { "item": { "id": "t", "name": "THE TUNNEL!!!", "description": "Rails;rails;RAILS." } }, "expect": { "setting": "underground", "props": ["rails"] } },
-  { "name": "spiral stair", "input": { "item": { "id": "s", "name": "The spiral stair", "description": "Stone steps wind up the inside of the tower past small windows." } }, "expect": { "setting": "indoor", "props": ["windows"] } },
-  { "name": "place things add props", "input": { "item": { "id": "d", "name": "The dock", "description": "Grey planks over the water.", "things": [ { "id": "l", "is": "light", "name": "Lantern", "description": "A brass lantern." } ] } }, "expect": { "setting": "outdoor", "lit": true, "props": ["lanterns", "water"] } },
-  { "name": "thing: lantern", "input": { "item": { "id": "l", "is": "light", "name": "Lantern", "description": "A brass lantern on a hook." } }, "expect": { "like": "light", "lit": true, "size_class": "small", "props": ["lanterns"] } },
-  { "name": "thing: ore cart", "input": { "item": { "id": "c", "is": "lantern-mine/ore-cart", "like": "container", "name": "Ore cart", "description": "An iron cart on the rails." } }, "expect": { "like": "container", "size_class": "small", "props": ["rails"], "setting": "unknown" } },
-  { "name": "thing: koi", "input": { "item": { "id": "k", "is": "suikoi/koi", "like": "creature", "name": "Koi", "description": "An orange and white fish." } }, "expect": { "like": "creature", "size_class": "small", "setting": "unknown", "lit": null } },
-  { "name": "thing: giant tortoise", "input": { "item": { "id": "t", "is": "creature", "name": "Stone tortoise", "description": "A giant stone tortoise." } }, "expect": { "like": "creature", "size_class": "huge" } },
-  { "name": "thing: size component", "input": { "item": { "id": "f", "is": "creature", "name": "Sunfish", "components": { "size": { "value": 31, "unit": "cm" } } } }, "expect": { "size_class": "small" } },
-  { "name": "thing: bad size component", "input": { "item": { "id": "f", "is": "creature", "name": "Sunfish", "components": { "size": { "value": 31, "unit": "furlongs" } } } }, "expect": { "size_class": "small" } },
-  { "name": "thing: unknown kind", "input": { "item": { "id": "q", "is": "zz/blorp", "name": "Blorp" } }, "expect": { "like": null, "size_class": null, "setting": "unknown" } },
-  { "name": "underwater place noun", "input": { "item": { "id": "r", "name": "Reef", "like": "underwater" } }, "expect": { "setting": "water", "like": "underwater", "props": ["underwater"] } }
+  {
+   "name": "tunnel",
+   "input": {
+    "item": {
+     "id": "t",
+     "name": "Cart tunnel",
+     "description": "A long low tunnel with rails down the middle and lanterns every few steps.",
+     "size": "large"
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "lit": true,
+    "props": [
+     "lanterns",
+     "rails"
+    ],
+    "size_class": "large"
+   }
+  },
+  {
+   "name": "pond",
+   "input": {
+    "item": {
+     "id": "p",
+     "name": "The pond",
+     "description": "Open water ringed with reeds. Lily pads in the middle."
+    }
+   },
+   "expect": {
+    "setting": "water",
+    "lit": true,
+    "suggests": [
+     "swim"
+    ]
+   }
+  },
+  {
+   "name": "meadow",
+   "input": {
+    "item": {
+     "id": "m",
+     "name": "Meadow",
+     "description": "Tall grass and wildflowers."
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "lit": true,
+    "night": false
+   }
+  },
+  {
+   "name": "cellar",
+   "input": {
+    "item": {
+     "id": "c",
+     "name": "The cellar",
+     "description": "A damp stone cellar under the tower, packed with old crates."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "lit": false,
+    "props": [
+     "crates"
+    ]
+   }
+  },
+  {
+   "name": "room",
+   "input": {
+    "item": {
+     "id": "r",
+     "name": "The keeper's rooms",
+     "description": "A round stone room with a cold stove and a narrow bed."
+    }
+   },
+   "expect": {
+    "setting": "indoor",
+    "lit": true
+   }
+  },
+  {
+   "name": "cave with a lantern",
+   "input": {
+    "item": {
+     "id": "g",
+     "name": "The glitter cave",
+     "description": "A round cave whose walls catch the lantern light."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "lit": true,
+    "props": [
+     "crystals",
+     "lanterns"
+    ]
+   }
+  },
+  {
+   "name": "dark cave",
+   "input": {
+    "item": {
+     "id": "g",
+     "name": "Bat cave",
+     "description": "Pitch dark and dripping."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "lit": false,
+    "props": [
+     "water"
+    ]
+   }
+  },
+  {
+   "name": "entrance beats mine",
+   "input": {
+    "item": {
+     "id": "e",
+     "name": "Mine entrance",
+     "description": "A timber-framed opening in the hillside. A rail track runs inside."
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "props": [
+     "rails"
+    ]
+   }
+  },
+  {
+   "name": "sea cave",
+   "input": {
+    "item": {
+     "id": "s",
+     "name": "The sea cave",
+     "description": "Waves wash in through a low opening."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "props": [
+     "water"
+    ]
+   }
+  },
+  {
+   "name": "underwater tunnel",
+   "input": {
+    "item": {
+     "id": "u",
+     "name": "Underwater tunnel",
+     "description": "A glass tube along the seabed."
+    }
+   },
+   "expect": {
+    "setting": "water",
+    "props": [
+     "underwater"
+    ]
+   }
+  },
+  {
+   "name": "underground lake",
+   "input": {
+    "item": {
+     "id": "l",
+     "name": "Underground lake",
+     "description": "Still black water under a low roof."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "lit": false
+   }
+  },
+  {
+   "name": "sunny clearing inside a cave",
+   "input": {
+    "item": {
+     "id": "c",
+     "name": "Sunny clearing",
+     "description": "A sunny clearing inside a cave, under a hole in the roof."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "lit": true
+   }
+  },
+  {
+   "name": "garden inside a house",
+   "input": {
+    "item": {
+     "id": "g",
+     "name": "Winter garden",
+     "description": "A garden inside the old house, under glass."
+    }
+   },
+   "expect": {
+    "setting": "indoor"
+   }
+  },
+  {
+   "name": "cellar under a tower stays underground",
+   "input": {
+    "item": {
+     "id": "c",
+     "name": "Wine cellar",
+     "description": "Under the tower."
+    }
+   },
+   "expect": {
+    "setting": "underground"
+   }
+  },
+  {
+   "name": "meadow under the sky",
+   "input": {
+    "item": {
+     "id": "m",
+     "name": "Big meadow",
+     "description": "A meadow under a wide blue sky."
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "size_class": "large"
+   }
+  },
+  {
+   "name": "sky island",
+   "input": {
+    "item": {
+     "id": "s",
+     "name": "Floating island",
+     "description": "A rock adrift among the clouds."
+    }
+   },
+   "expect": {
+    "setting": "sky",
+    "lit": true,
+    "suggests": [
+     "fly"
+    ]
+   }
+  },
+  {
+   "name": "clouds",
+   "input": {
+    "item": {
+     "id": "s",
+     "name": "Above the clouds",
+     "description": "Nothing but wind."
+    }
+   },
+   "expect": {
+    "setting": "sky"
+   }
+  },
+  {
+   "name": "unknown word",
+   "input": {
+    "item": {
+     "id": "g",
+     "name": "A glimmerhollow",
+     "description": "It hums."
+    }
+   },
+   "expect": {
+    "setting": "unknown",
+    "lit": null,
+    "props": [],
+    "like": null,
+    "size_class": null
+   }
+  },
+  {
+   "name": "no description",
+   "input": {
+    "item": {
+     "id": "x",
+     "name": "Spot"
+    }
+   },
+   "expect": {
+    "setting": "unknown",
+    "lit": null,
+    "props": []
+   }
+  },
+  {
+   "name": "nothing at all",
+   "input": {
+    "item": {}
+   },
+   "expect": {
+    "setting": "unknown",
+    "lit": null,
+    "night": false,
+    "props": [],
+    "like": null,
+    "size_class": null,
+    "suggests": []
+   }
+  },
+  {
+   "name": "not text",
+   "input": {
+    "item": {
+     "id": "x",
+     "name": 7,
+     "description": [
+      "cave"
+     ],
+     "like": 3
+    }
+   },
+   "expect": {
+    "setting": "unknown",
+    "like": null
+   }
+  },
+  {
+   "name": "like beats words",
+   "input": {
+    "item": {
+     "id": "t",
+     "name": "The tunnel",
+     "description": "A tunnel.",
+     "like": "field"
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "like": "field"
+   }
+  },
+  {
+   "name": "like cave",
+   "input": {
+    "item": {
+     "id": "m",
+     "name": "Meadow",
+     "description": "Grass.",
+     "like": "cave"
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "like": "cave",
+    "lit": false
+   }
+  },
+  {
+   "name": "unknown like is ignored",
+   "input": {
+    "item": {
+     "id": "t",
+     "name": "The tunnel",
+     "description": "A tunnel.",
+     "like": "spaceship"
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "like": null
+   }
+  },
+  {
+   "name": "night market",
+   "input": {
+    "item": {
+     "id": "g",
+     "name": "Market gate",
+     "description": "A tall wooden gate hung with paper lanterns."
+    },
+    "world": {
+     "name": "The Night Market"
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "lit": true,
+    "night": true,
+    "props": [
+     "doors",
+     "lanterns"
+    ]
+   }
+  },
+  {
+   "name": "moonlit field",
+   "input": {
+    "item": {
+     "id": "f",
+     "name": "Moonlit field",
+     "description": "Silver grass."
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "lit": false,
+    "night": true
+   }
+  },
+  {
+   "name": "upper case and punctuation",
+   "input": {
+    "item": {
+     "id": "t",
+     "name": "THE TUNNEL!!!",
+     "description": "Rails;rails;RAILS."
+    }
+   },
+   "expect": {
+    "setting": "underground",
+    "props": [
+     "rails"
+    ]
+   }
+  },
+  {
+   "name": "spiral stair",
+   "input": {
+    "item": {
+     "id": "s",
+     "name": "The spiral stair",
+     "description": "Stone steps wind up the inside of the tower past small windows."
+    }
+   },
+   "expect": {
+    "setting": "indoor",
+    "props": [
+     "windows"
+    ]
+   }
+  },
+  {
+   "name": "place things add props",
+   "input": {
+    "item": {
+     "id": "d",
+     "name": "The dock",
+     "description": "Grey planks over the water.",
+     "things": [
+      {
+       "id": "l",
+       "is": "light",
+       "name": "Lantern",
+       "description": "A brass lantern."
+      }
+     ]
+    }
+   },
+   "expect": {
+    "setting": "outdoor",
+    "lit": true,
+    "props": [
+     "lanterns",
+     "water"
+    ]
+   }
+  },
+  {
+   "name": "thing: lantern",
+   "input": {
+    "item": {
+     "id": "l",
+     "is": "light",
+     "name": "Lantern",
+     "description": "A brass lantern on a hook."
+    }
+   },
+   "expect": {
+    "like": "light",
+    "lit": true,
+    "size_class": "small",
+    "props": [
+     "lanterns"
+    ],
+    "suggests": [
+     "glow"
+    ]
+   }
+  },
+  {
+   "name": "thing: ore cart",
+   "input": {
+    "item": {
+     "id": "c",
+     "is": "lantern-mine/ore-cart",
+     "like": "container",
+     "name": "Ore cart",
+     "description": "An iron cart on the rails."
+    }
+   },
+   "expect": {
+    "like": "container",
+    "size_class": "small",
+    "props": [
+     "rails"
+    ],
+    "setting": "unknown"
+   }
+  },
+  {
+   "name": "thing: koi",
+   "input": {
+    "item": {
+     "id": "k",
+     "is": "suikoi/koi",
+     "like": "creature",
+     "name": "Koi",
+     "description": "An orange and white fish."
+    }
+   },
+   "expect": {
+    "like": "creature",
+    "size_class": "small",
+    "setting": "unknown",
+    "lit": null,
+    "suggests": [
+     "swim"
+    ]
+   }
+  },
+  {
+   "name": "thing: giant tortoise",
+   "input": {
+    "item": {
+     "id": "t",
+     "is": "creature",
+     "name": "Stone tortoise",
+     "description": "A giant stone tortoise."
+    }
+   },
+   "expect": {
+    "like": "creature",
+    "size_class": "huge",
+    "suggests": [
+     "armored",
+     "slow",
+     "stomp"
+    ]
+   }
+  },
+  {
+   "name": "thing: size component",
+   "input": {
+    "item": {
+     "id": "f",
+     "is": "creature",
+     "name": "Sunfish",
+     "components": {
+      "size": {
+       "value": 31,
+       "unit": "cm"
+      }
+     }
+    }
+   },
+   "expect": {
+    "size_class": "small"
+   }
+  },
+  {
+   "name": "thing: bad size component",
+   "input": {
+    "item": {
+     "id": "f",
+     "is": "creature",
+     "name": "Sunfish",
+     "components": {
+      "size": {
+       "value": 31,
+       "unit": "furlongs"
+      }
+     }
+    }
+   },
+   "expect": {
+    "size_class": "small"
+   }
+  },
+  {
+   "name": "thing: unknown kind",
+   "input": {
+    "item": {
+     "id": "q",
+     "is": "zz/blorp",
+     "name": "Blorp"
+    }
+   },
+   "expect": {
+    "like": null,
+    "size_class": null,
+    "setting": "unknown",
+    "suggests": []
+   }
+  },
+  {
+   "name": "underwater place noun",
+   "input": {
+    "item": {
+     "id": "r",
+     "name": "Reef",
+     "like": "underwater"
+    }
+   },
+   "expect": {
+    "setting": "water",
+    "like": "underwater",
+    "props": [
+     "underwater"
+    ]
+   }
+  },
+  {
+   "name": "thing: ghost",
+   "input": {
+    "item": {
+     "id": "g",
+     "is": "creature",
+     "name": "Pale ghost",
+     "description": "A spirit that drifts through walls."
+    }
+   },
+   "expect": {
+    "like": "creature",
+    "suggests": [
+     "fragile",
+     "phase"
+    ]
+   }
+  },
+  {
+   "name": "thing: party hat",
+   "input": {
+    "item": {
+     "id": "h",
+     "is": "item",
+     "name": "Party hat",
+     "description": "A paper cone with a pom-pom."
+    }
+   },
+   "expect": {
+    "like": "item",
+    "suggests": [
+     "fragile",
+     "wear"
+    ]
+   }
+  },
+  {
+   "name": "thing: bat",
+   "input": {
+    "item": {
+     "id": "b",
+     "is": "creature",
+     "name": "Cave bat",
+     "description": "Squeaks and flaps."
+    }
+   },
+   "expect": {
+    "suggests": [
+     "fly"
+    ]
+   }
+  },
+  {
+   "name": "thing: dire wolf, words from another game",
+   "input": {
+    "item": {
+     "id": "w",
+     "is": "hiili/mob",
+     "like": "creature",
+     "name": "Dire wolf",
+     "description": "A beast of Hiili's land, level 120, aggressive, 98 cm tall."
+    }
+   },
+   "expect": {
+    "like": "creature",
+    "suggests": [
+     "roar"
+    ]
+   }
+  },
+  {
+   "name": "thing: undead knight",
+   "input": {
+    "item": {
+     "id": "k",
+     "is": "npc",
+     "name": "Skeleton knight",
+     "description": "Bones in iron armor."
+    }
+   },
+   "expect": {
+    "like": "npc",
+    "suggests": [
+     "armored",
+     "revive"
+    ]
+   }
+  }
  ]
 }

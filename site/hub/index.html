@@ -173,7 +173,7 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
 </section>
 
 <section id="sets" aria-labelledby="sH">
-  <div class="head"><h2 id="sH">Collections</h2><p class="small">Sets of characters and items that already live on ICP and Sui. Pick one and bring it into your game.</p></div>
+  <div class="head"><h2 id="sH">Collections</h2><p class="small">Sets of characters and items on ICP and Sui. Check each one's license before you use it in a game.</p></div>
   <div class="grid" id="setList"></div>
 </section>
 
@@ -565,6 +565,8 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   const CHAIN = { icp: 'ICP', sui: 'Sui' };
   let SETS = [];
   const setsP = fetch('collections.json').then((r) => r.json()).then((C) => { SETS = C.sets; }).catch(() => {});
+  // a set's terms: none of these makers has published a license we could find (Dec 11)
+  const SET_LICENSE = (s) => s.license ? `License: ${s.license}` : 'License: not stated by the maker. Ask before using in a public game.';
   const drawSets = async () => {
     await setsP;
     const list = SETS.filter((s) => !q || [s.name, s.summary, s.artBy].join(' ').toLowerCase().includes(q));
@@ -573,6 +575,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
         <a class="mos" href="#set-${esc(s.id)}" aria-label="Browse ${esc(s.name)}">${s.items.slice(0, 4).map((x) => `<img loading="lazy" alt="" src="${esc(fillT(s.thumb, s, x.i))}">`).join('')}</a>
         <div class="in"><h3>${esc(s.name)}</h3><p class="small">${s.count.toLocaleString()} items on ${esc(CHAIN[s.chain] ?? s.chain)} · art by ${esc(s.artBy)}</p>
           <p class="blurb">${esc(s.summary)}</p>
+          <p class="small"><b>${esc(SET_LICENSE(s))}</b></p>
           <div class="row"><a class="btn" href="#set-${esc(s.id)}">Browse</a></div></div></article>`).join('') || '<p class="empty">Nothing matches.</p>';
   };
   drawSets();
@@ -587,6 +590,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     const keys = [...new Set(s.items.flatMap((x) => Object.keys(x.traits)))];
     const pick = {};
     gp.innerHTML = `<div class="gphead"><a class="back" href="#sets">← All collections</a><h1>${esc(s.name)}</h1><p class="lead">${esc(s.summary)}</p>
+      <p class="small"><b>${esc(SET_LICENSE(s))}</b></p>
       <div class="facts"><span class="pill">${s.count.toLocaleString()} items</span><span class="pill">${esc(CHAIN[s.chain])} · ${esc(s.standard.toUpperCase())}</span><span class="pill">art by ${esc(s.artBy)}</span><a class="pill" href="${esc(s.source)}">source</a></div>
       <div class="tr">${keys.map((k) => `<label>${esc(k)} <select data-k="${esc(k)}"><option value="">Any</option>${[...new Set(s.items.map((x) => x.traits[k]).filter(Boolean))].sort().map((v) => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('')}
         <form class="go" id="go"><label for="goN" class="small">Any item</label><input id="goN" type="number" min="1" max="${s.count}" placeholder="# 1–${s.count}"><button class="btn line" style="min-height:40px">Open</button></form></div>
@@ -617,11 +621,12 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
       ...(wear ? ['Wear it: keep the Hat and Emblem layers and put them on any character\'s head.'] : []),
       'Credit the artist and link the source wherever you show it.',
     ];
-    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum).\nRef: ${ref}\nArt: ${art}\nIt is ${s.each.is} (closest core noun: ${s.each.like})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}.`;
+    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum).\nRef: ${ref}\nArt: ${art}\nIt is ${s.each.is} (closest core noun: ${s.each.like})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}. Its license isn't stated by the maker: ask them before using it in a public game.`;
     $('#dPic').innerHTML = `<img alt="${esc(name)}" src="${esc(art)}" style="background:#fff">`;
     $('#dInfo').innerHTML = `<div class="use">
       <h2 id="dName">${esc(name)}</h2>
       <p class="small">from ${esc(s.name)} · on ${esc(CHAIN[s.chain])} · art by ${esc(s.artBy)}</p>
+      <p class="small"><b>${esc(SET_LICENSE(s))}</b></p>
       ${traits.length ? `<dl>${traits.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
       <h3>Use it in your game</h3><ul>${what.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
       ${wear ? '<button class="btn dark" id="tryOn">Try it on a Motoko Ghost</button><div id="tryBox"></div>' : ''}

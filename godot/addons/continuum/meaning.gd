@@ -4,7 +4,7 @@ extends RefCounted
 ## (conformance section `meaning`). Use it before you draw: a tunnel gets rock, a room gets walls.
 ##   var m := ContinuumMeaning.of(place, world)   # world is optional (adds night words from its name)
 ##   match m.setting: "underground", "indoor", "outdoor", "water", "sky", "unknown" (draw your default)
-## Returns {setting, lit (true/false/null), night, props: [sorted words], like (or null), size_class (or null)}.
+## Returns {setting, lit (true/false/null), night, props: [sorted words], like (or null), size_class (or null), suggests: [behavior words]}.
 ## Rules: docs/world.md#what-a-place-or-thing-is. Word lists: meaning_data.gd (generated). Presentation only.
 
 const _MD := preload("meaning_data.gd")
@@ -194,4 +194,23 @@ static func of(item, world = null) -> Dictionary:
 				break
 		if size_class == null and like != null and D.size_by_like.has(like):
 			size_class = D.size_by_like[like]
-	return {"setting": setting, "lit": lit, "night": night, "props": props, "like": like, "size_class": size_class}
+	# behavior words (behaviors.json): a word's `from` matches a word, or like:/size:/setting:/prop: of this note
+	var bkeys := {}
+	for w in all:
+		bkeys[w] = true
+	if like != null:
+		bkeys["like:" + like] = true
+	if size_class != null:
+		bkeys["size:" + size_class] = true
+	bkeys["setting:" + setting] = true
+	for p in props:
+		bkeys["prop:" + p] = true
+	var suggests := []
+	var names: Array = D.behaviors.keys()
+	names.sort()
+	for b in names:
+		for f in D.behaviors[b]:
+			if bkeys.has(f):
+				suggests.append(b)
+				break
+	return {"setting": setting, "lit": lit, "night": night, "props": props, "like": like, "size_class": size_class, "suggests": suggests}

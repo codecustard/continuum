@@ -7,7 +7,7 @@ A small product on top of Continuum, **not part of the spec**: games made from r
 - **Credit is automatic.** Every ingredient's `origin.author`, `origin.credit` and license go on the credits list (`credits.js`).
 
 ## Files
-- [`templates.json`](templates.json): the templates, what each eats (`kind`, `game`, conditions), its play link, its config shape and credit rule. Today: **Every One Counts** (auto-battler: runs) and **Pixel Hop** (walk-around: worlds).
+- [`templates.json`](templates.json): generated from the game manifests in [`manifests/`](manifests/) (`node maker/build-templates.ts`; [docs/games.md](../docs/games.md)). The templates, what each eats (`kind`, `game`, conditions), its play link, its config shape and credit rule. Today: **Every One Counts** (auto-battler: runs) and **Pixel Hop** (walk-around: worlds).
 - [`match.js`](match.js): `playLinks(templates, record, { ref, walrus })` → the "Play this in …" links for a record. The [record page](../site/hub/record.html) shows them.
 - [`credits.js`](credits.js): `creditsFor([{ ref, record, role }])` → one line per ingredient and per `origin.credit` entry.
 

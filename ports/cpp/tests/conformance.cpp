@@ -154,6 +154,7 @@ int main(int argc, char** argv) {
       else if (k == "like") ok = ok && m.like == v.str("");
       else if (k == "size_class") ok = ok && m.size_class == v.str("");
       else if (k == "props") { std::vector<std::string> want; for (auto& p : v.items()) want.push_back(p.str()); ok = ok && m.props == want; }
+      else if (k == "suggests") { std::vector<std::string> want; for (auto& p : v.items()) want.push_back(p.str()); ok = ok && m.suggests == want; }
       else ok = false;
     }
     res.push_back({c["name"].str(), ok});

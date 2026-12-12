@@ -28,6 +28,8 @@ jobs:
         run: node spec/check.ts
       - name: Catalog matches the published records
         run: node catalog/build.ts --check
+      - name: Game templates match the game manifests
+        run: node maker/build-templates.ts --check && node packages/world/bin/validate.ts maker/manifests/*.game.json
       - name: CLI bundle is fresh
         run: node packages/add/build.mjs --check
       - name: Record page bundle is fresh
