@@ -919,10 +919,11 @@
     {
       "id": "meaning",
       "name": "What a place or thing says it is (meaning)",
-      "summary": "meaning(place or thing) -> {setting, lit, night, props, like, size_class}: one shared reading from like (0012), then name and description words, then unknown. Same word lists (vocab/meaning.json, generated into Godot/C++/C#) and the same hand-written fixtures in every library. A test harness format, not the record spec; games draw from it.",
+      "summary": "meaning(place or thing) -> {setting, lit, night, props, like, size_class, suggests}: one shared reading from like (0012), then name and description words, then unknown. Same word lists (vocab/meaning.json, generated into Godot/C++/C#) and the same hand-written fixtures in every library. A test harness format, not the record spec; games draw from it.",
       "docs": [
         "docs/world.md#what-a-place-or-thing-is",
-        "docs/meaning.md"
+        "docs/meaning.md",
+        "docs/games.md#shared-behavior-words"
       ],
       "code": [
         {

@@ -1,17 +1,19 @@
 {
-  "about": "Game templates: small games that each eat certain kinds of Continuum records. The record page uses this list for \"Play this in <game>\". A product on top of Continuum, not part of the spec: any site can keep its own list. See maker/README.md.",
-  "updated": "2026-12-11",
+  "about": "Game templates: small games that each eat certain kinds of Continuum records. The record page uses this list for \"Play this in <game>\". Generated from the game manifests in maker/manifests/ (node maker/build-templates.ts); edit those. A product on top of Continuum, not part of the spec. See maker/README.md and docs/games.md.",
   "templates": [
     {
       "id": "every-one-counts",
       "name": "Every One Counts",
       "shape": "auto-battler",
-      "about": "A wave battle: your crowd (a pack) against six waves and a boss (a run).",
+      "about": "A wave battle: your crowd (a pack of characters) against six waves and a boss (a run). DRAFT written by Continuum from the game's rules (shared/content.ts, server/packMaker.ts, main 0d62b5a) until the game publishes its own.",
       "eats": [
         {
           "kind": "run",
           "game": "every-one-counts",
-          "when": { "body.pack": "custards", "origin.parent": "short-ref" },
+          "when": {
+            "body.pack": "custards",
+            "origin.parent": "short-ref"
+          },
           "play": "https://ones.suikoi.life/?walrus={blob}",
           "note": "Runs loaded from Walrus play with the Custards pack and the Workshop rules."
         }
@@ -21,35 +23,45 @@
         "walrus:Ym4H26o5r6D6XHTbA9DJhfxOsI6zZSxrUj5V0hbm-rc": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants"
       },
       "config": {
-        "what": "A run: the game's week file (boss, 6 waves of foes, relic pool, new foes as data: art + numbers + an existing move), plus the pack that plays it.",
-        "check": "Every One Counts' validateWeek (rules) and botCheck (bots play it), in its repo.",
+        "what": "pack: A crew of 6-200 playable characters: each a name, art, one ability, one perk and stats. run: A week: a boss, 6 waves of foes (the last with the boss), a relic pool of 3 or more, and new foes or relics as data. relic: An item the crowd can pick between waves: a name, an icon and effects. Goes into a run's relics and pool.",
+        "check": "Pack: packErrors + powerCheck (bots play squads of the pack vs Custards). Run: validateWeek + botCheck (bots play the week). DRAFT: the command is what the game would expose; until it does, Continuum's composer test used an offline copy of these functions.",
         "slots": {
-          "foe": "a creature or monster thing, or a run's foe: name, art (picture/model), size -> r and hp, like -> closest built-in",
-          "wave": "a group of foes; a world's place can name and describe it",
-          "boss": "the biggest foe, or a run's boss",
-          "pack": "an Every One Counts pack record (who you play)"
+          "character": "one record per character: its name, its picture (or a flat render of its model), its behaviors -> ability and perk",
+          "foe": "a creature: name, art, size -> r and hp, behaviors -> move/split/bomb/enrage",
+          "wave": "a group of foes; a world's place can name it and give its tip",
+          "boss": "the biggest foe",
+          "relic": "an item: name, icon, behaviors -> effects"
         }
       },
-      "credit": "Its credits screen lists the run's and pack's origin.author and origin.credit."
+      "credit": "Its credits screen lists each pack's and run's origin.author and origin.credit.",
+      "manifest": "maker/manifests/every-one-counts.game.json"
     },
     {
       "id": "pixel-hop",
       "name": "Pixel Hop",
       "shape": "walk-around",
-      "about": "A side-scroller: walk a world's places, go through its doors, fish where it has a table.",
+      "about": "A side-scroller: walk a world's places, go through its doors, fish where it has a table. Backdrops follow meaning().",
       "eats": [
         {
           "kind": "world",
-          "when": { "body.chunk_of": "absent" },
+          "when": {
+            "body.chunk_of": "absent"
+          },
           "play": "https://codecustard.github.io/continuum/portals/side.html?world={ref}"
         }
       ],
       "config": {
-        "what": "A world record (places, exits, things, doors, tables). Things from other records come in as things with their is/like/model/picture.",
-        "check": "validateWorld (any Continuum library); then load it with ?world=.",
-        "slots": { "place": "a level", "thing": "drawn by like", "door": "a portal to another world", "table": "fishing" }
+        "what": "world: A world record: places, exits, things, doors, tables. Things from other records come in as things with their is/like/model/picture.",
+        "check": "node maker/check/pixel-hop.ts {file}",
+        "slots": {
+          "place": "a level",
+          "thing": "drawn by like (a creature walks, a light glows)",
+          "door": "a portal to another world",
+          "table": "fishing"
+        }
       },
-      "credit": "Shows the world's author; origin.credit on the record page."
+      "credit": "Shows the world's author; origin.credit on the record page.",
+      "manifest": "maker/manifests/pixel-hop.game.json"
     }
   ],
   "rules": [

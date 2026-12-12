@@ -1,0 +1,63 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/codecustard/continuum/blob/main/packages/world/vocab/game-manifest.schema.json",
+ "title": "continuum.game/0: what a game eats and how it plays",
+ "description": "A game describes itself so tools (and agents) can compose content for it: which configs it accepts, which records can feed them, the pieces (behaviors) it has, its budgets, how to check a config, how it shows credit. Lives at continuum.game.json in the game's repo or /.well-known/continuum.game.json on its site. Not part of the record spec. Unknown fields are ignored. docs/games.md.",
+ "type": "object",
+ "required": ["manifest", "game", "name", "eats", "check"],
+ "properties": {
+  "manifest": { "const": "continuum.game/0" },
+  "game": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "description": "The game's slug, as in its records' `game`." },
+  "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+  "about": { "type": "string", "maxLength": 280 },
+  "play": {
+   "type": "array", "maxItems": 16, "description": "Records this game can open directly, and the link for each.",
+   "items": {
+    "type": "object", "required": ["kind", "url"],
+    "properties": {
+     "kind": { "type": "string" },
+     "game": { "type": "string", "description": "Only records of this game." },
+     "when": { "type": "object", "description": "Record path -> value, \"absent\" or \"short-ref\"." },
+     "url": { "type": "string", "pattern": "^https://", "description": "With {blob}, {ref} or {world}." },
+     "note": { "type": "string", "maxLength": 200 }
+    }
+   }
+  },
+  "known": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^https://" }, "description": "ref -> a fixed play link." },
+  "eats": {
+   "type": "array", "minItems": 1, "maxItems": 32, "description": "Config kinds the game accepts.",
+   "items": {
+    "type": "object", "required": ["id", "does", "from"],
+    "properties": {
+     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+     "does": { "type": "string", "maxLength": 200 },
+     "from": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Record kinds (world, thing, pack, run…), or \"like:<noun>\" for things like that." },
+     "schema": { "type": "object", "description": "JSON Schema of the config." },
+     "schema_url": { "type": "string", "pattern": "^https://" },
+     "slots": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Parts of the config a record can fill, in a line each." },
+     "save": { "type": "string", "maxLength": 200, "description": "Where a config goes, and who sees it (private by default)." }
+    }
+   }
+  },
+  "behaviors": {
+   "type": "array", "maxItems": 256, "description": "The game's pieces: what a character, foe or item can do.",
+   "items": {
+    "type": "object", "required": ["id", "does", "suits"],
+    "properties": {
+     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9:._-]{0,63}$" },
+     "does": { "type": "string", "maxLength": 140 },
+     "for": { "type": "array", "items": { "type": "string" }, "description": "Which eats ids (and slots) it applies to, e.g. \"run.foe\"." },
+     "params": { "type": "object", "additionalProperties": { "oneOf": [ { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, { "type": "array", "items": { "type": ["string", "number"] }, "minItems": 1 } ] }, "description": "name -> [min, max] or a list of allowed values." },
+     "cost": { "type": "number", "minimum": 0 },
+     "suits": { "type": "array", "items": { "type": "string" }, "description": "Shared behavior words (vocab/behaviors.json) this piece fits." }
+    }
+   }
+  },
+  "budgets": { "type": "object", "description": "Limits a config must keep, name -> number or [min, max]." },
+  "check": {
+   "type": "object", "description": "How to check a config: returns {ok, problems: [{path, why}], metrics: {...}}.",
+   "properties": { "command": { "type": "string", "description": "Run with {file} replaced by the config's path." }, "url": { "type": "string", "pattern": "^https://" }, "targets": { "type": "object", "description": "metric -> [min, max] a good config lands in." } }
+  },
+  "credit": { "type": "object", "properties": { "where": { "type": "string", "maxLength": 200 } } }
+ }
+}

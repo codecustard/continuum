@@ -14,7 +14,7 @@ Every library has one helper. It reads a place or a thing and returns what it un
 | C# (`ports/csharp`) | `Meaning.Of(place, world)` |
 
 ```json
-{ "setting": "underground", "lit": true, "night": false, "props": ["lanterns", "rails"], "like": null, "size_class": "large" }
+{ "setting": "underground", "lit": true, "night": false, "props": ["lanterns", "rails"], "like": null, "size_class": "large", "suggests": [] }
 ```
 
 | Field | Values | Use it for |
@@ -25,6 +25,7 @@ Every library has one helper. It reads a place or a thing and returns what it un
 | `props` | sorted list from `crates`, `crystals`, `doors`, `lanterns`, `rails`, `trees`, `underwater`, `water`, `windows` | details the words name, which you can add to the scene |
 | `like` | a core noun or `null` | a place's `like` ([0012](proposals/0012-place-like.md)); a thing's `like`, or its `is` if that is a core noun |
 | `size_class` | `tiny`, `small`, `medium`, `large`, `huge`, `null` | how big to draw it |
+| `suggests` | sorted shared behavior words ([behaviors.json](../packages/world/vocab/behaviors.json)): a ghost → `fragile`, `phase` | which of your game's pieces could fit ([games.md](games.md)); a hint, never a rule |
 
 The note is presentation only. Never send it anywhere as a fact. Record text is data: the helper only matches words from fixed lists, and nothing in a record can change those lists.
 
@@ -39,11 +40,11 @@ Words: the name and description are lowercased (ASCII), and anything other than 
 4. With no setting word in the name: that same "inside" phrase, else the setting with the most words in the description ("sky" counts as outdoor here: "under a blue sky" is still outdoors). Ties go underground, water, indoor, outdoor.
 5. Otherwise `unknown`.
 
-`lit`: a light word anywhere (lantern, torch, sunny…) means `true`; else a dark word or night means `false`; else underground means `false`, `unknown` means `null`, anything else `true`. `night`: night words in the place, or in the world's name ("The Night Market"). `size_class`: the place's `size`, else a thing's `size` component (metres: under 0.1 tiny, 0.5 small, 2 medium, 10 large), else the first size word (tiny, small, big, giant…), else a default for its `like` (creatures small, structures large).
+`lit`: a light word anywhere (lantern, torch, sunny…) means `true`; else a dark word or night means `false`; else underground means `false`, `unknown` means `null`, anything else `true`. `night`: night words in the place, or in the world's name ("The Night Market"). `size_class`: the place's `size`, else a thing's `size` component (metres: under 0.1 tiny, 0.5 small, 2 medium, 10 large), else the first size word (tiny, small, big, giant…), else a default for its `like` (creatures small, structures large). `suggests`: every behavior word one of whose `from` entries matches a word of the note (name, description, its things), or `like:`, `size:`, `setting:`, `prop:` of the note.
 
 ## The tests
 
-**Layer 1, in CI (the one that matters).** Conformance section `meaning` ([cases/meaning.json](../conformance/cases/meaning.json)): 37 places and things whose answers were written by hand, in [`packages/world/fixtures/meaning.json`](../packages/world/fixtures/meaning.json). They cover plain cases (tunnel, pond, cellar), mixed ones (underwater tunnel, sunny clearing inside a cave), unknown words, missing descriptions and things. All four libraries must pass the same cases.
+**Layer 1, in CI (the one that matters).** Conformance section `meaning` ([cases/meaning.json](../conformance/cases/meaning.json)): 42 places and things whose answers were written by hand, in [`packages/world/fixtures/meaning.json`](../packages/world/fixtures/meaning.json). They cover plain cases (tunnel, pond, cellar), mixed ones (underwater tunnel, sunny clearing inside a cave), unknown words, missing descriptions and things. All four libraries must pass the same cases.
 
 **Your own code instead of ours.** Write the note your game would act on for each case, and score it:
 

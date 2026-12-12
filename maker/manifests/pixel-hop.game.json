@@ -1,0 +1,27 @@
+{
+ "manifest": "continuum.game/0",
+ "game": "pixel-hop",
+ "name": "Pixel Hop",
+ "about": "A side-scroller: walk a world's places, go through its doors, fish where it has a table. Backdrops follow meaning().",
+ "play": [ { "kind": "world", "when": { "body.chunk_of": "absent" }, "url": "https://codecustard.github.io/continuum/portals/side.html?world={ref}" } ],
+ "eats": [
+  {
+   "id": "world", "does": "A world record: places, exits, things, doors, tables. Things from other records come in as things with their is/like/model/picture.",
+   "from": ["world", "thing"],
+   "slots": { "place": "a level", "thing": "drawn by like (a creature walks, a light glows)", "door": "a portal to another world", "table": "fishing" },
+   "save": "a world record file (publish it if you want others to play it)",
+   "schema_url": "https://github.com/codecustard/continuum/blob/main/docs/world.md"
+  }
+ ],
+ "behaviors": [
+  { "id": "walker", "does": "walks back and forth in its place", "for": ["world.thing"], "suits": ["fast", "slow", "charge", "stomp", "ride"] },
+  { "id": "flyer", "does": "drifts above the floor", "for": ["world.thing"], "suits": ["fly", "phase"] },
+  { "id": "swimmer", "does": "lives in a pool, can be caught from the table", "for": ["world.thing"], "suits": ["swim"] },
+  { "id": "light", "does": "glows; lights a dark place", "for": ["world.thing"], "suits": ["glow", "burn"] },
+  { "id": "sign", "does": "shows its description when you walk by", "for": ["world.thing"], "suits": ["aura"] },
+  { "id": "prize", "does": "a find you can keep (takeout)", "for": ["world.thing"], "suits": ["wear", "lucky"] }
+ ],
+ "budgets": { "world.places": [1, 256], "world.things_per_place": [0, 256] },
+ "check": { "command": "node maker/check/pixel-hop.ts {file}", "targets": { "unknown_settings": [0, 0], "warnings": [0, 3] } },
+ "credit": { "where": "Shows the world's author; origin.credit on the record page." }
+}

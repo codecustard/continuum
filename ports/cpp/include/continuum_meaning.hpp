@@ -18,6 +18,7 @@ struct Meaning {
   std::vector<std::string> props;  // sorted
   std::string like;                // empty: none
   std::string size_class;          // empty: none
+  std::vector<std::string> suggests; // behavior words (behaviors.json), sorted
 };
 
 namespace meaning_detail {
@@ -143,6 +144,18 @@ inline Meaning meaning(const json::Value& item, const json::Value* world = nullp
     for (auto& w : nd) if (!(out.size_class = find(L.size_of, w)).empty()) break;
     if (out.size_class.empty() && !out.like.empty()) out.size_class = D["size_by_like"][out.like].str();
   }
+  // behavior words: a word's `from` matches a word, or like:/size:/setting:/prop: of this note
+  std::set<std::string> bkeys(all.begin(), all.end());
+  if (!out.like.empty()) bkeys.insert("like:" + out.like);
+  if (!out.size_class.empty()) bkeys.insert("size:" + out.size_class);
+  bkeys.insert("setting:" + out.setting);
+  for (auto& p : out.props) bkeys.insert("prop:" + p);
+  std::vector<std::string> names;
+  for (auto& kv : D["behaviors"].fields()) names.push_back(kv.first);
+  std::sort(names.begin(), names.end());
+  for (auto& b : names)
+    for (auto& f : D["behaviors"][b].items())
+      if (bkeys.count(f.str())) { out.suggests.push_back(b); break; }
   return out;
 }
 

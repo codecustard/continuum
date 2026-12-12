@@ -134,6 +134,7 @@ static class Program
                         "like" => (m.Like ?? "") == v.Str(""),
                         "size_class" => (m.SizeClass ?? "") == v.Str(""),
                         "props" => m.Props.SequenceEqual(v.Items.Select(x => x.Str())),
+                        "suggests" => m.Suggests.SequenceEqual(v.Items.Select(x => x.Str())),
                         _ => false,
                     };
                     if (!ok) { Console.WriteLine("        " + c["name"].Str() + ": " + kv.Key); return false; }

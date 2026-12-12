@@ -1,9 +1,9 @@
-// Usage: node bin/validate.ts <record.json> [...] [--report [--ref walrus:<blobId>] [--epoch <end epoch>]]
+// Usage: node bin/validate.ts <record.json | continuum.game.json> [...] [--report [--ref walrus:<blobId>] [--epoch <end epoch>]]
 //   --report: after an ok, print the "What just happened" block (AGENTS.md#what-just-happened) for the user.
 // Checked by `kind`: world (and chunks), thing and encounter (draft 0007) records in full; any other kind (run, pack, takeout…) has a
 // game-defined body, so only its envelope is checked (docs/content.md#limits).
 import { readFileSync } from 'node:fs';
-import { parseWorld, validateThingRecord, validateEncounterRecord, validateEnvelope, whatHappened, LIMITS, type ValidationResult } from '../src/index.ts';
+import { parseWorld, validateThingRecord, validateEncounterRecord, validateEnvelope, validateGameManifest, whatHappened, LIMITS, type ValidationResult } from '../src/index.ts';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -13,6 +13,14 @@ for (const f of files) {
   const text = readFileSync(f, 'utf8');
   let rec: any;
   try { rec = JSON.parse(text); } catch { /* parseWorld reports bad JSON */ }
+  if (rec?.manifest === 'continuum.game/0') { // a game manifest (docs/games.md), not a record
+    const m = validateGameManifest(rec);
+    console.log(`${m.ok ? 'ok  ' : 'FAIL'} ${f} (game manifest)`);
+    for (const e of m.errors) console.log(`  error   ${e.path}: ${e.message}`);
+    for (const w of m.warnings) console.log(`  warning ${w.path}: ${w.message}`);
+    if (!m.ok) bad++;
+    continue;
+  }
   const kind = rec?.kind;
   const other = typeof kind === 'string' && !['world', 'thing', 'encounter'].includes(kind);
   let res: ValidationResult;
