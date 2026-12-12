@@ -38,6 +38,8 @@ jobs:
         run: python3 evals/loop/loop.py --reference && python3 evals/loop/loop.py --empty
       - name: Integration-eval grader passes a good run and fails an empty one and common mistakes
         run: node evals/integration/tools/make-reference.ts >/dev/null && git diff --exit-code evals/integration/reference && python3 evals/integration/run.py --reference
+      - name: Shared-places scenario passes with Pixel Hop and a stand-in game (relay restart, impostor, dropped verb)
+        run: python3 evals/shared-places/run.py --selftest
   ports:
     runs-on: ubuntu-latest
     steps:
