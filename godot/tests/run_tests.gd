@@ -84,6 +84,7 @@ func _run() -> void:
 
 	# safe_text
 	check(C.safe_text("[b]hi[/b]\u0007") == "[lb]b]hi[lb]/b]", "safe_text escapes bbcode, drops control chars")
+	check(C.safe_text("[b]hi\u0007", 80, false) == "[b]hi", "safe_text for a plain Label: no escaping, control chars still dropped")
 	check(C.safe_text("x".repeat(100), 10).length() == 10, "safe_text caps length")
 
 	# SHA-512 (FIPS 180-2 vectors) and Ed25519 (RFC 8032 section 7.1, tests 1-3)

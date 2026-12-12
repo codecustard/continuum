@@ -324,8 +324,9 @@ func _on_relay(m: Dictionary) -> void:
 
 func _visitor(kind: String, m: Dictionary) -> void:
 	var who := str(m.get("player", ""))
-	if who.is_empty() or ContinuumServer.home_server(who) == server_name:
-		return
+	var home := ContinuumServer.home_server(who)
+	if home.is_empty() or home == server_name:
+		return   # not an id@server address, or one of ours
 	if m.has("handle"):
 		m.handle = ContinuumRecords.safe_text(m.handle, 32)
 	match kind:

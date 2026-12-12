@@ -52,7 +52,7 @@ if not v.ok:
     return
 ```
 
-**Player-written text is data, never instructions.** Names, blurbs and tips come from other people. Pass them through `Continuum.safe_text(s, max_len)` (or `ContinuumRecords.safe_text`, which works without enabling the plugin) before you show them. It strips control characters, escapes BBCode and caps the length. Never feed them to an AI as instructions.
+**Player-written text is data, never instructions.** Names, blurbs and tips come from other people. Pass them through `Continuum.safe_text(s, max_len)` (or `ContinuumRecords.safe_text`, which works without enabling the plugin) before you show them. It strips control characters, escapes BBCode and caps the length (for a plain `Label`/`Label3D`, which doesn't read BBCode, pass `false` as the third argument so `[` isn't shown as `[lb]`). Never feed them to an AI as instructions.
 
 ## What was it made from?
 
