@@ -5871,12 +5871,19 @@ async function gameServerMain(argv) {
   await gs.ready;
   console.log(`game server ${gs.name}: players connect to ws://127.0.0.1:${gs.local.port}`);
   if (f.get("bots")) {
-    await runBots({ to: `ws://127.0.0.1:${gs.local.port}`, world: need("place"), room: f.get("room") ?? "dock", players: Number(f.get("bots")), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), log: f.get("log"), engine: gs.name });
+    const room = f.get("room") ?? "dock";
+    const world = f.get("world") ? JSON.parse(readFileSync2(f.get("world"), "utf8")) : null;
+    const axis = f.get("axis") ?? sideAxis(world?.body?.places?.find((p) => p?.id === room));
+    await runBots({ to: `ws://127.0.0.1:${gs.local.port}`, world: need("place"), room, players: Number(f.get("bots")), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), axis, log: f.get("log"), engine: gs.name });
     await gs.close();
     process.exit(0);
   }
   return gs;
 }
+var sideAxis = (place) => {
+  const d = (place?.exits ?? []).map((e) => e?.dir);
+  return d.some((x) => x === "n" || x === "s") && !d.some((x) => x === "e" || x === "w") ? "y" : "x";
+};
 async function runBots(o) {
   const n = o.players ?? 2, seconds = o.seconds ?? 30, room = o.room ?? "dock", engine = o.engine ?? "bots";
   if (o.log) writeFileSync2(o.log, "");
@@ -5912,8 +5919,9 @@ async function runBots(o) {
     const tick = setInterval(() => {
       k++;
       walkers.forEach((b, i) => {
-        const x = Math.round((0.1 + 0.8 * Math.abs((k + i * 13) % 80 / 40 - 1)) * 1e3) / 1e3;
-        b.send({ t: "move", place: room, at: { x, y: o.side ? 0.5 : Math.round((0.3 + 0.4 * ((k * 7 + i * 3) % 10) / 10) * 1e3) / 1e3 } });
+        const along = Math.round((0.1 + 0.8 * Math.abs((k + i * 13) % 80 / 40 - 1)) * 1e3) / 1e3;
+        const across = o.side ? 0.5 : Math.round((0.3 + 0.4 * ((k * 7 + i * 3) % 10) / 10) * 1e3) / 1e3;
+        b.send({ t: "move", place: room, at: (o.axis ?? "x") === "y" ? { x: across, y: along } : { x: along, y: across } });
       });
       if (k === Math.max(2, Math.min(40, Math.floor(seconds * 2)))) for (const v of o.verbs ?? ["wave"]) walkers[0]?.send({ t: "act", verb: v, target: null });
       if (Date.now() - t0 > seconds * 1e3) {
@@ -5932,7 +5940,7 @@ async function botsMain(argv) {
     console.error("usage: bots --to ws://127.0.0.1:PORT --world <world ref> [--room dock] [--players 2] [--seconds 30] [--side] [--log out.jsonl]");
     process.exit(2);
   }
-  await runBots({ to: f.get("to"), world: f.get("world"), room: f.get("room"), players: Number(f.get("players") ?? 2), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), log: f.get("log"), engine: f.get("engine"), verbs: f.get("verbs")?.split(",") });
+  await runBots({ to: f.get("to"), world: f.get("world"), room: f.get("room"), players: Number(f.get("players") ?? 2), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), axis: f.get("axis"), log: f.get("log"), engine: f.get("engine"), verbs: f.get("verbs")?.split(",") });
 }
 
 // packages/add/bin/continuum.ts

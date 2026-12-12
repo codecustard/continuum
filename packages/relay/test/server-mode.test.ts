@@ -144,14 +144,14 @@ test('runBots: test players walk a game server room and log every visitor they s
   try {
     await Promise.all([
       runBots({ to: `ws://127.0.0.1:${a.local.port}`, world: PLACE, players: 2, seconds: 3, log: join(d, 'a.jsonl'), engine: 'birdpals' }),
-      runBots({ to: `ws://127.0.0.1:${b.local.port}`, world: PLACE, players: 2, seconds: 3, side: true, log: join(d, 'b.jsonl'), engine: 'pixel-hop' }),
+      runBots({ to: `ws://127.0.0.1:${b.local.port}`, world: PLACE, players: 2, seconds: 3, side: true, axis: 'y', log: join(d, 'b.jsonl'), engine: 'pixel-hop' }),
     ]);
     const seenByA = rf(join(d, 'a.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     const fromB = seenByA.filter((e) => e.player.endsWith('@pixel-hop'));
     assert.ok(fromB.some((e) => e.t === 'entered' && e.handle === 'bot1'), 'A sees B arrive');
     const moves = fromB.filter((e) => e.t === 'moved');
     assert.ok(moves.length >= 5, 'A sees B move');
-    assert.ok(moves.every((e) => e.at.y === 0.5), "B's side-view players stay on the path line");
+    assert.ok(moves.every((e) => e.at.x === 0.5) && new Set(moves.map((e) => e.at.y)).size > 1, "B's side-view players walk the dock's axis (y) and keep its path line (x = 0.5)");
     assert.ok(fromB.some((e) => e.t === 'acted' && e.verb === 'wave'), 'A sees the wave');
     assert.equal(fromB.filter((e) => e.t === 'exited' && /^u[12]@/.test(e.player)).length, 2, "A sees B's walkers leave");
   } finally { await a.close(); await b.close(); await shared.close?.(); }

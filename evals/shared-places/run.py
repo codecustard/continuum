@@ -135,7 +135,7 @@ def table(run, s):
         md.append(f'| **{o}** | ' + ' | '.join('·' if o == t else cell(s['matrix'][o][t]) for t in names) + ' |')
     md += ['', f'- Out-of-rules verb (`dance`) dropped by the relay: {s["dropped_logged"]} logged; shown anyway: {s["dance_seen"]}; `wave` shown: {s["wave_seen"]}',
            f'- Impostor (pixel-hop name, wrong key) shown by anyone: {s["impostor_shown"]}',
-           '- Pixel Hop → others: side-view line kept (y = 0.5): ' + ', '.join(f'{o} {s["matrix"][o]["pixel-hop"]["side_view_line"]}' for o in names if o != 'pixel-hop'),
+           '- Pixel Hop → others: side-view path line kept (dock runs N–S: x = 0.5): ' + ', '.join(f'{o} {s["matrix"][o]["pixel-hop"]["side_view_line"]}' for o in names if o != 'pixel-hop'),
            '- Latency Pixel Hop → observer (p50 ms): ' + ', '.join(f'{o} {s["matrix"][o]["pixel-hop"]["latency_ms_p50"]}' for o in names if o != 'pixel-hop'),
            '- Doors shown: ' + ', '.join(f'{o} {[(d.get("id"), d.get("shown_as")) for d in v]}' for o, v in s['doors'].items() if v), '']
     for gid, e in s.get('games', {}).items():
