@@ -6,7 +6,7 @@ Plain-word definitions. The first table is records and worlds (what most games u
 
 | Term | Meaning |
 | --- | --- |
-| **Content record** | A JSON document (`continuum.content/0`) any game can load: an envelope (game, kind, id, name, origin, published, license) and a body. Stored on Walrus; untrusted until you check it. See [content.md](content.md). |
+| **Content record** | A JSON document (`continuum.content/0`) any game can load: an envelope (game, kind, id, name, origin, published, license) and a body. Published on Walrus or any https URL; untrusted until you check it. See [content.md](content.md). |
 | **World** | A record of kind `world`: places joined by exits, things in them, doors in, optional outcome tables. Says what is there, not how it looks. See [world.md](world.md). |
 | **Place** | One area of a world, with a size (small, medium, large). |
 | **Thing** | Something in a place, or a record of kind `thing` on its own: what it `is` (a word), what it's `like` (a core noun), a description, optional components. |
@@ -15,7 +15,13 @@ Plain-word definitions. The first table is records and worlds (what most games u
 | **Chunk** | More places for a big world, in a separate record loaded on demand. |
 | **Roll** | `continuum.roll/0`: the same seed gives the same outcome from a world's table in every engine. See [roll.md](roll.md). |
 | **Take-out** | A record of something a visitor took home from a world (a catch), with the roll that made it, so any game can check it. See [takeout.md](takeout.md). |
-| **Relay** | An optional server where players from different engines meet in one world; it can pick and sign fair seeds. See [relay.md](relay.md). |
+| **Relay** | An optional server where players from different engines meet in one world; it can pick and sign fair seeds. Two modes: peer (each client joins) and server (a game's own server joins and speaks for its players). See [relay.md](relay.md). |
+| **Watch** | Following a shared place through the relay without joining: no key, never shown, sees everyone there. See [relay.md](relay.md#watch). |
+| **Feed** | A `continuum.feed/0` file listing a publisher's records, registered once so the catalog picks up new ones without a pull request each. See [feeds.md](feeds.md). |
+| **Game manifest** | A `continuum.game/0` file a game publishes (in its repo or at `/.well-known/continuum.game.json`): what it eats, its pieces, how to check a config. Not a record. See [games.md](games.md). |
+| **Meaning** | `meaning()`: what a place or thing says it is (setting, light, props, size, suggested behaviours), read from its words by every library. Library data, not spec. See [meaning.md](meaning.md). |
+| **Credit** | `origin.credit`: a list of people and sources to credit beyond the author and parent. See [content.md](content.md#credit). |
+| **Picture** | The `picture` component (draft 0009): a 2D image and alt text for a thing. |
 | **Vocabulary** | The small list of shared words (nouns, verbs, components); games add namespaced words of their own. See [vocabulary.md](vocabulary.md). |
 | **Levels** | Reader, Roller, Publisher: what an implementation must pass in the conformance kit for each goal. |
 
@@ -64,3 +70,4 @@ Plain-word definitions. The first table is records and worlds (what most games u
 | **Derive** | `body.derive` in a take-out: the world and roll it came from | `provenance::derive`, the Move call that records verified provenance |
 | **Levels** | Reader, Roller, Publisher (conformance) | Levels 0–3 of joining the standard ([integrating.md](sui/integrating.md)) |
 | **Chunk** | Extra places of a world, in their own record | Not used (but in a voxel game it usually means a cube of terrain) |
+| **Manifest** | A game manifest (`continuum.game/0`): what a game eats and how to check it | The Sui manifest: a game's on-chain description of its slots ([standard.md](sui/standard.md)) |

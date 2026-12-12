@@ -1,14 +1,14 @@
 # Continuum
 
-> An open standard (MIT) for games that build on each other. A level, character or whole world made in one game can be loaded, drawn its own way and remixed in another, with credit that follows it. Content is plain JSON records on Walrus; worlds are described by meaning (places, things, doors, outcome tables), not geometry; shared outcomes come from a deterministic roll every engine agrees on; the credit trail lives on Sui. Testnet. No token.
+> An open standard (MIT) for games that build on each other. A level, character or whole world made in one game can be loaded, drawn its own way and remixed in another, with credit that follows it. Content is plain JSON records anyone can fetch over https (published on Walrus testnet, or any https URL); worlds are described by meaning (places, things, doors, outcome tables), not geometry; shared outcomes come from a deterministic roll every engine agrees on; credit travels in each record. Any chain or none.
 
-Agents: start with AGENTS.md. If your user just asked you to "add Continuum to my game", follow its section "You were just pointed here": do what your user wants Continuum for (ask once if they didn't say), using only the pieces it needs; with no goal, share one object: show another game's thing (the Little lighthouse) in their game, and turn one of theirs into a valid thing record. Pass the conformance sections that goal uses, then report. Loading, publishing and rolls need no particular chain; only verified credit uses Sui. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
+Agents: start with AGENTS.md. If your user just asked you to "add Continuum to my game", follow its section "You were just pointed here": do what your user wants Continuum for (ask once if they didn't say), using only the pieces it needs; with no goal, share one object: show another game's thing (the Little lighthouse) in their game, and turn one of theirs into a valid thing record. Pass the conformance sections that goal uses, then report. Loading, publishing and rolls need no particular chain. Compatibility is defined by the conformance kit: pass its cases and other games agree with you.
 
 ## Start
+- [Start here](https://raw.githubusercontent.com/codecustard/continuum/main/docs/start.md): the idea in one page, your first test, the three levels
 - [AGENTS.md](https://raw.githubusercontent.com/codecustard/continuum/main/AGENTS.md): guide for agents connecting a game or improving the repo
-- [Concepts](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/concepts.md): the idea with one running example
+- [Conformance kit](https://raw.githubusercontent.com/codecustard/continuum/main/conformance/README.md): language-neutral cases, which sections each library passes, how to run them
 - [Adding portals to a game](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/integrate-a-game/portals.md): step by step, with checks
-- [Conformance kit](https://raw.githubusercontent.com/codecustard/continuum/main/conformance/README.md): language-neutral cases and how to run them
 
 ## Spec
 - [Content records](https://raw.githubusercontent.com/codecustard/continuum/main/docs/content.md): the continuum.content/0 envelope, references, credit
@@ -16,8 +16,10 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [Vocabulary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/vocabulary.md): the shared nouns, verbs and components
 - [Rolls](https://raw.githubusercontent.com/codecustard/continuum/main/docs/roll.md): continuum.roll/0, deterministic outcomes
 - [Take-outs](https://raw.githubusercontent.com/codecustard/continuum/main/docs/takeout.md): taking things home from another world
-- [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): live play and signed fair seeds (optional)
-- [The standard on Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/standard.md): open slots, provenance, manifest
+- [Feeds](https://raw.githubusercontent.com/codecustard/continuum/main/docs/feeds.md): get many records listed without a PR each
+- [Game manifests](https://raw.githubusercontent.com/codecustard/continuum/main/docs/games.md): say what your game eats, so others can compose content for it
+- [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): live play, peer and server mode, signed fair seeds (optional)
+- [Optional: Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/standard.md): verified credit on Sui testnet
 
 ## Grid games
 - [Layout on a grid](https://raw.githubusercontent.com/codecustard/continuum/main/docs/layout.md): continuum.layout/0, which cells get what, for block/voxel/tile games
@@ -29,8 +31,9 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [Example world: The Lantern Mine](https://raw.githubusercontent.com/codecustard/continuum/main/examples/worlds/lantern-mine.world.json) (CC-BY-4.0)
 
 ## Implementations
-Start from the prebuilt one for your language (C++: the header; Godot: the addon; web: the reference); your own is fine if it passes the conformance kit.
+Start from the prebuilt one for your language (C++: the header; C#: the library; Godot: the addon; web: the reference); your own is fine if it passes the conformance kit.
 - [C++ header](https://raw.githubusercontent.com/codecustard/continuum/main/ports/cpp/include/continuum.hpp)
+- [C# for Unity and .NET](https://github.com/codecustard/continuum/tree/main/ports/csharp)
 - [Reference (TypeScript)](https://github.com/codecustard/continuum/tree/main/packages/world)
 - [Godot addon](https://raw.githubusercontent.com/codecustard/continuum/main/docs/godot.md)
 - [MCP server](https://github.com/codecustard/continuum/tree/main/packages/mcp)
@@ -42,6 +45,8 @@ Start from the prebuilt one for your language (C++: the header; Godot: the addon
 - [propose-a-spec-change](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md)
 - [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
 - [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
+- [use-continuum-records](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/use-continuum-records/SKILL.md): bring other games' records into a game, with license and credit
+- [compose-for-a-game](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/compose-for-a-game/SKILL.md)
 - [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md): a world from a description, no game needed
 
 ## Contributing
@@ -51,5 +56,5 @@ Start from the prebuilt one for your language (C++: the header; Godot: the addon
 
 ## Optional
 - [Glossary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/glossary.md)
-- [FAQ](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/faq.md)
+- [Sui concepts and FAQ](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/concepts.md)
 - [Decisions](https://raw.githubusercontent.com/codecustard/continuum/main/docs/decisions.md)

@@ -2,6 +2,42 @@
 
 Newest first. One line of why each.
 
+## 2026-12-12
+
+After a second architecture audit (private), the fix list. Each step goes through CI before merging.
+
+- **One rule for drafts.** A draft is never an error. 0011 (`origin.credit`) and 0012 (`place.like`) are accepted, now that C++ and C# check them the same way as the reference. 0009 (`picture`) stays a draft: its problems are warnings, in its own optional `picture` conformance section. An unknown place `like` is an error, like an unknown thing `like`, unless the record's vocab is newer. The draft flag path in the MCP server is gone.
+- **Refs are data, never shell.** One safe character set for refs and URLs ([content.md](content.md#refs-and-urls-safe-characters)); the catalog, feeds, `add`, the hub's copy command and the Godot dock refuse or quote anything else. `add` keeps assets in `assets/`, refuses reserved names, caps downloads and checks file signatures. Run a game's `check.command` only from a manifest in your own repo.
+- **Read a game's own manifest, don't copy it.** `maker/templates.json` is built from Every One Counts' published `/.well-known/continuum.game.json`, pinned by hash; our draft copy is gone.
+- **A smaller front door.** `llms.txt` starts at [start.md](start.md); one library table; one relay doc with two modes ([relay.md](relay.md)); decisions and the glossary are current.
+- **Pin what can change.** Every https feed entry needs a `hash`; a feed's publisher must be listed for its game in `publishers.json`.
+- **Later:** at the January re-store, the lighthouse is republished with `up: "z"` and the catalog gets a "latest" override; the encounter kind (0007) parks then unless a game publishes one and another reads one.
+- **Feeds** ([feeds.md](feeds.md)): get a game's records listed without a pull request each. `npx continuum validate` and `feed` work with no clone, and the record page checks pasted JSON, files or a folder.
+
+## 2026-12-11
+
+- **Shared places that stay up.** Server mode gained watch mode (anyone can watch a place without a key), fresh-join nonces, heartbeats on both sides, and visitors that exit when the line drops; the 0010 amendment is accepted. Everything runs with `npx` (relay, keygen, game server, test players).
+- **What a record says it is, in every library.** `meaning()` reads a place's or thing's setting, light, props and size from its words, in TypeScript, Godot, C++ and C#; it also suggests shared behaviour words. Library data, not spec.
+- **Game manifests** (`continuum.game/0`, [games.md](games.md)): a game says what it eats, which of its pieces suit which behaviour, and how to check a config; the compose-for-a-game skill uses it.
+- **One `add` step** (CLI, MCP, skill, Godot dock): bring a record into a game with its license checked, its version pinned, its art and credit saved, and a mapping stub.
+- **Drafts:** 0011 (`origin.credit`) and 0012 (`place.like`).
+- **Evals on real open-source games** (integration, shared places), run by fresh agents with only the public repo; their friction drove the fixes above.
+
+## 2026-12-08 to 12-09
+
+- **Prebuilt first, your own way allowed.** Each language has a library to start from, and an integration should be the library plus a few hundred lines of mapping. The C++ header writes thing records and `.vox`/`.glb`, reads them back into voxels, reads encounters, fetches and publishes through your own HTTP function, and has server mode with its own Ed25519; `continuum_ws.hpp` is an optional WebSocket client. A C# library for Unity and .NET does the same. The Godot addon has server mode in pure GDScript.
+- **Server mode for the relay** (draft 0010): an MMO's own server joins a shared place and speaks for its players.
+- **Make it understandable:** the What just happened report, the record page, the enemy recipe.
+- **Draft 0009:** a shared `picture` component (a 2D image and alt text).
+- **Re-stored** our Walrus records to epoch 659 (about Jan 31, 2027).
+
+## 2026-12-04 to 12-07
+
+- **Draft 0007:** a shared `encounter` kind (waves of creatures), with the reference, Godot and conformance cases.
+- **Every One Counts** published a pack and a run; both are in the catalog.
+- **Draft 0001** was tried as a demo and parked again.
+- **Make-a-world friction** fixed (in/out exits, missing positions, counts, preview); the portals demo lines its three views up.
+
 ## 2026-12-03
 
 After an architecture audit (private), the fix-now list. Each step went through CI before merging.
