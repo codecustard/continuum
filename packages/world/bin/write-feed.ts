@@ -36,7 +36,7 @@ export function writeFeed(folder: string, opts: { publisher: string; game: strin
   return { out, records: records.length, skipped };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (/[\\/]write-feed\.ts$/.test(process.argv[1] ?? "")) {
   const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
   const folder = process.argv[2];
   const publisher = arg('--publisher'), game = arg('--game');

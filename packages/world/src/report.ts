@@ -1,7 +1,7 @@
 // "What just happened": the short, plain report every publish or import ends with (AGENTS.md#what-just-happened).
 // One block, five lines, so a developer who didn't watch their agent work can see what was made, where it is, and
 // how another game would use it.
-import { validateWorld, validateThingRecord, validateEncounterRecord, validateEnvelope } from './validate.ts';
+import { validateWorld, validateThingRecord, validateEncounterRecord, validateEnvelope, parseWorld, LIMITS, type ValidationResult } from './validate.ts';
 import { reuseOf } from './license.ts';
 
 export const RECORD_PAGE = 'https://codecustard.github.io/continuum/hub/record.html';
@@ -17,6 +17,26 @@ const EPOCH_ANCHOR = { epoch: 606, day: Date.UTC(2026, 11, 8) };
 export function epochDate(epoch: number): string {
   const d = new Date(EPOCH_ANCHOR.day + (epoch - EPOCH_ANCHOR.epoch) * 86_400_000);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+/**
+ * A record's text, checked exactly as `validate.ts` (and `npx … validate`) checks it: worlds and chunks, things and
+ * encounters in full, with the size cap; any other kind (run, pack, takeout…) has a game-defined body, so only its
+ * envelope. The record page uses this too, so the browser and the CLI agree.
+ */
+export function checkRecordText(text: string): ValidationResult & { note: string } {
+  let rec: any;
+  try { rec = JSON.parse(text); } catch { /* parseWorld reports bad JSON */ }
+  const kind = rec?.kind;
+  const other = typeof kind === 'string' && !['world', 'thing', 'encounter'].includes(kind);
+  const over = new TextEncoder().encode(text).length > LIMITS.bytes;
+  const tooBig: ValidationResult = { ok: false, errors: [{ path: '$', message: `record is over ${LIMITS.bytes} bytes` }], warnings: [] };
+  const res = kind === 'thing' ? validateThingRecord(rec)
+    : kind === 'encounter' ? (over ? tooBig : validateEncounterRecord(rec))
+    : other ? (over ? tooBig : validateEnvelope(rec))
+    : parseWorld(text);
+  const note = kind === 'thing' || kind === 'encounter' ? ` (${kind})` : other ? ` (${kind}: envelope only, the body is game-defined)` : '';
+  return { ok: res.ok, errors: res.errors, warnings: res.warnings, note };
 }
 
 /** Checks any continuum.content/0 record with the most specific check its kind has. */

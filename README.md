@@ -33,6 +33,8 @@ npm test
 node packages/world/bin/validate.ts record.json
 ```
 
+No clone: `npx -y github:codecustard/continuum validate <files or folder>`, or drop a folder on the [record page](https://codecustard.github.io/continuum/hub/record.html). Many records from one game? List them in a [feed](docs/feeds.md) and they're listed in the catalog without a pull request each.
+
 ## Optional: credit on Sui
 
 A record's `parent` is a claim. For credit that can't be faked, a record can also get a small Sui object whose parent link the chain verifies, and games can attach data to each other's Sui objects. Not needed for anything above. See [`docs/sui/`](docs/sui/README.md).

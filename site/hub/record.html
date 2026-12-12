@@ -65,13 +65,14 @@ label{font-weight:700;font-size:14px}
 <main class="wrap">
   <div>
     <h1>Look up a record</h1>
-    <p class="small" style="margin-top:6px">Paste what your agent made or loaded. Records aren't checked by anyone first: this page shows what's in them.</p>
+    <p class="small" style="margin-top:6px">Paste what your agent made or loaded. Records aren't checked by anyone first: this page shows what's in them. To check a whole folder (records and a feed), open or drop it here: it runs the same check as <code>npx -y github:codecustard/continuum validate</code>, in your browser.</p>
   </div>
   <form id="f">
     <label class="sr" for="q" hidden>Reference</label>
-    <input id="q" type="text" placeholder="Paste a record link" autocomplete="off" spellcheck="false">
+    <input id="q" type="text" placeholder="Paste a record link, or a record's JSON" autocomplete="off" spellcheck="false">
     <button class="btn koi" type="submit">Look it up</button>
-    <label class="file">or open a file <input id="file" type="file" accept=".json,application/json"></label>
+    <label class="file">or open files <input id="file" type="file" accept=".json,application/json" multiple></label>
+    <label class="file">or a folder <input id="dir" type="file" webkitdirectory multiple></label>
   </form>
   <div id="out"><p class="small">Try the <a href="?ref=walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac">Little lighthouse</a>, a sculpture a player carved in another game.</p></div>
 </main>
