@@ -94,6 +94,9 @@ export type RelayOptions = {
   /** Server mode, for testing: log each visitor act not forwarded to a server because its visitor rules
    *  don't list the verb (otherwise only absence shows it). */
   logDropped?: boolean;
+  /** Ping every connection this often (ms); one that hasn't answered the last ping is dropped, so a frozen game
+   *  server's players leave (`exited`) instead of standing still forever. Default 10000; 0 turns it off. */
+  heartbeatMs?: number;
   /** For a game server's own local relay: told about its clients, so it can carry them to a shared place. */
   bridge?: Bridge;
 };
@@ -252,7 +255,21 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     }
   }
 
+  // heartbeat: a connection that stops answering pings (frozen host, pulled cable) is closed like any other,
+  // so its players exit for everyone
+  const alive = new WeakMap<WebSocket, boolean>();
+  const beatMs = opts.heartbeatMs ?? 10_000;
+  const beat = beatMs > 0 ? setInterval(() => {
+    for (const ws of wss.clients) {
+      if (alive.get(ws) === false) { log(`no answer to ping: dropping a connection`); ws.terminate(); continue; }
+      alive.set(ws, false);
+      try { ws.ping(); } catch {}
+    }
+  }, beatMs) : undefined;
+  beat?.unref?.();
   wss.on('connection', (ws) => {
+    alive.set(ws, true);
+    ws.on('pong', () => alive.set(ws, true));
     const c: Conn = { ws, player: null, world: null, tokens: LIMITS.msgsPerSecond, last: Date.now(), muted: new Set() };
     const fail = (why: string) => send(c, { t: 'error', error: why });
 
@@ -415,6 +432,7 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     visitors,
     close: () =>
       new Promise<void>((ok) => {
+        if (beat) clearInterval(beat);
         for (const client of wss.clients) client.terminate();
         wss.close(() => server.close(() => ok()));
       }),

@@ -156,3 +156,26 @@ test('runBots: test players walk a game server room and log every visitor they s
     assert.equal(fromB.filter((e) => e.t === 'exited' && /^u[12]@/.test(e.player)).length, 2, "A sees B's walkers leave");
   } finally { await a.close(); await b.close(); await shared.close?.(); }
 });
+
+test('heartbeat: a game server that stops answering pings is dropped, and its players exit for everyone', async () => {
+  const ka = generateKeyPairSync('ed25519'), kb = generateKeyPairSync('ed25519');
+  const shared = await startRelay({ heartbeatMs: 200, places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }, { name: 'frozen', key: pub(kb) }] }] });
+  const env = (from: string, key: any, n: number, body: object) => {
+    const e: any = { v: 'continuum.server/0', place: PLACE, from, n, at: new Date().toISOString(), body: JSON.stringify(body) };
+    e.sig = sign(null, Buffer.from(serverMessage(e)), key.privateKey).toString('base64url');
+    return e;
+  };
+  // "frozen" never answers pings (a stuck host); "birdpals" is a normal client and does
+  const frozen = new WebSocket(`ws://127.0.0.1:${shared.port}`, { autoPong: false } as any);
+  const ok = client(shared.port);
+  try {
+    await new Promise((r) => frozen.on('open', r)); await ok.open;
+    ok.send(env('birdpals', ka, 0, { t: 'join', visitors: [] }));
+    assert.ok(await ok.until((m) => m.t === 'welcome'));
+    frozen.send(JSON.stringify(env('frozen', kb, 0, { t: 'join', visitors: [] })));
+    frozen.send(JSON.stringify(env('frozen', kb, 1, { t: 'enter', player: 'ice', handle: 'ice' })));
+    assert.ok(await ok.until((m) => m.t === 'entered' && m.player === 'ice@frozen'), 'the frozen server\'s player arrives');
+    assert.ok(await ok.until((m) => m.t === 'exited' && m.player === 'ice@frozen', 2000), 'and leaves once its server stops answering pings');
+    assert.equal(ok.ws.readyState, WebSocket.OPEN, 'a server that answers stays connected');
+  } finally { frozen.terminate(); ok.ws.close(); await shared.close(); }
+});

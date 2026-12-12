@@ -30,6 +30,11 @@ signal disconnected(code: int)
 @export var reconnect_max := 30.0
 @export var move_min_step := 0.005  ## a move closer than this to the last one sent is skipped
 @export var use_thread := true      ## sign on a thread (~20 ms a sign); off: sign in _process
+## Seconds between WebSocket pings; a relay that stops answering (frozen, unplugged, never closed) is dropped and
+## retried. 0: off.
+@export var heartbeat := 5.0
+## Not welcomed this many seconds after connecting (handshake stuck, join refused): drop and retry.
+@export var join_timeout := 10.0
 
 var relay_url := ""
 var place := ""
@@ -47,7 +52,9 @@ var _gen := 0                       # connection generation: n restarts per conn
 var _n := 0
 var _wait := 0.0
 var _backoff := 1.0
-var _reported := false              # disconnected already emitted for this connection
+var _reported := false              # disconnected already emitted since we were last welcomed
+var _since := 0.0                   # seconds since this connection attempt started
+var _seen := {}                     # visitor address -> true: visitors you've been told about (entered, not exited)
 var _players := {}                  # your player id -> {handle, look, place, at}
 var _thread: Thread
 var _mutex := Mutex.new()
@@ -161,9 +168,21 @@ func _connect() -> void:
 	_n = 0
 	joined = false
 	_wait = 0.0
-	_reported = false
+	_since = 0.0
 	_ws = WebSocketPeer.new()
+	_ws.heartbeat_interval = heartbeat
 	_ws.connect_to_url(relay_url)
+
+
+## The line to the relay is gone: every visitor you were shown leaves (no frozen visitors), once.
+func _lost(code: int) -> void:
+	joined = false
+	for who in _seen.keys():
+		exited.emit({"t": "exited", "player": who, "lost": true})
+	_seen.clear()
+	if not _reported:
+		_reported = true
+		disconnected.emit(code)
 
 
 func _close() -> void:
@@ -179,10 +198,7 @@ func _process(delta: float) -> void:
 	_ws.poll()
 	var st := _ws.get_ready_state()
 	if st == WebSocketPeer.STATE_CLOSED:
-		joined = false
-		if not _reported:
-			_reported = true
-			disconnected.emit(_ws.get_close_code())
+		_lost(_ws.get_close_code())
 		if not _on or _stopping:
 			_on = false
 			return
@@ -191,6 +207,13 @@ func _process(delta: float) -> void:
 			_backoff = minf(_backoff * 2.0, reconnect_max)
 			_connect()
 		return
+	if not joined and not _stopping:
+		_since += delta
+		if _since > join_timeout:
+			push_warning("ContinuumServerLink: no welcome from %s after %.0f s; retrying" % [relay_url, join_timeout])
+			_ws.close(4000, "no welcome")
+			_ws = WebSocketPeer.new()   # reads as closed: reported, then retried with backoff
+			return
 	if st != WebSocketPeer.STATE_OPEN:
 		return
 	if _n == 0:
@@ -276,6 +299,7 @@ func _on_relay(m: Dictionary) -> void:
 	match m.get("t"):
 		"welcome":
 			joined = true
+			_reported = false
 			_backoff = reconnect_min
 			welcome.emit(m)
 			for p in m.get("players", []):
@@ -305,10 +329,18 @@ func _visitor(kind: String, m: Dictionary) -> void:
 	if m.has("handle"):
 		m.handle = ContinuumRecords.safe_text(m.handle, 32)
 	match kind:
-		"entered": entered.emit(m)
-		"moved": moved.emit(m)
-		"exited": exited.emit(m)
-		"acted": acted.emit(m)
+		"entered":
+			_seen[who] = true
+			entered.emit(m)
+		"moved":
+			if _seen.has(who):   # never a visitor you weren't told arrived
+				moved.emit(m)
+		"exited":
+			if _seen.erase(who):
+				exited.emit(m)
+		"acted":
+			if _seen.has(who):
+				acted.emit(m)
 
 
 func _enter_msg(id: String) -> Dictionary:
