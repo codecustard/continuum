@@ -2,8 +2,8 @@
 // Each server speaks for its own players, signs what it sends, and says which verbs it accepts from visitors.
 // These are the pure rules both a relay and a game server apply; packages/relay uses them.
 
-/** A shared place's list of the game servers allowed in it (continuum.place/0). */
-export type PlaceList = { schema: 'continuum.place/0'; place: string; servers: { name: string; key: string }[] };
+/** A shared place's list of the game servers allowed in it (continuum.place/0). `watch: false`: nobody may watch it. */
+export type PlaceList = { schema: 'continuum.place/0'; place: string; servers: { name: string; key: string }[]; watch?: boolean };
 
 /** What a server sends: a signed envelope around one message (`body`, JSON text). */
 export type ServerEnvelope = { v: 'continuum.server/0'; place: string; from: string; n: number; at: string; body: string; sig?: string };

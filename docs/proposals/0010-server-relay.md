@@ -101,6 +101,7 @@ The cheapest way for a game to show a shared place: a connection **with no key**
 - It can send nothing more: any other message gets `error: "a watcher sends nothing"` and goes nowhere.
 - It is **never shown**: not in `welcome.players`, not in `servers`, never `entered`. Servers can't tell it is there.
 - The relay operator can turn watching off (`--no-watch`: `error: "watching is off on this relay"`) and caps watchers per place (`--max-watchers`, default 64: `error: "too many watchers"`).
+- Added Dec 12 (audit): a place list can turn watching off for its place (`"watch": false`: `error: "watching is off for this place"`), and the relay caps watchers per network address across places (`--max-watchers-per-address`, default 4: `error: "too many watchers from your address"`). Watchers are anonymous and see every handle in the place.
 - No per-install keys and no companion server: a single-player or client-only game can show who is in the place. To be **seen**, a game still needs a game server and a key.
 
 ### Fresh joins: a nonce per connection
