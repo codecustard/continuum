@@ -33,7 +33,7 @@ const VERBS := ["go", "look", "talk", "say", "give", "take", "drop", "use", "ope
 const SHARED_COMPONENTS := ["size", "holdable", "owner", "model", "picture"]
 const DIRS := ["n", "e", "s", "w", "up", "down", "in", "out"]
 const SIZES := ["small", "medium", "large"]
-## Draft 0012: core place nouns for a place's optional `like`, each with its setting (generated: meaning_data.gd).
+## 0012 (accepted): core place nouns for a place's optional `like`, each with its setting (generated: meaning_data.gd).
 const _MD := preload("meaning_data.gd")
 
 
@@ -233,12 +233,16 @@ static func world(rec) -> Dictionary:
 			c._description(pl, p)
 			if not (pl.get("size") in SIZES):
 				c._err(p + ".size", "must be small, medium or large")
-			# optional (draft 0012): what kind of place, as a core place noun; unknown words are ignored
+			# optional (0012): what kind of place, as a core place noun. The same rule as a thing's like:
+			# an unknown word is an error, unless the record was written against a newer vocabulary (then ignored)
 			if pl.has("like"):
 				if typeof(pl.like) != TYPE_STRING or not c._m(pl.like, P_SLUG):
 					c._err(p + ".like", "must be a core place noun (a bare word like tunnel, room, field)")
 				elif not _MD.DATA.places.has(pl.like):
-					c._warn(p + ".like", "not a core place noun in this vocabulary version (ignored)")
+					if c.newer_vocab:
+						c._warn(p + ".like", "not a core place noun in this vocabulary version (ignored)")
+					else:
+						c._err(p + ".like", "not a core place noun")
 			c._hints(pl, "hints", p + ".hints")
 			if pl.has("things"):
 				if typeof(pl.things) != TYPE_ARRAY:
@@ -714,16 +718,17 @@ func _model(d: Dictionary, p: String) -> void:
 		_err(p + ".up", "must be \"y\" or \"z\"")
 
 
-## picture (draft 0009): a 2D image with alt text.
+## picture (draft 0009, not accepted): a 2D image with alt text. A draft is never an error: problems are
+## warnings, and a reader ignores a picture that has any.
 func _picture(d: Dictionary, p: String) -> void:
 	var v = d.get("image")
 	if typeof(v) != TYPE_STRING or v.is_empty() or _len16(v) > 1024:
-		_err(p + ".image", "required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)")
+		_warn(p + ".image", "picture (draft 0009) ignored: image must be an asset name or a walrus:/https: reference")
 	elif not _m(v, P_MODEL_REF) and assets != null and not assets.has(v):
-		_err(p + ".image", "\"%s\" is not in the record's assets" % v)
+		_warn(p + ".image", "picture (draft 0009) ignored: \"%s\" is not in the record's assets" % v)
 	var a = d.get("alt")
 	if typeof(a) != TYPE_STRING or a.strip_edges().is_empty() or _len16(a) > 240:
-		_err(p + ".alt", "required: what the picture shows, in words (1 to 240 characters)")
+		_warn(p + ".alt", "picture (draft 0009) ignored: alt must say what the picture shows (1 to 240 characters)")
 
 
 ## `is` and `like` (a core noun, required when `is` isn't one): shared by things and encounter creatures.

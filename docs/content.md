@@ -123,7 +123,7 @@ Same shape as Every One Counts' `origin` (`shared/origin.ts`):
 | `author` | Who made it: a **pseudonymous handle** (Every One Counts uses `p-` + 12 hex, derived from the player ID with a server secret), the studio's name, or a Sui address **only if the player signed with that wallet**. Never a raw player or guest ID: records are public and permanent. Not verified. No server? Derive the handle with a random salt kept on the device (not from the name alone, which anyone could guess). |
 | `parent` | What it was **made from** (remixed, built on, caught in), as a reference (below), or `null` for an original. Never the previous version of the same record: that's `supersedes`. |
 | `supersedes` | Optional. The exact version this record replaces ([versions](#versions)). |
-| `credit` | Optional (draft [0011](proposals/0011-credit.md)). Others to credit: a list (below). |
+| `credit` | Optional ([0011](proposals/0011-credit.md)). Others to credit: a list (below). |
 | `game` | The game where it was **made**. Usually the same as the envelope's `game`; differs when one game republishes another game's content. |
 
 ### References (`parent`)
@@ -259,7 +259,7 @@ One table for every reader and every port. Conformance section [`caps`](../confo
 | `name` (record, place, thing) | 120 |
 | `origin.author` | 128 |
 | A reference (`parent`, `supersedes`, a chunk's `ref`) | 1–256 |
-| `origin.credit` (draft 0011) | 16 entries; `name` 1–120, `role` 40, `link` 256 |
+| `origin.credit` (0011) | 16 entries; `name` 1–120, `role` 40, `link` 256 |
 | `description` | 2,000 |
 | `hints.mood`, `hints.style` | 200 each; `hints.palette`: 16 colours |
 | Places per world · things per place · exits per place · doors · entries per table | 256 · 256 · 32 · 64 · 64 |

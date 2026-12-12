@@ -52,6 +52,16 @@ namespace Continuum
         enum Word { Core, Extension, UnknownCore, Malformed }
         static readonly HashSet<string> Nouns = new HashSet<string> { "place", "exit", "door", "ground", "water", "path", "structure", "plant", "rock", "item", "creature", "npc", "container", "seat", "light", "sign" };
         static readonly HashSet<string> Verbs = new HashSet<string> { "go", "look", "talk", "say", "give", "take", "drop", "use", "open", "sit", "fish", "fight", "trade", "wave", "enter" };
+        public const string CreditLink = @"walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64}|https://\S+|[a-z0-9][a-z0-9-]{0,63}/[a-z0-9][a-z0-9-]{0,63}:\S+";
+        /// <summary>0011: is this a credit entry's link (walrus:, sui:0x…, game/kind:id or https://)?</summary>
+        public static bool CreditLinkOk(string s) => s != null && Re.Match(s, CreditLink);
+        /// <summary>0012: the core place nouns and the setting each one names.</summary>
+        public static readonly Dictionary<string, string> CorePlaces = new Dictionary<string, string> {
+            { "field", "outdoor" }, { "forest", "outdoor" }, { "garden", "outdoor" }, { "street", "outdoor" }, { "square", "outdoor" }, { "shore", "outdoor" }, { "dock", "outdoor" }, { "hill", "outdoor" },
+            { "room", "indoor" }, { "hall", "indoor" }, { "shop", "indoor" }, { "stairs", "indoor" }, { "cave", "underground" }, { "tunnel", "underground" }, { "mine", "underground" }, { "cellar", "underground" },
+            { "underwater", "water" }, { "pond", "water" }, { "lake", "water" }, { "sea", "water" }, { "sky", "sky" } };
+        /// <summary>A place's setting from its `like` (0012), or null if it names none we know.</summary>
+        public static string PlaceSetting(Json place) { var l = place?.Get("like"); return l != null && l.IsString && CorePlaces.TryGetValue(l.Text, out var s) ? s : null; }
         static readonly HashSet<string> SharedComponents = new HashSet<string> { "size", "holdable", "owner", "model", "picture" };
         static Word WordKind(Json v, HashSet<string> core)
         {
@@ -123,13 +133,30 @@ namespace Continuum
                 var up = d.Get("up");
                 if (up != null && (!up.IsString || (up.Text != "y" && up.Text != "z"))) Err(p + ".up", "must be \"y\" or \"z\"");
             }
-            void Picture(Json d, string p) // draft 0009
+            // picture (draft 0009, not accepted): a draft is never an error. Problems are warnings; readers ignore that picture.
+            void Picture(Json d, string p)
             {
                 var v = d.Get("image");
-                if (v == null || !v.IsString || v.Text.Length == 0 || v.Text.Length > 1024) Err(p + ".image", "required: an asset name or a walrus:/https: reference (.png, .jpg or .webp)");
-                else if (!Re.Match(v.Text, Re.ModelRef) && HasAssets && !AssetNames.Contains(v.Text)) Err(p + ".image", "\"" + v.Text + "\" is not in the record's assets");
+                if (v == null || !v.IsString || v.Text.Length == 0 || v.Text.Length > 1024) Warn(p + ".image", "picture (draft 0009) ignored: image must be an asset name or a walrus:/https: reference");
+                else if (!Re.Match(v.Text, Re.ModelRef) && HasAssets && !AssetNames.Contains(v.Text)) Warn(p + ".image", "picture (draft 0009) ignored: \"" + v.Text + "\" is not in the record's assets");
                 var a = d.Get("alt");
-                if (a == null || !a.IsString || a.Text.Trim().Length == 0 || a.Text.Length > 240) Err(p + ".alt", "required: what the picture shows, in words (1 to 240 characters)");
+                if (a == null || !a.IsString || a.Text.Trim().Length == 0 || a.Text.Length > 240) Warn(p + ".alt", "picture (draft 0009) ignored: alt must say what the picture shows (1 to 240 characters)");
+            }
+            // origin.credit (0011): who or what to credit, shown, never proof.
+            public void Credit(Json v)
+            {
+                if (!v.IsArray) { Err("$.origin.credit", "must be a list of {name, role?, link?, game?}"); return; }
+                if (v.Items.Count > 16) Err("$.origin.credit", "more than 16 entries");
+                for (int i = 0; i < v.Items.Count; i++)
+                {
+                    var e = v.Items[i]; string p = "$.origin.credit[" + i + "]";
+                    if (!e.IsObject) { Err(p, "must be an object {name, role?, link?, game?}"); continue; }
+                    Str(e, "name", p, true, 120);
+                    Str(e, "role", p, false, 40);
+                    var link = Str(e, "link", p, false, 256);
+                    if (link != null && !Re.Match(link, CreditLink)) Err(p + ".link", "must be a record reference (walrus:, sui:, game/kind:id) or an https:// link");
+                    Str(e, "game", p, false, 0, Re.Slug);
+                }
             }
             public void Components(Json v, string path)
             {
@@ -207,6 +234,8 @@ namespace Continuum
                         if (!sup.IsString || sup.Text.Length == 0) Err("$.origin.supersedes", "must be a reference string (the version this one replaces)");
                         else if (sup.Text.Length > Limits.Ref) Err("$.origin.supersedes", "too long (max 256)");
                     }
+                    var cr = o.Get("credit");
+                    if (cr != null) Credit(cr);
                 }
                 var a = r.Get("assets");
                 if (a != null)
@@ -347,6 +376,13 @@ namespace Continuum
                     c.Str(pl, "name", p, true, Limits.Name);
                     c.Description(pl, p);
                     var sz = pl["size"].Str(); if (sz != "small" && sz != "medium" && sz != "large") c.Err(p + ".size", "must be small, medium or large");
+                    // 0012: what kind of place; the same rule as a thing's like (unknown = error, unless a newer vocabulary)
+                    var lk = pl.Get("like");
+                    if (lk != null)
+                    {
+                        if (!lk.IsString || !Re.Match(lk.Text, Re.Slug)) c.Err(p + ".like", "must be a core place noun (a bare word like tunnel, room, field)");
+                        else if (!CorePlaces.ContainsKey(lk.Text)) { if (c.NewerVocab) c.Warn(p + ".like", "not a core place noun in this vocabulary version (ignored)"); else c.Err(p + ".like", "not a core place noun"); }
+                    }
                     c.Hints(pl.Get("hints"), p + ".hints");
                     var th = pl.Get("things");
                     if (th == null) continue;

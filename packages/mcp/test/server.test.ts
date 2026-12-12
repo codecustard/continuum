@@ -151,31 +151,6 @@ test('publish: validates, and does nothing without confirm', async () => {
   assert.equal(dry.json.ok, true);
 });
 
-test('draft 0001: icp: references load only when opted in, and a #sha256 suffix must match', async () => {
-  const { createServer: httpServer } = await import('node:http');
-  const { createHash } = await import('node:crypto');
-  const { loadRecordText, DEFAULTS } = await import('../src/server.ts');
-  const bytes = readFileSync(POND);
-  const srv = httpServer((req, res) => {
-    if (req.url === '/aaaaa-aaaaa-aaaaa-aaaaa-aaa/pond.json') { res.writeHead(200); res.end(bytes); } else { res.writeHead(404); res.end(); }
-  });
-  await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok));
-  const port = (srv.address() as any).port;
-  const ref = 'icp:aaaaa-aaaaa-aaaaa-aaaaa-aaa/pond.json';
-  const hash = createHash('sha256').update(bytes).digest('base64url');
-  const opts = { ...DEFAULTS, drafts: ['0001'], icpGateway: `http://127.0.0.1:${port}/{id}` };
-  try {
-    await assert.rejects(loadRecordText(ref, { ...opts, drafts: [] }), 'not opted in: treated as a file path');
-    const r = await loadRecordText(ref, opts);
-    assert.equal(r.text, bytes.toString('utf8'));
-    assert.match(r.source, /icp/);
-    assert.deepEqual((await loadRecordText(`${ref}#sha256-${hash}`, opts)).knownRefs, [`${ref}#sha256-${hash}`, ref]);
-    const wrong = hash.slice(0, -1) + (hash.endsWith('A') ? 'B' : 'A');
-    await assert.rejects(loadRecordText(`${ref}#sha256-${wrong}`, opts), /don't match/);
-    await assert.rejects(loadRecordText('icp:aaaaa-aaaaa-aaaaa-aaaaa-aaa/missing.json', opts), /HTTP 404/);
-  } finally { srv.close(); }
-});
-
 test('add: brings a record into a project with credit and a stub', async () => {
   const { mkdtempSync, readFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

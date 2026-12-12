@@ -101,6 +101,26 @@ out('cases/thing-validate.json', {
   description: 'validateThingRecord(record): is a record of kind "thing" valid? Match `ok`; matching `first_error_path` is optional.',
   cases: fixtureSection('thing', 'thing-validate', validateThingRecord),
 });
+// ---- picture (draft 0009, not accepted): problems are warnings, the record stays valid; a reader ignores a picture with any ----
+{
+  const cs: any[] = [];
+  mkdirSync(new URL('worlds/picture/', here), { recursive: true });
+  for (const v of ['valid', 'invalid']) {
+    for (const f of readdirSync(new URL(`picture/${v}/`, pkg)).sort()) {
+      const text = readFileSync(new URL(`picture/${v}/${f}`, pkg), 'utf8');
+      writeFileSync(new URL(`worlds/picture/${v}-${f}`, here), text);
+      const r = validateThingRecord(JSON.parse(text));
+      const pic = r.warnings.filter((w) => w.path.includes('["picture"]')).map((w) => w.path);
+      if (!r.ok || (pic.length === 0) !== (v === 'valid')) throw new Error(`fixture picture/${v}/${f}: ok ${r.ok}, picture warnings ${JSON.stringify(pic)}`);
+      cs.push({ name: `${v}/${f}`, input: { record: `worlds/picture/${v}-${f}` }, expect: { ok: true, picture_usable: pic.length === 0, first_warning_path: pic[0] ?? null } });
+    }
+  }
+  out('cases/picture.json', {
+    section: 'picture', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0009-picture.md', status: 'draft 0009',
+    description: 'Draft 0009 (not accepted): a thing\'s `picture` component {image, alt}. A draft is never an error: validateThingRecord(record).ok stays true; a picture with a problem gets a warning and readers ignore it. Expect: ok (always true), picture_usable (no picture warnings); matching first_warning_path is optional. Optional section: only for readers that show pictures.',
+    cases: cs,
+  });
+}
 out('cases/encounter-validate.json', {
   section: 'encounter-validate', spec: SPEC + 'content.md#encounter', status: 'draft 0007',
   description: 'validateEncounterRecord(record): is a record of kind "encounter" valid (waves of creatures in order)? Draft proposal 0007: implement only if you read encounters. Match `ok`; matching `first_error_path` is optional.',
@@ -538,7 +558,7 @@ out('cases/store.json', {
   cases: storeCases,
 });
 
-// ---- credit (draft 0011): origin.credit, who or what to credit beyond author and parent ----
+// ---- credit (0011, accepted Dec 12): origin.credit, who or what to credit beyond author and parent ----
 {
   const base = JSON.parse(readFileSync(new URL('../examples/things/moss-wolf.thing.json', import.meta.url), 'utf8'));
   const withCredit = (credit: any) => ({ ...base, origin: { ...base.origin, credit } });
@@ -566,12 +586,12 @@ out('cases/store.json', {
   ];
   out('cases/credit.json', {
     section: 'credit', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0011-credit.md',
-    description: 'Draft 0011: origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.',
+    description: '0011 (accepted Dec 12): origin.credit is an optional list (at most 16) of {name (1-120 chars, required), role? (<= 40), link? (<= 256: walrus:, sui:0x, game/kind:id or https://), game? (a slug)}; other keys in an entry are ignored. Input is a whole thing record; expect: validateThingRecord(record).ok.',
     cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateThingRecord(record).ok } })),
   });
 }
 
-// ---- place-like (draft 0012): a place's optional like, a core place noun, and the setting it maps to ----
+// ---- place-like (0012, accepted Dec 12): a place's optional like, a core place noun, and the setting it maps to ----
 {
   const mine = JSON.parse(readFileSync(new URL('../examples/worlds/lantern-mine.world.json', import.meta.url), 'utf8'));
   // the cases set likes themselves: start from the mine without any
@@ -584,7 +604,8 @@ out('cases/store.json', {
     ['field, forest, garden, street', withLikes(['field', 'forest', 'garden', 'street'])],
     ['square, shore, dock, underwater', withLikes(['square', 'shore', 'dock', 'underwater'])],
     ['pond, lake, sea, sky', withLikes(['pond', 'lake', 'sea', 'sky'])],
-    ['an unknown bare word is ignored (a warning)', withLikes([undefined, 'spaceship'])],
+    ['an unknown bare word is an error (as a thing\'s like)', withLikes([undefined, 'spaceship'])],
+    ['an unknown word in a record written against a newer vocabulary is ignored (a warning)', { ...withLikes([undefined, 'spaceship']), body: { ...withLikes([undefined, 'spaceship']).body, vocab: 'continuum.vocab/1' } }],
     ['a namespaced word is not a place noun', withLikes([undefined, 'lantern-mine/cart-tunnel'])],
     ['not text', withLikes([undefined, 7])],
     ['capital letters', withLikes([undefined, 'Tunnel'])],
@@ -592,7 +613,7 @@ out('cases/store.json', {
   ];
   out('cases/place-like.json', {
     section: 'place-like', spec: 'https://github.com/codecustard/continuum/blob/main/docs/proposals/0012-place-like.md',
-    description: 'Draft 0012: a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoor, room hall shop stairs -> indoor, cave tunnel mine cellar -> underground, underwater pond lake sea -> water, sky -> sky. Other bare words: a warning, ignored. Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
+    description: '0012 (accepted Dec 12): a place may say what kind of place it is with `like`, a core place noun (vocab `places`): field forest garden street square shore dock hill -> outdoor, room hall shop stairs -> indoor, cave tunnel mine cellar -> underground, underwater pond lake sea -> water, sky -> sky. The same rule as a thing\'s like: another bare word is an error, unless body.vocab names a newer vocabulary (then a warning, ignored). Not a bare word: an error. Input is a whole world record; expect: validateWorld(record).ok, and each place\'s setting (null when it says none we know).',
     cases: cases.map(([name, record]) => ({ name, input: { record }, expect: { ok: validateWorld(record).ok, settings: (record.body.places as any[]).map((p) => placeSetting(p)) } })),
   });
 }

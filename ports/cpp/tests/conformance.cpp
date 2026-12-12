@@ -1,4 +1,4 @@
-// Runs the conformance kit against continuum.hpp (+ continuum_meaning.hpp): sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, license, layout, meaning, model-read, store, ed25519, witness-message, server-relay.
+// Runs the conformance kit against continuum.hpp (+ continuum_meaning.hpp): sections hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, credit, place-like, picture, license, layout, meaning, model-read, store, ed25519, witness-message, server-relay.
 //   c++ -std=c++17 -O1 -Iinclude tests/conformance.cpp -o run-conformance && ./run-conformance ../../conformance
 #include "continuum.hpp"
 #include "continuum_meaning.hpp"
@@ -124,6 +124,26 @@ int main(int argc, char** argv) {
   validate_section("thing-validate", "cases/thing-validate.json", [&](const json::Value& in) { return validate_thing_record(load(in["record"].str())); });
   validate_section("encounter-validate", "cases/encounter-validate.json", [&](const json::Value& in) { return validate_encounter_record(load(in["record"].str())); });
   validate_section("chunk-validate", "cases/chunk-validate.json", [&](const json::Value& in) { return validate_chunk(load(in["record"].str()), load(in["world"].str())); });
+  validate_section("credit", "cases/credit.json", [&](const json::Value& in) { return validate_thing_record(in["record"]); });
+  res.clear();
+  auto doc_pl = load("cases/place-like.json");
+  for (auto& c : doc_pl["cases"].items()) {
+    auto& rec = c["input"]["record"];
+    bool ok = validate_world(rec).ok == c["expect"]["ok"].b;
+    auto& pls = rec["body"]["places"].items(); auto& want = c["expect"]["settings"].items();
+    ok = ok && pls.size() == want.size();
+    for (size_t i = 0; ok && i < pls.size(); i++) ok = place_setting(pls[i]) == (want[i].is_null() ? "" : want[i].str());
+    res.push_back({c["name"].str(), ok});
+  }
+  report("place-like", res);
+  res.clear();
+  auto doc_pic = load("cases/picture.json");
+  for (auto& c : doc_pic["cases"].items()) {
+    auto r = validate_thing_record(load(c["input"]["record"].str()));
+    bool usable = true; for (auto& w : r.warnings) if (w.path.find("[\"picture\"]") != std::string::npos) usable = false;
+    res.push_back({c["name"].str(), r.ok == c["expect"]["ok"].b && usable == c["expect"]["picture_usable"].b});
+  }
+  report("picture", res);
 
   res.clear();
   auto doc_license = load("cases/license.json");

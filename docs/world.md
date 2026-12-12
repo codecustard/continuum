@@ -83,7 +83,7 @@ A place is a named area. Places form a graph through exits; there are no shared 
 | `name` | yes | Display name. |
 | `description` | yes | What it's like, in plain words. AI engines read this; plain engines can show it. |
 | `size` | yes | `small` (a room, a dock), `medium` (a pond, a clearing), `large` (a field, a town square). A hint for scale, not a measurement. |
-| `like` | no | Draft [0012](proposals/0012-place-like.md): what kind of place, as a **core place noun**: `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` (outdoor), `room`, `hall`, `shop`, `stairs` (indoor), `cave`, `tunnel`, `mine`, `cellar` (underground), `underwater`, `pond`, `lake`, `sea` (water), `sky`. Lets a game pick a backdrop (sky or rock or walls) without reading the description. Other bare words: a warning, ignored. |
+| `like` | no | [0012](proposals/0012-place-like.md): what kind of place, as a **core place noun**: `field`, `forest`, `garden`, `street`, `square`, `shore`, `dock`, `hill` (outdoor), `room`, `hall`, `shop`, `stairs` (indoor), `cave`, `tunnel`, `mine`, `cellar` (underground), `underwater`, `pond`, `lake`, `sea` (water), `sky`. Lets a game pick a backdrop (sky or rock or walls) without reading the description. Another bare word is an error (as a thing's `like`), unless the record's `vocab` is newer: then a warning, ignored. |
 | `exits` | no | Ways to other places (below). |
 | `things` | no | Things in the place (below). |
 | `hints` | no | Presentation hints for this place. |

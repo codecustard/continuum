@@ -39,7 +39,7 @@ These check every record, feed and game manifest in a folder, and the feed's has
 
 - **Command line, no clone:** `npx -y github:codecustard/continuum validate <folder or files>`
 - **Browser, nothing to run:** open the [record page](https://codecustard.github.io/continuum/hub/record.html) and drop the folder on it (or use "or a folder"). It runs the same check in the page, and nothing is uploaded.
-- **In your engine:** the libraries' record checks (`validate_thing_record`, `validate_world`, `validate_envelope`…) pass the same [conformance cases](../conformance/README.md) as the reference. If you keep your own copy, run those cases against it, so your check and Continuum's can't drift apart.
+- **In your engine:** the TS, Godot, C++ and C# record checks (`validate_thing_record`, `validate_world`, `validate_envelope`…) pass the same Reader and Publisher [conformance sections](../conformance/README.md#who-passes-what) as the reference, `credit` and `place-like` included. If you keep your own copy, run those cases against it, so your check and Continuum's can't drift apart.
 
 ## Get listed
 

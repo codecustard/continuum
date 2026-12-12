@@ -1,0 +1,74 @@
+{
+  "section": "picture",
+  "spec": "https://github.com/codecustard/continuum/blob/main/docs/proposals/0009-picture.md",
+  "status": "draft 0009",
+  "description": "Draft 0009 (not accepted): a thing's `picture` component {image, alt}. A draft is never an error: validateThingRecord(record).ok stays true; a picture with a problem gets a warning and readers ignore it. Expect: ok (always true), picture_usable (no picture warnings); matching first_warning_path is optional. Optional section: only for readers that show pictures.",
+  "cases": [
+    {
+      "name": "valid/picture-walrus-ref.json",
+      "input": {
+        "record": "worlds/picture/valid-picture-walrus-ref.json"
+      },
+      "expect": {
+        "ok": true,
+        "picture_usable": true,
+        "first_warning_path": null
+      }
+    },
+    {
+      "name": "valid/picture.json",
+      "input": {
+        "record": "worlds/picture/valid-picture.json"
+      },
+      "expect": {
+        "ok": true,
+        "picture_usable": true,
+        "first_warning_path": null
+      }
+    },
+    {
+      "name": "invalid/picture-blank-alt.json",
+      "input": {
+        "record": "worlds/picture/invalid-picture-blank-alt.json"
+      },
+      "expect": {
+        "ok": true,
+        "picture_usable": false,
+        "first_warning_path": "$.body.thing.components[\"picture\"].alt"
+      }
+    },
+    {
+      "name": "invalid/picture-no-alt.json",
+      "input": {
+        "record": "worlds/picture/invalid-picture-no-alt.json"
+      },
+      "expect": {
+        "ok": true,
+        "picture_usable": false,
+        "first_warning_path": "$.body.thing.components[\"picture\"].alt"
+      }
+    },
+    {
+      "name": "invalid/picture-no-image.json",
+      "input": {
+        "record": "worlds/picture/invalid-picture-no-image.json"
+      },
+      "expect": {
+        "ok": true,
+        "picture_usable": false,
+        "first_warning_path": "$.body.thing.components[\"picture\"].image"
+      }
+    },
+    {
+      "name": "invalid/picture-not-in-assets.json",
+      "input": {
+        "record": "worlds/picture/invalid-picture-not-in-assets.json"
+      },
+      "expect": {
+        "ok": true,
+        "picture_usable": false,
+        "first_warning_path": "$.body.thing.components[\"picture\"].image"
+      }
+    }
+  ]
+}

@@ -857,7 +857,7 @@
     },
     {
       "id": "credit",
-      "name": "Credit list (origin.credit, draft 0011)",
+      "name": "Credit list (origin.credit, 0011, accepted Dec 12)",
       "summary": "Optional list of {name, role?, link?, game?} naming people and sources to credit beyond author and parent: the original maker of exported content, or every piece a made game was built from. Shown as given, never proof.",
       "docs": [
         "docs/content.md#credit",
@@ -875,6 +875,14 @@
         {
           "file": "godot/addons/continuum/records.gd",
           "symbol": "make_record"
+        },
+        {
+          "file": "ports/cpp/include/continuum.hpp",
+          "symbol": "credit_link_ok"
+        },
+        {
+          "file": "ports/csharp/Continuum/Validate.cs",
+          "symbol": "CreditLinkOk"
         }
       ],
       "tests": [
@@ -889,11 +897,11 @@
     },
     {
       "id": "place-like",
-      "name": "What kind of place (place.like, draft 0012)",
-      "summary": "Optional core place noun on a place (field, room, cave, tunnel, pond, sky…) with a setting (outdoor, indoor, underground, water, sky), so games pick a backdrop from meaning, not prose. Unknown words ignored.",
+      "name": "What kind of place (place.like, 0012, accepted Dec 12)",
+      "summary": "Optional core place noun on a place (field, room, cave, tunnel, pond, sky…) with a setting (outdoor, indoor, underground, water, sky), so games pick a backdrop from meaning, not prose. Same rule as a thing's like: an unknown word is an error unless the record names a newer vocabulary.",
       "docs": [
         "docs/world.md#places",
-        "docs/vocabulary.md#place-nouns-draft-0012",
+        "docs/vocabulary.md#place-nouns-0012",
         "docs/proposals/0012-place-like.md"
       ],
       "code": [
@@ -904,6 +912,14 @@
         {
           "file": "godot/addons/continuum/validate.gd",
           "symbol": "place_setting"
+        },
+        {
+          "file": "ports/cpp/include/continuum.hpp",
+          "symbol": "place_setting"
+        },
+        {
+          "file": "ports/csharp/Continuum/Validate.cs",
+          "symbol": "PlaceSetting"
         }
       ],
       "tests": [
@@ -914,6 +930,41 @@
       ],
       "depends_on": [
         "world"
+      ]
+    },
+    {
+      "id": "picture",
+      "name": "A thing's picture (component, draft 0009)",
+      "summary": "Optional `picture` component {image, alt}: a 2D image of a thing. Draft, not accepted: a problem is a warning, never an error, and readers ignore a picture that has one.",
+      "docs": [
+        "docs/proposals/0009-picture.md"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/validate.ts",
+          "symbol": "validateThingRecord"
+        },
+        {
+          "file": "godot/addons/continuum/validate.gd",
+          "symbol": "_picture"
+        },
+        {
+          "file": "ports/cpp/include/continuum.hpp",
+          "symbol": "validate_thing_record"
+        },
+        {
+          "file": "ports/csharp/Continuum/Validate.cs",
+          "symbol": "Thing"
+        }
+      ],
+      "tests": [
+        "godot/tests/conformance.gd"
+      ],
+      "conformance": [
+        "picture"
+      ],
+      "depends_on": [
+        "thing-record"
       ]
     },
     {
@@ -982,7 +1033,8 @@
         "store",
         "credit",
         "place-like",
-        "meaning"
+        "meaning",
+        "picture"
       ]
     },
     {
@@ -1018,7 +1070,8 @@
         "layout",
         "credit",
         "place-like",
-        "meaning"
+        "meaning",
+        "picture"
       ]
     },
     {
@@ -1077,7 +1130,10 @@
         "ed25519",
         "witness-message",
         "server-relay",
-        "meaning"
+        "meaning",
+        "credit",
+        "place-like",
+        "picture"
       ]
     },
     {
@@ -1102,7 +1158,10 @@
         "ed25519",
         "witness-message",
         "server-relay",
-        "meaning"
+        "meaning",
+        "credit",
+        "place-like",
+        "picture"
       ]
     }
   ]

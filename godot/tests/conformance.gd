@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runs the conformance kit (../conformance) against the Godot addon.
 ##   godot --headless --path godot --script res://tests/conformance.gd
-## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, ed25519, witness-message, takeout, license, layout, server-relay.
+## Sections: hash, roll, caps, envelope, world-validate, thing-validate, encounter-validate, chunk-validate, credit, place-like, picture, ed25519, witness-message, takeout, license, layout, server-relay.
 
 var kit := ""
 var fail := 0
@@ -122,6 +122,19 @@ func _initialize() -> void:
 			printerr("  place-like %s differs" % c.name)
 		res.append(ok)
 	_report("place-like", res)
+
+	res = []
+	for c in _load("cases/picture.json").cases:
+		var r: Dictionary = V.thing_record(_load(c.input.record))
+		var usable := true
+		for w in r.warnings:
+			if "[\"picture\"]" in w.path:
+				usable = false
+		var ok: bool = r.ok == c.expect.ok and usable == c.expect.picture_usable
+		if not ok:
+			printerr("  picture %s differs" % c.name)
+		res.append(ok)
+	_report("picture", res)
 
 	res = []
 	for c in _load("cases/meaning.json").cases:

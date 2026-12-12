@@ -68,26 +68,6 @@ const errors: string[] = [];
 // chunks are checked against their main world: find the listed world whose body.chunks points at the chunk's blob
 const snaps = new Map(sources.records.filter((s) => existsSync(here(`records/${s.walrus}.json`))).map((s) => { try { return [s.walrus, JSON.parse(readFileSync(here(`records/${s.walrus}.json`), 'utf8'))]; } catch { return [s.walrus, null]; } }));
 const mainOf = (blob: string) => [...snaps.entries()].find(([, r]) => r?.kind === 'world' && (r.body?.chunks ?? []).some((c: any) => c.ref === `walrus:${blob}`));
-// Draft 0001 demo (CONTINUUM_DRAFTS=0001): copies of listed records held elsewhere (icp-demo.json), fetched
-// and kept only if their bytes hash the same as the Walrus snapshot. Off by default, so the public catalog is unchanged.
-const DRAFT_0001 = (process.env.CONTINUUM_DRAFTS ?? '').split(',').includes('0001');
-const ICP_GATEWAY = process.env.CONTINUUM_ICP_GATEWAY ?? 'https://{id}.raw.icp0.io';
-const mirrors = new Map<string, string[]>();
-if (DRAFT_0001 && existsSync(here('icp-demo.json'))) {
-  for (const m of JSON.parse(readFileSync(here('icp-demo.json'), 'utf8')).mirrors as { walrus: string; icp: string }[]) {
-    const [id, ...path] = m.icp.split('/');
-    const snap = here(`records/${m.walrus}.json`);
-    try {
-      const r = await fetch(`${ICP_GATEWAY.replace('{id}', id)}/${path.join('/')}`, { signal: AbortSignal.timeout(15_000) });
-      const got = Buffer.from(await r.arrayBuffer());
-      const want = existsSync(snap) ? readFileSync(snap) : null;
-      const h = createHash('sha256').update(got).digest('base64url');
-      if (!r.ok || !want || h !== createHash('sha256').update(want).digest('base64url')) { console.error(`catalog: icp:${m.icp} doesn't match walrus:${m.walrus}; left out`); continue; }
-      mirrors.set(m.walrus, [...(mirrors.get(m.walrus) ?? []), `icp:${m.icp}#sha256-${h}`]);
-    } catch (e) { console.error(`catalog: icp:${m.icp}: ${(e as Error).message}; left out`); }
-  }
-}
-
 const records = sources.records.map((s) => {
   const file = here(`records/${s.walrus}.json`);
   if (!existsSync(file)) { errors.push(`${s.walrus}: no snapshot (run node catalog/fetch.ts)`); return null; }
@@ -122,7 +102,6 @@ const records = sources.records.map((s) => {
     reuse: reuseOf(r.license),
     bytes: Buffer.byteLength(text),
     stored_until_epoch: s.end_epoch ?? null,
-    ...(mirrors.has(s.walrus) ? { mirrors: mirrors.get(s.walrus) } : {}),
     ...facets(r),
   };
 }).filter(Boolean) as any[];

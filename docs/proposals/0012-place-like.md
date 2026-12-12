@@ -1,6 +1,6 @@
 # 0012: What kind of place (`place.like`)
 
-Status: draft · Author: codecustard · Games that need it: Pixel Hop, Cozy Island and the 3D view (backdrops); godot-tiny-mmo (which already draws the cart tunnel as a tunnel)
+Status: **accepted** (HQ, Dec 12, 2026: reference, Godot, C++ and C# all pass the `place-like` cases; an unknown bare word is an error, the same rule as a thing's `like`, unless the record names a newer vocabulary) · Author: codecustard · Games that need it: Pixel Hop, Cozy Island and the 3D view (backdrops); godot-tiny-mmo (which already draws the cart tunnel as a tunnel)
 
 Merged as a draft (Dec 11, #62). Since then: settings named `outdoor`/`indoor` to match `meaning()` ([meaning.md](../meaning.md)), and nouns added from use: `pond`, `lake`, `sea` (water), `sky`, `stairs` (the lighthouse's spiral stair), `cellar` (its cellar). The Lantern Mine, the haunted lighthouse and the pond use them.
 
@@ -40,7 +40,7 @@ Passing: reference (`packages/world`: `placeSetting`, `isCorePlace`), Godot addo
 ## Design check (what the protocol must keep true for a future game maker)
 - **Meaning machine-readable:** closes the gap for places, the one part of a world that was prose-only.
 - **Pieces standalone:** a place's kind travels with it; a maker can put a tunnel in any template and it looks like one.
-- **Unknown degrades safely:** unknown words are ignored with a warning; old readers ignore the field.
+- **Unknown degrades safely:** old readers ignore the field. An unknown word follows the rule for a thing's `like` (Dec 12): an error, unless the record names a newer vocabulary, then a warning and ignored.
 
 ## Alternatives
 - **A `setting` field** (outdoor/indoor/underground) directly: smaller, but loses the noun (a cave and a mine look different), and invents a second kind of word list.
