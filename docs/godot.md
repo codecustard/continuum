@@ -162,7 +162,7 @@ A hosted signer, so games never touch keys or gas, is planned.
 
 ## Join a shared place (server mode)
 
-For a Godot game **server** (draft [0010](proposals/0010-server-relay.md), walkthrough in [mmo.md](mmo.md)): pure GDScript, no extension. Add a `ContinuumServerLink` node and tell it where your players are; it does the rest (connect, `join`, signing on its own thread in order, `n` per connection, reconnect with backoff, your players sent again after a reconnect).
+For a Godot game **server** (draft [0010](proposals/0010-server-relay.md), walkthrough in [mmo.md](mmo.md)): pure GDScript, no extension. Add a `ContinuumServerLink` node and tell it where your players are; it does the rest (connect, `join`, signing on its own thread in order, `n` per connection, reconnect with backoff, your players sent again after a reconnect). After copying the addon into a project, run `godot --headless --path . --import` once: a headless run only knows the addon's `class_name`s from the import cache. To test against other games without a second game, run Pixel Hop's reference server with test players: `npx -y github:codecustard/continuum game-server … --bots 2` ([mmo.md](mmo.md#try-it-locally)).
 
 ```gdscript
 var link := ContinuumServerLink.new()
