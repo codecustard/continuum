@@ -5177,6 +5177,7 @@ function checkFeed(feed, feedUrl, opts = {}) {
       if (u.protocol !== "https:" && !(local && opts.allowLocal)) return skipped.push({ entry: i, why: "url must be https" });
       if (u.username || u.password) return skipped.push({ entry: i, why: "no credentials in URLs" });
       if (u.protocol !== "file:" && !SAFE_REF.test(u.href)) return skipped.push({ entry: i, why: "url has characters refs may not use (content.md#refs-and-urls)" });
+      if (e.hash === void 0) return skipped.push({ entry: i, why: "a url entry needs its hash (sha256 of the record's bytes; write-feed adds it)" });
       s = { source: u.href, url: u.href };
     }
     if (seen.has(s.source)) return skipped.push({ entry: i, why: "listed twice" });
