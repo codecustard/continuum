@@ -23,6 +23,7 @@ if (v.Ok) {
 | Roll a shared table | `Rules.Roll` (`Rules.Fnv1a32` underneath) |
 | Know what you may reuse | `Rules.IsLicense`, `Rules.ReuseOf` (free / credit / share-alike / ask) |
 | Lay a world out on a grid | `Layout.Of` |
+| List your records for the catalog (a feed) | `Feed.Write(folder, "Your name", "your-game")` ([docs/catalog.md](../../docs/catalog.md#get-listed)) |
 | Know what a place or thing is before you draw it (a tunnel gets rock) | `Meaning.Of(place, world)` → `Setting`, `Lit`, `Night`, `Props`, `Like`, `SizeClass` ([docs/meaning.md](../../docs/meaning.md)) |
 | Spawn an encounter's waves | `Validator.Encounter`, then `Validator.EncounterWaves` |
 | Read another game's model as voxels | `Model.ReadVox(bytes, up)`, `Model.GlbToVoxels(bytes, cellM)` |

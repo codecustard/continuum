@@ -40,6 +40,7 @@
   "large": ["large", "big", "long", "wide", "tall"],
   "huge": ["huge", "giant", "enormous", "vast", "massive"]
  },
+ "size_order": ["tiny", "small", "medium", "large", "huge"],
  "size_by_like": {
   "creature": "small", "item": "small", "light": "small", "seat": "small", "sign": "small", "container": "small",
   "plant": "medium", "rock": "medium", "npc": "medium",

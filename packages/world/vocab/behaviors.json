@@ -26,7 +26,7 @@
   "shield": { "does": "blocks hits for others", "from": ["shield", "shields", "wall", "guard", "guardian", "warden", "defender", "barrier", "bulwark", "wafer", "jawbreaker"] },
   "slow": { "does": "moves slowly", "from": ["slow", "sluggish", "lumbering", "snail", "sloth", "tortoise", "turtle", "sleeps", "sleeping", "size:huge"] },
   "split": { "does": "splits into smaller copies when it falls", "from": ["slime", "jelly", "jellies", "gummy", "ooze", "blob", "amoeba", "swarm", "hydra"] },
-  "stomp": { "does": "shakes the ground around it", "from": ["stomp", "stomps", "giant", "giants", "huge", "enormous", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
+  "stomp": { "does": "shakes the ground around it", "from": ["stomp", "stomps", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
   "summon": { "does": "calls more of its kind", "from": ["summon", "summons", "queen", "hive", "nest", "mother", "brood", "swarm", "colony", "necromancer", "pack", "herd"] },
   "swim": { "does": "moves through water", "from": ["swim", "swims", "fish", "koi", "carp", "shark", "whale", "dolphin", "eel", "octopus", "squid", "crab", "frog", "duck", "otter", "setting:water"] },
   "taunt": { "does": "draws attacks onto itself", "from": ["taunt", "taunts", "decoy", "loud", "bait", "clown", "jester", "wafer"] },

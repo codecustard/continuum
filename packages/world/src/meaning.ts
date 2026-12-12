@@ -131,9 +131,22 @@ export function meaning(item: any, world?: any): Meaning {
   if (typeof it.size === 'string' && SIZES.has(it.size)) size_class = it.size as SizeClass;
   else if (thing && sizeFromComponent(it.components?.size)) size_class = sizeFromComponent(it.components.size);
   else {
-    const w = [...N, ...D].find((x) => SIZE_OF.has(x));
-    if (w) size_class = SIZE_OF.get(w) as SizeClass;
-    else if (like && Object.hasOwn(data.size_by_like, like)) size_class = (data.size_by_like as Record<string, SizeClass>)[like];
+    // a size word before another word is an adjective ("giant rat"): one step from the thing's usual size;
+    // as the last word ("a giant") it is the size itself. Name first, then description.
+    const base = like && Object.hasOwn(data.size_by_like, like) ? (data.size_by_like as Record<string, SizeClass>)[like] : null;
+    const order = data.size_order as SizeClass[];
+    for (const L of [N, D]) {
+      const i = L.findIndex((x) => SIZE_OF.has(x));
+      if (i < 0) continue;
+      const own = SIZE_OF.get(L[i]) as SizeClass;
+      if (i === L.length - 1) size_class = own;
+      else {
+        const step = Math.sign(order.indexOf(own) - order.indexOf('medium'));
+        size_class = order[Math.max(0, Math.min(order.length - 1, order.indexOf(base ?? 'medium') + step))];
+      }
+      break;
+    }
+    if (!size_class) size_class = base;
   }
   // behavior words: any of a word's `from` entries matches a word, or like:/size:/setting:/prop: of this note
   const keys = new Set([...words, ...(like ? [`like:${like}`] : []), ...(size_class ? [`size:${size_class}`] : []), `setting:${setting}`, ...props.map((p) => `prop:${p}`)]);

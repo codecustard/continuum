@@ -154,8 +154,24 @@ namespace Continuum
             else if (comp != null) o.SizeClass = comp;
             else
             {
-                o.SizeClass = nd.Select(w => Find(sizeOf, w)).FirstOrDefault(s => s != null);
-                if (o.SizeClass == null && o.Like != null && d["size_by_like"].Has(o.Like)) o.SizeClass = d["size_by_like"][o.Like].Str();
+                // a size word before another word is an adjective ("giant rat"): one step from the usual size;
+                // as the last word ("a giant") it is the size itself. Name first, then description.
+                string baseSize = o.Like != null && d["size_by_like"].Has(o.Like) ? d["size_by_like"][o.Like].Str() : null;
+                var order = d["size_order"].Items.Select(x => x.Str()).ToList();
+                foreach (var Lw in new[] { N, Dw })
+                {
+                    int i = Lw.FindIndex(x => Find(sizeOf, x) != null);
+                    if (i < 0) continue;
+                    var own = Find(sizeOf, Lw[i]);
+                    if (i == Lw.Count - 1) o.SizeClass = own;
+                    else
+                    {
+                        int step = Math.Sign(order.IndexOf(own) - order.IndexOf("medium"));
+                        o.SizeClass = order[Math.Max(0, Math.Min(order.Count - 1, order.IndexOf(baseSize ?? "medium") + step))];
+                    }
+                    break;
+                }
+                if (o.SizeClass == null) o.SizeClass = baseSize;
             }
             // behavior words: a word's `from` matches a word, or like:/size:/setting:/prop: of this note
             var keys = new HashSet<string>(all, StringComparer.Ordinal) { "setting:" + o.Setting };

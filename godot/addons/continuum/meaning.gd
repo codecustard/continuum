@@ -188,12 +188,27 @@ static func of(item, world = null) -> Dictionary:
 	elif thing and typeof(comp) == TYPE_DICTIONARY and _size_from_component(comp.get("size")) != null:
 		size_class = _size_from_component(comp.get("size"))
 	else:
-		for w in N + Dw:
-			if _size_of.has(w):
-				size_class = _size_of[w]
-				break
-		if size_class == null and like != null and D.size_by_like.has(like):
-			size_class = D.size_by_like[like]
+		# a size word before another word is an adjective ("giant rat"): one step from the usual size;
+		# as the last word ("a giant") it is the size itself. Name first, then description.
+		var base = D.size_by_like[like] if like != null and D.size_by_like.has(like) else null
+		var order: Array = D.size_order
+		for L in [N, Dw]:
+			var i := -1
+			for k in L.size():
+				if _size_of.has(L[k]):
+					i = k
+					break
+			if i < 0:
+				continue
+			var own: String = _size_of[L[i]]
+			if i == L.size() - 1:
+				size_class = own
+			else:
+				var step := signi(order.find(own) - order.find("medium"))
+				size_class = order[clampi(order.find(base if base != null else "medium") + step, 0, order.size() - 1)]
+			break
+		if size_class == null:
+			size_class = base
 	# behavior words (behaviors.json): a word's `from` matches a word, or like:/size:/setting:/prop: of this note
 	var bkeys := {}
 	for w in all:

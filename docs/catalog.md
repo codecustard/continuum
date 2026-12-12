@@ -22,6 +22,9 @@ Your records show up in the catalog and the hub without a pull request per recor
    - TypeScript: `node packages/world/bin/write-feed.ts <folder> --publisher "Your name" --game your-game`
    - Godot: `ContinuumRecords.write_feed(folder, "Your name", "your-game")`
    - C++: `continuum::write_feed(folder, "Your name", "your-game")` (`continuum_feed.hpp`)
+   - C#: `Feed.Write(folder, "Your name", "your-game")`
+
+   All four write the same bytes.
 
    Then publish the folder.
 3. **Register the feed once.** Open one pull request that adds `{ "id": "your-game", "url": "https://…/feed.json", "publisher": "Your name", "game": "your-game" }` to [`catalog/feeds.json`](../catalog/feeds.json). This is the only review step. After it, the catalog pulls your feed every day, so new and changed records appear on their own.

@@ -546,11 +546,10 @@
       },
       "expect": {
         "like": "creature",
-        "size_class": "huge",
+        "size_class": "medium",
         "suggests": [
           "armored",
-          "slow",
-          "stomp"
+          "slow"
         ]
       }
     },
@@ -710,6 +709,80 @@
         "suggests": [
           "armored",
           "revive"
+        ]
+      }
+    },
+    {
+      "name": "giant as an adjective: giant rat",
+      "input": {
+        "item": {
+          "id": "r",
+          "is": "creature",
+          "name": "Giant rat",
+          "description": "It squeaks."
+        }
+      },
+      "expect": {
+        "size_class": "medium",
+        "suggests": [
+          "burrow"
+        ]
+      }
+    },
+    {
+      "name": "giant as an adjective: giant spider",
+      "input": {
+        "item": {
+          "id": "s",
+          "is": "creature",
+          "name": "Giant spider",
+          "description": "Eight legs."
+        }
+      },
+      "expect": {
+        "size_class": "medium",
+        "suggests": [
+          "leap",
+          "poison"
+        ]
+      }
+    },
+    {
+      "name": "tiny as an adjective: tiny dragon",
+      "input": {
+        "item": {
+          "id": "d",
+          "is": "creature",
+          "name": "Tiny dragon",
+          "description": "Breathes sparks."
+        }
+      },
+      "expect": {
+        "size_class": "tiny",
+        "suggests": [
+          "breath",
+          "fast",
+          "fly"
+        ]
+      }
+    },
+    {
+      "name": "giant as the thing itself",
+      "input": {
+        "item": {
+          "id": "g",
+          "is": "npc",
+          "name": "Giant",
+          "description": "Lives on the hill."
+        }
+      },
+      "expect": {
+        "like": "npc",
+        "size_class": "huge",
+        "suggests": [
+          "armored",
+          "slow",
+          "stomp"
         ]
       }
     }

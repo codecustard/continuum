@@ -78,7 +78,7 @@ static func write_feed(folder: String, publisher: String, game: String, out := "
 	var f := FileAccess.open(out, FileAccess.WRITE)
 	if f == null:
 		return {"ok": false, "error": "can't write %s" % out}
-	f.store_string(JSON.stringify({"feed": "continuum.feed/0", "publisher": publisher, "game": game, "records": records}, " ") + "\n")
+	f.store_string(JSON.stringify({"feed": "continuum.feed/0", "publisher": publisher, "game": game, "records": records}, "", false) + "\n")  # compact, key order kept: same bytes as the TS, C++ and C# writers
 	return {"ok": true, "path": out, "records": records.size(), "skipped": skipped}
 
 
