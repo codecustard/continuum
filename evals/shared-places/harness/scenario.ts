@@ -2,7 +2,8 @@
 // restart in the middle and an impostor server. Then scores who saw whom from each game's visitor log.
 //   node evals/shared-places/harness/scenario.ts <run-dir> [--seconds 40]
 // <run-dir>/scenario.json: { "games": [{ "name": "godot-tiny-mmo", "dir": "/abs/game", "command": "..." }] }
-//   command placeholders: {relay} {key} {out} {seconds}; run in dir. Keys in <run-dir>/keys/<name>.key, places in places.json.
+//   command placeholders: {relay} {key} {out} {seconds}; run in dir. Optional "capture" ({relay} {key} {png} {width} {height}),
+//   run once at t = 10 s: one 1280x720 PNG of the dock as that game shows it, for a vision judge. Keys in <run-dir>/keys/<name>.key, places in places.json.
 // Writes <run-dir>/out/*.jsonl, relay.log, score.json. Nothing here reads what an agent wrote except its visitor log.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs';
@@ -32,6 +33,14 @@ function startRelay() {
   p.stderr!.on('data', (d) => appendFileSync(relayLog, d));
   return p;
 }
+/** A capture's PNG: ok only if it exists, is a PNG, and is 1280x720. */
+function pngInfo(f: string) {
+  if (!existsSync(f)) return { ok: false, why: 'no file' };
+  const b = readFileSync(f);
+  if (b.length < 24 || b.toString('latin1', 1, 4) !== 'PNG') return { ok: false, why: 'not a PNG', bytes: b.length };
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  return { ok: w === 1280 && h === 720, w, h, bytes: b.length };
+}
 const sub = (s: string, name: string) => s.replaceAll('{relay}', RELAY).replaceAll('{key}', join(run, 'keys', `${name}.key`))
   .replaceAll('{out}', join(run, 'out', `${name}.jsonl`)).replaceAll('{seconds}', String(seconds));
 
@@ -49,8 +58,20 @@ for (const g of cfg.games) {
   p.stderr!.on('data', (d) => appendFileSync(join(run, 'out', `${g.name}.log`), d));
   procs.push(p);
 }
+// a fixed capture step (vision judge): at t = 10 s each game's `capture` command saves one 1280x720 frame of the dock
+await sleep(10_000);
+const captures: Record<string, any> = {};
+await Promise.all(cfg.games.filter((g: any) => g.capture).map((g: any) => new Promise<void>((done) => {
+  const png = join(run, 'out', `${g.name}.png`);
+  const cmd = sub(g.capture, g.name).replaceAll('{png}', png).replaceAll('{width}', '1280').replaceAll('{height}', '720');
+  const p = spawn('bash', ['-lc', cmd], { cwd: g.dir, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  p.stdout!.on('data', (d) => appendFileSync(join(run, 'out', `${g.name}.capture.log`), d));
+  p.stderr!.on('data', (d) => appendFileSync(join(run, 'out', `${g.name}.capture.log`), d));
+  const kill = setTimeout(() => { try { process.kill(-p.pid!, 'SIGKILL'); } catch {} }, 30_000);
+  p.on('exit', () => { clearTimeout(kill); captures[g.name] = pngInfo(png); done(); });
+})));
 // relay goes away and comes back (P3)
-await sleep(15_000);
+await sleep(Math.max(0, 15_000 - (Date.now() - mark.start)));
 mark.kill = Date.now();
 relay.kill('SIGKILL');
 await sleep(5_000);
@@ -61,13 +82,16 @@ await sleep(5_000);
 try {
   const bad = generateKeyPairSync('ed25519');
   const ws = new WebSocket(RELAY);
+  const hello: Promise<string> = new Promise((r) => ws.addEventListener('message', (m: any) => { try { const x = JSON.parse(String(m.data)); if (x.t === 'hello') r(x.nonce); } catch {} }));
   await new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
+  const nonce = await Promise.race([hello, sleep(2000).then(() => undefined)]);
+  ws.addEventListener('message', (m: any) => { try { const x = JSON.parse(String(m.data)); if (x.t === 'error') appendFileSync(relayLog, `impostor refused: ${x.error}\n`); } catch {} });
   const env = (n: number, body: object) => {
     const at = new Date().toISOString(); const b = JSON.stringify(body);
     const msg = ['continuum.server/0', PLACE, 'pixel-hop', String(n), at, b].join('\n');
-    return JSON.stringify({ v: 0, place: PLACE, from: 'pixel-hop', n, at, body: b, sig: edSign(null, Buffer.from(msg), bad.privateKey).toString('base64url') });
+    return JSON.stringify({ v: 'continuum.server/0', place: PLACE, from: 'pixel-hop', n, at, body: b, sig: edSign(null, Buffer.from(msg), bad.privateKey).toString('base64url') });
   };
-  ws.send(env(0, { t: 'join', visitors: [] }));
+  ws.send(env(0, { t: 'join', visitors: [], ...(nonce ? { nonce } : {}) })); // the real nonce, the wrong key
   ws.send(env(1, { t: 'enter', player: 'impostor', handle: 'impostor' }));
   ws.send(env(2, { t: 'move', player: 'impostor', place: 'dock', at: { x: 0.5, y: 0.5 } }));
   await sleep(1000); ws.close();
@@ -123,9 +147,11 @@ const allEvents = names.flatMap((o) => read(join(run, 'out', `${o}.jsonl`)));
 const score = {
   place: PLACE, seconds, marks: Object.fromEntries(Object.entries(mark).map(([k, v]) => [k, v - t0])), observers, matrix,
   dropped_logged: (rl.match(/dropped dance/g) ?? []).length,
+  impostor_refused: [...new Set((rl.match(/impostor refused: [a-z-]+/g) ?? []).map((x) => x.slice(18)))],
   impostor_shown: allEvents.some((e) => String(e.player).startsWith('impostor')),
   wave_seen: Object.fromEntries(names.filter((o) => o !== 'pixel-hop').map((o) => [o, read(join(run, 'out', `${o}.jsonl`)).some((e) => e.t === 'acted' && e.verb === 'wave')])),
   dance_seen: Object.fromEntries(names.filter((o) => o !== 'pixel-hop').map((o) => [o, read(join(run, 'out', `${o}.jsonl`)).some((e) => e.t === 'acted' && e.verb === 'dance')])),
+  captures,
   doors: Object.fromEntries(names.map((o) => [o, read(join(run, 'out', `${o}.jsonl`)).filter((e) => e.t === 'door')])),
 };
 writeFileSync(join(run, 'score.json'), JSON.stringify(score, null, 1));
