@@ -141,6 +141,26 @@ func _run() -> void:
 		var w: Dictionary = await C.load_ref("walrus:JJA6QOpvSgrEeCu40Cl1XBzuvbHs3VNBT7RX2XkO2lw")
 		check(w.ok and w.record.name == "Block Party, Speedrun", "online: load from Walrus")
 
+	# the editor dock never runs a ref through a shell (audit 2, F2): a ref with shell characters is refused,
+	# and npx gets an argument list. Settled end to end: the old `sh -c "… \"<ref>\""` form runs $(…); an argument list doesn't.
+	var Dock = load("res://addons/continuum/panel.gd")
+	var marker := OS.get_cache_dir().path_join("continuum-dock-pwn-%d" % Time.get_ticks_usec())
+	var hostile := "https://feeds.example/x/$(touch %s)/r.json" % marker
+	check(Dock.command_for(hostile, "foe", "/p").is_empty(), "dock: a ref with shell characters gives no command")
+	var ok_args: PackedStringArray = Dock.command_for("walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac", "foe", "/my game")
+	check(ok_args.has("walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac") and ok_args.has("/my game") and not ok_args.has("-c"), "dock: a safe ref and the project folder go as single arguments")
+	if OS.get_name() != "Windows":
+		OS.execute("sh", ["-c", "echo \"%s\" >/dev/null" % hostile.replace("\"", "")], [], true)
+		check(FileAccess.file_exists(marker), "(the old shell form ran the ref's $(…): the bug this guards)")
+		OS.execute("rm", ["-f", marker], [], true)
+		OS.execute("echo", [hostile], [], true)
+		check(FileAccess.file_exists(marker), "(and Godot's OS.execute goes through sh even with an argument list)")
+		OS.execute("rm", ["-f", marker], [], true)
+		var got: Array = Dock.run_no_shell("echo", PackedStringArray(["hello", hostile]))
+		check(got[0] == 0 and got[1].begins_with("hello https://feeds.example/x/$(touch"), "dock: run_no_shell passes arguments as text and reads the output (%s)" % str(got))
+		check(not FileAccess.file_exists(marker), "dock: run_no_shell never runs a ref's $(…)")
+		check(Dock.run_no_shell("/no/such/program", PackedStringArray())[0] != 0, "dock: a missing program is an error, not a hang")
+
 	# base64url has one home (ContinuumServer); ContinuumTakeout.b64url is the same function
 	var raw := PackedByteArray([0xfb, 0xff, 0x00, 0x3e, 0x3f])
 	var enc := ContinuumServer.b64url_encode(raw)

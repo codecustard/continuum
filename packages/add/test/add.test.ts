@@ -58,3 +58,47 @@ test('add refuses an invalid record and keeps asset names inside the folder', as
   const r = await add(join(d, 'thing.json'), { project: mkdtempSync(join(tmpdir(), 'p-')) });
   assert.equal(r.ok, false); // the validator refuses asset paths outside the record's folder
 });
+
+test('add keeps assets in assets/: an asset named record.json cannot replace the pinned record; reserved names are refused', async () => {
+  const { d, rec } = src();
+  rec.assets = { 'sculpture.vox': 'sculpture.vox', 'sculpture.glb': 'sculpture.glb', 'record.json': 'sculpture.vox', 'CON': 'sculpture.vox' };
+  writeFileSync(join(d, 'thing.json'), JSON.stringify(rec));
+  const project = mkdtempSync(join(tmpdir(), 'add-proj-'));
+  const r = await add(join(d, 'thing.json'), { project });
+  assert.ok(r.ok, !r.ok ? r.error : '');
+  if (!r.ok) return;
+  assert.deepEqual(readFileSync(r.files.record), readFileSync(join(d, 'thing.json')), 'record.json is still the pinned record');
+  assert.match(r.files['asset:record.json'], /[\\/]assets[\\/]record\.json$/);
+  assert.ok(!r.files['asset:CON'] && r.warnings.some((w) => /CON: skipped \(a reserved file name\)/.test(w)));
+});
+
+test('add drops an asset whose first bytes are not its type, and a picture over 4 MB', async () => {
+  const { d, rec } = src();
+  writeFileSync(join(d, 'big.png'), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(4 * 1024 * 1024)]));
+  rec.assets = { 'sculpture.vox': 'sculpture.vox', 'sculpture.glb': 'sculpture.glb', 'fake.glb': 'sculpture.vox', 'big.png': 'big.png' };
+  writeFileSync(join(d, 'thing.json'), JSON.stringify(rec));
+  const r = await add(join(d, 'thing.json'), { project: mkdtempSync(join(tmpdir(), 'add-proj-')) });
+  assert.ok(r.ok, !r.ok ? r.error : '');
+  if (!r.ok) return;
+  assert.ok(!r.files['asset:fake.glb'] && r.warnings.some((w) => /fake\.glb: dropped \(its first bytes aren't a \.glb file\)/.test(w)));
+  assert.ok(!r.files['asset:big.png'] && r.warnings.some((w) => /big\.png: over 4194304 bytes/.test(w)));
+  assert.ok(r.files['asset:sculpture.vox']);
+});
+
+test('getBytes stops a download as soon as it passes the cap (no content-length)', async () => {
+  const { createServer } = await import('node:http');
+  const { getBytes } = await import('../src/add.ts');
+  let sent = 0;
+  const srv = createServer((_q, res) => { res.writeHead(200); const tick = () => { if (res.destroyed || sent >= 64 * 1024 * 1024) return res.end(); sent += 65536; res.write(Buffer.alloc(65536), tick); }; tick(); });
+  await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok));
+  const port = (srv.address() as any).port;
+  await assert.rejects(getBytes(`http://127.0.0.1:${port}/big`, 1024 * 1024), /over 1048576 bytes/);
+  srv.close();
+  assert.ok(sent < 16 * 1024 * 1024, `stopped early (${sent} bytes sent)`);
+});
+
+test('add refuses a ref with characters refs may not use (no fetch)', async () => {
+  const r = await add('https://example.com/x/$(touch$IFS/tmp/pwn|sh)/r.json', { project: mkdtempSync(join(tmpdir(), 'p-')) });
+  assert.equal(r.ok, false);
+  assert.match(!r.ok ? r.error : '', /characters refs may not use/);
+});

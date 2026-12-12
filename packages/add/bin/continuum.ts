@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // continuum: find Continuum records and bring one into your game.
 //   continuum search <words> [--kind thing] [--like creature] [--game g] [--usable] [--catalog <url|file>]
-//   continuum add <ref> [--as foe] [--to continuum] [--owner-ok "who said yes, where"] [--catalog <url|file>]
+//   continuum add <ref> [--as foe] [--to continuum] [--project <game folder, default .>] [--owner-ok "who said yes, where"] [--catalog <url|file>]
 // <ref>: walrus:<blob>, sui:0x…, an https URL, a file, or a catalog name like suikoi/world:the-pond.
 // Check records, feeds and game manifests (no clone needed), and write a feed (docs/feeds.md):
 //   continuum validate <files or folders> [--manifest continuum.game.json] [--report]
@@ -50,7 +50,7 @@ else if (cmd === 'search') {
     }
   }
 } else if (cmd === 'add') {
-  const o = { as: flag('--as'), to: flag('--to'), ownerOk: flag('--owner-ok'), catalog: flag('--catalog') };
+  const o = { as: flag('--as'), to: flag('--to'), ownerOk: flag('--owner-ok'), catalog: flag('--catalog'), project: flag('--project') };
   const asJson = bool('--json');
   const ref = rest[0];
   if (!ref) usage();

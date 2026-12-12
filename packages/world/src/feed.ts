@@ -12,6 +12,11 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const BLOB = /^[A-Za-z0-9_-]{43}$/;
 const HASH = /^sha256-[A-Za-z0-9_-]{43}$/;
 const REF = /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/;
+/**
+ * The characters a ref or URL from a catalog, a feed or a tool may use (content.md#refs-and-urls): letters, digits
+ * and - . _ ~ : / #. No spaces, quotes, $, %, ?, &, ;, | or backticks, so a ref can never become a shell command.
+ */
+export const SAFE_REF = /^[A-Za-z0-9._~:/#-]{1,2048}$/;
 
 export interface FeedEntry { url?: string; walrus?: string; ref?: string; hash?: string }
 export interface Feed { feed: string; publisher: string; game: string; records: FeedEntry[] }
@@ -42,11 +47,13 @@ export function checkFeed(feed: any, feedUrl: string, opts: { allowLocal?: boole
       if (!REF.test(e.ref)) return skipped.push({ entry: i, why: 'ref must be walrus:<blob> or sui:0x…' });
       s = { source: e.ref, ref: e.ref };
     } else {
+      if (!SAFE_REF.test(e.url)) return skipped.push({ entry: i, why: 'url has characters refs may not use (content.md#refs-and-urls)' });
       let u: URL;
       try { u = new URL(e.url, feedUrl); } catch { return skipped.push({ entry: i, why: 'not a URL' }); }
       const local = u.protocol === 'file:' || (u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname));
       if (u.protocol !== 'https:' && !(local && opts.allowLocal)) return skipped.push({ entry: i, why: 'url must be https' });
       if (u.username || u.password) return skipped.push({ entry: i, why: 'no credentials in URLs' });
+      if (u.protocol !== 'file:' && !SAFE_REF.test(u.href)) return skipped.push({ entry: i, why: 'url has characters refs may not use (content.md#refs-and-urls)' });
       s = { source: u.href, url: u.href };
     }
     if (seen.has(s.source)) return skipped.push({ entry: i, why: 'listed twice' });
@@ -55,4 +62,15 @@ export function checkFeed(feed: any, feedUrl: string, opts: { allowLocal?: boole
     sources.push(s);
   });
   return { ok: true, errors, sources, skipped };
+}
+
+export interface FeedRegistration { id: string; url: string; publisher: string; game: string }
+/** A line of catalog/feeds.json: is it well formed? (Its URL uses only safe characters, docs/catalog.md#get-listed.) */
+export function checkRegistration(reg: any): string[] {
+  const errors: string[] = [];
+  if (typeof reg?.id !== 'string' || !SLUG.test(reg.id)) errors.push('id must be a slug');
+  if (typeof reg?.game !== 'string' || !SLUG.test(reg.game)) errors.push('game must be a slug');
+  if (typeof reg?.publisher !== 'string' || !reg.publisher || reg.publisher.length > FEED_LIMITS.publisher) errors.push('publisher must be a name (1-120 characters)');
+  if (typeof reg?.url !== 'string' || !SAFE_REF.test(reg.url) || !(/^https:\/\//.test(reg.url) || /^walrus:[A-Za-z0-9_-]{43}$/.test(reg.url))) errors.push('url must be https:// or walrus:<blob>, using only safe characters (content.md#refs-and-urls)');
+  return errors;
 }

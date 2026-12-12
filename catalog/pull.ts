@@ -6,7 +6,7 @@
 // Behind a proxy: NODE_USE_ENV_PROXY=1.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { checkFeed, FEED_LIMITS, LIMITS, checkAnyRecord, refRequest, suiBlob } from '../packages/world/src/index.ts';
+import { checkFeed, checkRegistration, FEED_LIMITS, LIMITS, checkAnyRecord, refRequest, suiBlob } from '../packages/world/src/index.ts';
 
 const FEEDS = process.env.CATALOG_FEEDS ?? new URL('feeds.json', import.meta.url).pathname;
 const DIR = (process.env.CATALOG_FEEDS_DIR ?? new URL('feeds/', import.meta.url).pathname).replace(/\/?$/, '/');
@@ -49,6 +49,8 @@ for (const reg of regs) {
   const prev = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { entries: {} };
   const report: { listed: number; kept: number; skipped: { source: string; why: string }[]; changed: string[]; error?: string } = { listed: 0, kept: 0, skipped: [], changed: [] };
   try {
+    const regErrors = ALLOW_LOCAL ? [] : checkRegistration(reg);
+    if (regErrors.length) throw new Error(`registration: ${regErrors.join('; ')}`);
     const feedUrl = reg.url.startsWith('walrus:') ? `${AGG}/v1/blobs/${reg.url.slice(7)}` : reg.url;
     if (!/^https:\/\//.test(feedUrl) && !(ALLOW_LOCAL && /^(file:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(feedUrl))) throw new Error('feed URL must be https or walrus:');
     let feed: any;

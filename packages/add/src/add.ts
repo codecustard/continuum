@@ -8,11 +8,13 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LIMITS, MODEL_LIMITS, checkAnyRecord, reuseOf, meaning, refRequest, suiBlob, readVox, glbToVoxels } from '@continuum/world';
+import { LIMITS, MODEL_LIMITS, SAFE_REF, checkAnyRecord, reuseOf, meaning, refRequest, suiBlob, readVox, glbToVoxels } from '@continuum/world';
 import { flatPng } from './png.ts';
 
 const AGG = process.env.WALRUS_AGGREGATOR ?? 'https://aggregator.walrus-testnet.walrus.space';
 const BLOB = /^[A-Za-z0-9_-]{43}$/;
+/** content.md#assets: pictures are capped at 4 MB. */
+export const PICTURE_BYTES = 4 * 1024 * 1024;
 const REPO_CATALOG = fileURLToPath(new URL('../../../site/catalog.json', import.meta.url));
 export const CATALOG = process.env.CONTINUUM_CATALOG ?? (existsSync(REPO_CATALOG) ? REPO_CATALOG : 'https://codecustard.github.io/continuum/catalog.json');
 const sha = (b: Uint8Array) => 'sha256-' + createHash('sha256').update(b).digest('base64url');
@@ -20,14 +22,38 @@ const sha = (b: Uint8Array) => 'sha256-' + createHash('sha256').update(b).digest
 export const clean = (s: unknown, n = 120) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'record';
 
-async function getBytes(url: string, cap: number): Promise<Buffer> {
+/** Fetch at most `cap` bytes: a file over the cap is refused, and a download stops as soon as it passes the cap. */
+export async function getBytes(url: string, cap: number): Promise<Buffer> {
   if (url.startsWith('file:')) { const b = readFileSync(fileURLToPath(url)); if (b.length > cap) throw new Error(`over ${cap} bytes`); return b; }
   const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const b = Buffer.from(await r.arrayBuffer());
-  if (b.length > cap) throw new Error(`${url}: over ${cap} bytes`);
-  return b;
+  const said = Number(r.headers.get('content-length'));
+  if (said > cap) { await r.body?.cancel(); throw new Error(`${url}: over ${cap} bytes`); }
+  const parts: Uint8Array[] = []; let n = 0;
+  const reader = r.body?.getReader();
+  if (!reader) return Buffer.alloc(0);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > cap) { await reader.cancel(); throw new Error(`${url}: over ${cap} bytes`); }
+    parts.push(value);
+  }
+  return Buffer.concat(parts);
 }
+
+/** content.md#assets: what a file of this type must start with. Unknown types: no check (and no art made from them). */
+const SIGNATURES: Record<string, (b: Buffer) => boolean> = {
+  glb: (b) => b.subarray(0, 4).toString('latin1') === 'glTF',
+  vox: (b) => b.subarray(0, 4).toString('latin1') === 'VOX ',
+  png: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  jpg: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  jpeg: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  webp: (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
+};
+const ext = (s: string) => /\.([A-Za-z0-9]+)$/.exec(s)?.[1]?.toLowerCase() ?? '';
+/** Names Windows won't create, or that mean something else on disk: refused as asset names. */
+export const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)|^\.*$/i;
 
 export async function loadCatalog(src = CATALOG): Promise<any[]> {
   const text = /^https?:\/\//.test(src) ? (await getBytes(src, 8 * 1024 * 1024)).toString('utf8') : readFileSync(src, 'utf8');
@@ -48,6 +74,7 @@ export async function search(words: string, o: SearchOpts = {}) {
 
 /** Where a ref's bytes are: walrus:, sui:, https:, a file, or a catalog name ("game/kind:id"). */
 async function fetchRecord(ref: string, catalog?: string): Promise<{ bytes: Buffer; base: string; ref: string; entry?: any }> {
+  if (/^(walrus:|sui:|https?:|file:)/.test(ref) && !SAFE_REF.test(ref)) throw new Error('that ref has characters refs may not use (content.md#refs-and-urls)');
   if (/^(walrus:|sui:|https:\/\/)/.test(ref) || BLOB.test(ref)) {
     const r = BLOB.test(ref) ? `walrus:${ref}` : ref;
     const q = refRequest(r);
@@ -102,15 +129,26 @@ export async function add(ref: string, o: AddOpts = {}): Promise<AddResult> {
   const files: Record<string, string> = { record: join(dir, 'record.json') };
   writeFileSync(files.record, got.bytes);
 
-  // assets: Walrus blob ids or paths next to the record; saved under safe names
+  // assets: Walrus blob ids or paths next to the record, saved under safe names in assets/ (so no asset can
+  // replace record.json or the stub), each under its type's cap and only if its first bytes match its type
   const assets: Record<string, string> = {};
+  const assetDir = join(dir, 'assets');
+  const comps = (rec.kind === 'thing' || rec.kind === 'takeout' ? rec.body?.thing?.components : null) ?? {};
+  const pictureName = typeof comps.picture?.image === 'string' ? comps.picture.image : null;
   for (const [name, val] of Object.entries(rec.assets ?? {}).slice(0, LIMITS.assets)) {
     if (typeof val !== 'string') continue;
     const safe = name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '_').slice(0, 100);
-    const url = BLOB.test(val) ? `${AGG}/v1/blobs/${val}` : /^walrus:/.test(val) ? `${AGG}/v1/blobs/${val.slice(7)}` : /^https:\/\//.test(val) ? val : !val.includes('..') && !val.startsWith('/') ? new URL(val, got.base).href : null;
-    if (!url) { warnings.push(`asset ${name}: skipped (not a blob id, https URL or a path next to the record)`); continue; }
-    try { const b = await getBytes(url, MODEL_LIMITS.glbBytes); writeFileSync(join(dir, safe), b); assets[name] = join(dir, safe); }
-    catch (e) { warnings.push(`asset ${name}: ${(e as Error).message}`); }
+    if (RESERVED.test(safe)) { warnings.push(`asset ${clean(name, 60)}: skipped (a reserved file name)`); continue; }
+    const url = BLOB.test(val) ? `${AGG}/v1/blobs/${val}` : /^walrus:/.test(val) ? `${AGG}/v1/blobs/${val.slice(7)}` : /^https:\/\//.test(val) && SAFE_REF.test(val) ? val : !val.includes('..') && !val.startsWith('/') && SAFE_REF.test(val) ? new URL(val, got.base).href : null;
+    if (!url) { warnings.push(`asset ${clean(name, 60)}: skipped (not a blob id, a safe https URL or a path next to the record)`); continue; }
+    const kind = name === comps.model?.glb ? 'glb' : name === comps.model?.vox ? 'vox' : ext(name) || ext(val);
+    const cap = kind === 'glb' ? MODEL_LIMITS.glbBytes : kind === 'vox' ? MODEL_LIMITS.voxBytes : name === pictureName || ['png', 'jpg', 'jpeg', 'webp'].includes(kind) ? PICTURE_BYTES : MODEL_LIMITS.glbBytes;
+    try {
+      const b = await getBytes(url, cap);
+      if (SIGNATURES[kind] && !SIGNATURES[kind](b)) { warnings.push(`asset ${clean(name, 60)}: dropped (its first bytes aren't a .${kind} file)`); continue; }
+      mkdirSync(assetDir, { recursive: true });
+      writeFileSync(join(assetDir, safe), b); assets[name] = join(assetDir, safe);
+    } catch (e) { warnings.push(`asset ${clean(name, 60)}: ${(e as Error).message}`); }
   }
   Object.assign(files, Object.fromEntries(Object.entries(assets).map(([k, p]) => [`asset:${k}`, p])));
 
