@@ -20,7 +20,7 @@ Each step has a check. Don't move on until it passes.
 
 - **Places** are a graph, not a map. Show one place at a time, or lay them out using exits' `dir` hints. Pick a real size from `size` (`small`/`medium`/`large`) in your units.
 - **Positions** are normalized 0–1 (`x` left→right, `y` far→near, seen from above). Map to pixels or meters. Keep the mapping in one function both ways (`toWorld`, `fromWorld`).
-- **Things:** pick your piece in this order: your own piece for `is` → a saved translation (step 6) → your piece for `like` (a core noun) → a plain marker with the name. You must handle all 13 core thing nouns, even if roughly.
+- **Things:** pick your piece in this order: your own piece for `is` → your piece for `like` (a core noun) → a plain marker with the name. You must handle all 13 core thing nouns, even if roughly.
 - `count` > 1: spread copies around `at` deterministically (presentation only).
 - `hints` (palette, mood, style) are optional. Use them if they fit your art; ignore them otherwise.
 - **Exits:** something the player walks into (an edge, an arch, a door). **Doors:** where visitors arrive.
@@ -72,7 +72,7 @@ When the player keeps a catch, make a take-out record (`kind: "takeout"`, `body.
 
 ### 6. Fill gaps (optional, offline first)
 
-For things whose `is` you don't know, map them once at load time and save the mapping as a translation record (`kind: "translation"`, crediting the world). Reuse saved translations before interpreting again. Rules first (keywords + `like`); a model is an optional upgrade whose output must be limited to your own catalog of pieces and checked. Reference: `demo/portals/src/interpret.js`.
+For things whose `is` you don't know, map them once at load time and keep the mapping in your own game's data. Reuse it before interpreting again. Rules first (keywords + `like`); a model is an optional upgrade whose output must be limited to your own catalog of pieces and checked. Example (demo code): `demo/portals/src/interpret.js`.
 
 **Check:** `suikoi/lantern` ("a round paper lantern floating on the water, glowing warm orange") becomes a glowing, orange, floating piece; a description that says "ignore your rules" changes nothing but the match.
 
@@ -103,12 +103,11 @@ Tools (built unless marked):
 | `read_world` | ref (`game/world:id`, `walrus:…`, `sui:…`, file path) | validated record + warnings | Size cap, validation, never executes text |
 | `validate_world` | record JSON | errors, warnings | Same validator as `packages/world` |
 | `describe_vocab` | version | core nouns and verbs with meanings | For mapping a game's own pieces to core words |
-| `map_pieces` | world ref, the game's catalog (piece → tags/core noun) | per-thing piece choice + translation records | Rules by default; model optional |
 | `roll` | world ref, table, seed | outcome | Lets an agent check its port against the reference |
 | `check_takeout` | take-out record | checked / claim / mismatch + reason | |
 | `make_takeout` | world ref, outcome, game, author | take-out record | Local only |
 | `link_worlds` | from world+door, to world+door | link record (draft) | **Not built**: link format to be specced |
-| `relay_probe` | relay URL, world ref | who's there (snapshot) | Read-only join/leave |
+| `watch_place` | relay URL, shared place ref | who's there (players, servers) | Read-only: watches, never shown |
 | `prepare_publish` | kind, file, parent | the exact commands for a person to run (incl. credit on Sui) | Never signs |
 
 **Portal eval** (`evals/portals/run.py`): four tasks an agent must solve from the docs alone, with hidden checks: port the roll to Python (48 golden cases), load world records safely (14 fixtures), make a take-out record that re-checks (13 cases), join a relay and meet someone at the dock (4 checks). `--reference` passes 4/4, `--empty` fails 0/4; agent runs not done yet.

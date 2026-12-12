@@ -68,3 +68,12 @@ test('an unknown thing with no matching tags falls back to its like, then a mark
   assert.equal((await ruleInterpreter().map({ is: 'x/zzz', like: 'container', description: 'qwerty' })).piece, 'crate');
   assert.equal((await ruleInterpreter().map({ is: 'x/zzz', description: 'qwerty' })).piece, 'marker');
 });
+
+test('translation record credits the world (demo only)', async () => {
+  const { makeTranslation } = await import('../src/interpret.js');
+  const lantern = pond.body.places[0].things.find((t) => t.id === 'dock-lantern');
+  const x = makeTranslation(pond, 'dock-lantern', lantern, { piece: 'lamp', scale: 0.5, by: 'rules/0' }, { game: 'custard-3d', author: '0xccgg', now: new Date(0) });
+  assert.equal(x.kind, 'translation');
+  assert.equal(x.body.derive.from, 'suikoi/world:the-pond');
+  assert.equal(x.origin.parent, 'suikoi/world:the-pond');
+});

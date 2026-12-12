@@ -187,7 +187,7 @@
     {
       "id": "hub",
       "name": "Hub (site/hub)",
-      "summary": "The public page that lists catalog records, game pages (live from Sui events), runs, collections and who is in. Adds no record rules; marks records not from a known publisher as unverified names.",
+      "summary": "The public page that lists catalog records, game pages (live from Sui events), runs and who is in. Adds no record rules; marks records not from a known publisher as unverified names.",
       "docs": [
         "docs/catalog.md#publishers"
       ],
@@ -352,9 +352,9 @@
       "depends_on": []
     },
     {
-      "id": "manifest",
-      "name": "Rule 3: manifest",
-      "summary": "Each game links a manifest (field meanings, types, license) from its Move Registry record.",
+      "id": "sui-manifest",
+      "name": "Rule 3: Sui manifest",
+      "summary": "Each Sui game links a manifest (field meanings, types, license) from its Move Registry record. Not the game manifest (continuum.game/0, docs/games.md). Format: docs/sui/manifest.schema.json.",
       "docs": [
         "docs/sui/standard.md#rule-3-manifest"
       ],
@@ -710,28 +710,6 @@
       "depends_on": [
         "roll",
         "witness",
-        "content-record"
-      ]
-    },
-    {
-      "id": "translation",
-      "name": "Translations (kind: translation; demo-only, frozen)",
-      "summary": "DEMO-ONLY, FROZEN: not a shared kind. How one engine mapped another world's thing onto its own pieces, saved as a credited record so later players reuse it.",
-      "docs": [
-        "docs/world.md#filling-gaps-ai"
-      ],
-      "code": [
-        {
-          "file": "packages/world/src/records.ts",
-          "symbol": "makeTranslation"
-        }
-      ],
-      "tests": [
-        "packages/world/test/records.test.ts"
-      ],
-      "conformance": [],
-      "depends_on": [
-        "world",
         "content-record"
       ]
     },

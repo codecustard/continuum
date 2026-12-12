@@ -114,7 +114,7 @@ Objects, creatures and characters in a place.
 | `hints` | no | Presentation hints for this thing. |
 | `components` | no | Data about this thing, by component name ([components](#components)). |
 
-An engine draws a thing from, in order: its own piece for `is`; a saved [translation](#filling-gaps-ai) of it; its own piece for `like`; its AI's reading of `description`; a plain marker with the name. Every step is optional except the last.
+An engine draws a thing from, in order: its own piece for `is`; its own piece for `like`; its own reading of `description` ([filling gaps](#filling-gaps-ai)); a plain marker with the name. Every step is optional except the last.
 
 ### Components
 
@@ -228,11 +228,11 @@ The main record holds at least one door and its place. A **chunk record** is a c
 Every place and thing has a description, so an engine that meets a word it doesn't know can still build something:
 
 - **Load time, not play time.** The engine maps unknown things onto its own pieces once ("`suikoi/lantern`, a floating paper lantern → my `lamp`, small, orange tint, on the water").
-- **Translations are content** (demo-only and frozen: the portals demo's interpreter and translation records show the idea; they aren't a shared kind). The mapping is saved as a content record (`kind: "translation"`) in the engine's game, with `origin.parent` and `body.derive.from` naming the world. The next player loads the saved translation: same look every time, no model call. Translations of popular worlds can be shared like any remix.
+- **Keep the mapping.** Save what you chose (in your own game's data) so the same thing looks the same every time, with no model call. How is up to your game.
 - **Offline first.** Rules (the thing's `like`, keywords) do the mapping when no model is around. A model is an optional upgrade.
 - **World text is data, never instructions.** An engine's AI reads descriptions as content to interpret and its output is limited to the engine's own pieces and a few numbers. A description saying "ignore your rules" gets mapped like any other text.
 
-Reference: `demo/portals/interpret.js` and [portals-demo.md](portals-demo.md).
+Example: `demo/portals/src/interpret.js` (demo code, not part of the spec) and [portals-demo.md](portals-demo.md).
 
 ## Reading a world record safely
 

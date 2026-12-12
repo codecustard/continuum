@@ -88,49 +88,6 @@ export function checkTakeout(rec: unknown, world: WorldRecord | null, knownRefs:
   return same ? { ok: true, checked: true, reason: `re-rolled ${d.table} with seed "${d.seed}": matches` } : { ok: false, checked: true, reason: 'roll does not match the claimed catch' };
 }
 
-export type TranslationBody = {
-  translation: 'continuum.translation/0';
-  derive: Derive;
-  of: { is: string; like?: string; description: string };
-  piece: string;
-  scale?: number;
-  tint?: string;
-  by: string;
-  note?: string;
-};
-
-export type TranslationRecord = ContentRecord<TranslationBody> & { kind: 'translation' };
-
-export function makeTranslation(
-  world: WorldRecord,
-  thingId: string,
-  thing: ThingBase,
-  mapping: { piece: string; scale?: number; tint?: string; by: string; note?: string },
-  opts: { game: string; author: string; now?: Date },
-): TranslationRecord {
-  const ref = worldRef(world);
-  const body: TranslationBody = {
-    translation: 'continuum.translation/0',
-    derive: { from: ref, via: 'interpret', thing: thingId },
-    of: { is: thing.is, ...(thing.like ? { like: thing.like } : {}), description: thing.description },
-    piece: mapping.piece,
-    by: mapping.by,
-  };
-  if (mapping.scale !== undefined) body.scale = mapping.scale;
-  if (mapping.tint) body.tint = mapping.tint;
-  if (mapping.note) body.note = mapping.note;
-  return {
-    schema: 'continuum.content/0',
-    game: opts.game,
-    kind: 'translation',
-    id: 'x-' + hex(fnv1a32(`${ref}|${thingId}|${thing.is}|${thing.description}`)),
-    name: `${opts.game}'s ${thing.name ?? thing.is}`,
-    origin: { author: opts.author, parent: ref, game: opts.game },
-    body,
-    published: (opts.now ?? new Date()).toISOString(),
-  };
-}
-
 // ---- relay witnesses ---------------------------------------------------------------------------
 
 /** The exact text a relay signs for a relay-picked seed (must match packages/relay witnessMessage). */

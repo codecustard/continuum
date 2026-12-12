@@ -59,6 +59,8 @@ Used by [world records](world.md). Machine-readable copy: [`packages/world/vocab
 
 ## Place nouns (0012)
 
+Spec words and library guesses, side by side: [what-is-it.md](what-is-it.md).
+
 A place may say what kind of place it is with `like` ([world.md](world.md#places)). Each place noun has a **setting**, so a game that only needs a backdrop reads one word.
 
 | Setting | Place nouns |
@@ -69,7 +71,7 @@ A place may say what kind of place it is with `like` ([world.md](world.md#places
 | water | `underwater`, `pond`, `lake`, `sea` |
 | sky | `sky` |
 
-A place without `like`, or with a word not on this list: the game decides from the place's own words with `meaning()` ([meaning.md](meaning.md)), or draws its default. Grows from use like the other lists.
+A place without `like`: the game decides from the place's own words with `meaning()` ([meaning.md](meaning.md)), or draws its default. A word not on this list is an error, as for a thing's `like`, unless the record's `vocab` is newer (then a warning, ignored). Grows from use like the other lists.
 
 ## Components
 
