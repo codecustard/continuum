@@ -1,6 +1,6 @@
 # Make your game composable
 
-Other games' creatures, characters and items can do more than reskin yours: they can play differently, with your game's own pieces. For that, your game says what it eats and how it plays, in one file: a **game manifest** (`continuum.game/0`). Put it at `continuum.game.json` in your repo, or at `/.well-known/continuum.game.json` on your site. Tools and agents read it to compose content for your game. The [compose-for-a-game](../.claude/skills/compose-for-a-game/SKILL.md) skill uses it, and the hub uses it for "Play this in …" links (`maker/templates.json` is generated from the manifests in `maker/manifests/`).
+Other games' creatures, characters and items can do more than reskin yours: they can play differently, with your game's own pieces. For that, your game says what it eats and how it plays, in one file: a **game manifest** (`continuum.game/0`). Put it at `continuum.game.json` in your repo, or at `/.well-known/continuum.game.json` on your site. Tools and agents read it to compose content for your game. The [compose-for-a-game](../.claude/skills/compose-for-a-game/SKILL.md) skill uses it, and the hub uses it for "Play this in …" links (`maker/templates.json` is generated from the manifests games publish, read from their `/.well-known/` and pinned by hash in `maker/sources.json`, plus our own in `maker/manifests/`).
 
 The manifest is not part of the record spec. Records stay descriptive: a ghost record says it is a ghost, and your manifest says what a ghost can be in your game. Unknown fields are ignored. Schema: [`packages/world/vocab/game-manifest.schema.json`](../packages/world/vocab/game-manifest.schema.json).
 
@@ -66,4 +66,4 @@ Each word lists what suggests it: words in a record's name or description (ghost
 2. For each record and slot, it takes your pieces whose `suits` share a word with the record's suggestions (`piecesFor(manifest, suggests, slot)` in `packages/world`), best match first, and fills their `params` inside your budgets.
 3. It writes a config matching your `schema`, runs your `check`, adjusts until `ok` and the metrics are inside `targets`, and saves where `save` says. The dev sees it before anything is published.
 
-Only the manifest changes between games. Every One Counts and Pixel Hop manifests: [`maker/manifests/`](../maker/manifests/).
+Only the manifest changes between games. Every One Counts publishes its own at `https://ones.suikoi.life/.well-known/continuum.game.json` (our pinned copy: [`maker/snapshots/`](../maker/snapshots/)); Pixel Hop's is in [`maker/manifests/`](../maker/manifests/).

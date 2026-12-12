@@ -51,13 +51,13 @@ test('no button: ask records in other games, chunks, things, take-outs', () => {
   }
 });
 
-test('a run whose parent is a blob id, or that plays another pack, gets no ?walrus= button', () => {
+test('EOC\'s own manifest says any of its runs plays from Walrus (with its own pack, else Custards): a ?walrus= button', () => {
   const base = recordOf(catalog.records.find((x) => x.id === 'block-party' && x.kind === 'run').walrus);
   const w = 'walrus:' + 'a'.repeat(43);
   const blobParent = { ...base, license: 'MIT', origin: { ...base.origin, parent: 'walrus:AbC_def-123' } };
-  assert.equal(playLinks(templates, blobParent, { ref: w, walrus: w }).length, 0);
-  const otherPack = { ...base, license: 'MIT', body: { ...base.body, pack: 'draft:x' } };
-  assert.equal(playLinks(templates, otherPack, { ref: w, walrus: w }).length, 0);
+  assert.deepEqual(playLinks(templates, blobParent, { ref: w, walrus: w }).map((x) => x.url), [`https://ones.suikoi.life/?walrus=${'a'.repeat(43)}`]);
+  const otherGame = { ...base, game: 'not-eoc', license: 'MIT' };
+  assert.equal(playLinks(templates, otherGame, { ref: w, walrus: w }).filter((x) => x.template === 'every-one-counts').length, 0);
 });
 
 test('not a record, or text in a record, changes nothing', () => {

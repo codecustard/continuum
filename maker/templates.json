@@ -1,21 +1,23 @@
 {
-  "about": "Game templates: small games that each eat certain kinds of Continuum records. The record page uses this list for \"Play this in <game>\". Generated from the game manifests in maker/manifests/ (node maker/build-templates.ts); edit those. A product on top of Continuum, not part of the spec. See maker/README.md and docs/games.md.",
+  "about": "Game templates: small games that each eat certain kinds of Continuum records. The record page uses this list for \"Play this in <game>\". Generated from the game manifests: the ones games publish (maker/sources.json, pinned by hash) and ours (maker/manifests/). node maker/build-templates.ts; edit those, never this file. A product on top of Continuum, not part of the spec. See maker/README.md and docs/games.md.",
   "templates": [
     {
       "id": "every-one-counts",
       "name": "Every One Counts",
       "shape": "auto-battler",
-      "about": "A wave battle: your crowd (a pack of characters) against six waves and a boss (a run). DRAFT written by Continuum from the game's rules (shared/content.ts, server/packMaker.ts, main 0d62b5a) until the game publishes its own.",
+      "about": "A browser wave battle: your crowd (a pack of characters) against six waves and a boss (a run). Packs, runs and relics are data; their pieces below.",
       "eats": [
         {
           "kind": "run",
           "game": "every-one-counts",
-          "when": {
-            "body.pack": "custards",
-            "origin.parent": "short-ref"
-          },
           "play": "https://ones.suikoi.life/?walrus={blob}",
-          "note": "Runs loaded from Walrus play with the Custards pack and the Workshop rules."
+          "note": "A run plays with its own pack when the run record names one (body.packRef or ours), else with Custards."
+        },
+        {
+          "kind": "pack",
+          "game": "every-one-counts",
+          "play": "https://ones.suikoi.life/?walrus={blob}",
+          "note": "A pack plays this week's run."
         }
       ],
       "known": {
@@ -23,18 +25,18 @@
         "walrus:Ym4H26o5r6D6XHTbA9DJhfxOsI6zZSxrUj5V0hbm-rc": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants"
       },
       "config": {
-        "what": "pack: A crew of 6-200 playable characters: each a name, art, one ability, one perk and stats. run: A week: a boss, 6 waves of foes (the last with the boss), a relic pool of 3 or more, and new foes or relics as data. relic: An item the crowd can pick between waves: a name, an icon and effects. Goes into a run's relics and pool.",
-        "check": "Pack: packErrors + powerCheck (bots play squads of the pack vs Custards). Run: validateWeek + botCheck (bots play the week). DRAFT: the command is what the game would expose; until it does, Continuum's composer test used an offline copy of these functions.",
+        "what": "pack: A crew of 6-200 playable characters: each a name, art, one ability, one perk and three stats adding up to 37. run: A run: a boss, 6 waves of foes (the last has the boss), a relic pool of 3 or more, and its own foes and relics as data. relic: An item the crowd picks between waves: a name, an icon and effects. Goes into a run (relics + pool).",
+        "check": "POST the config JSON (no sign-in, nothing saved). Pack: rules + bots play squads of it vs Custards. Run: rules + bots play it over 8 week seeds vs the launch week (boss win share 0.403). Relic: rules + the launch week with it in the pool. The URL uses 4 seeds.",
         "slots": {
-          "character": "one record per character: its name, its picture (or a flat render of its model), its behaviors -> ability and perk",
-          "foe": "a creature: name, art, size -> r and hp, behaviors -> move/split/bomb/enrage",
-          "wave": "a group of foes; a world's place can name it and give its tip",
-          "boss": "the biggest foe",
-          "relic": "an item: name, icon, behaviors -> effects"
+          "character": "one record per character: name, picture (or a flat render of its model), meaning -> one ability + one perk, size -> stats",
+          "foe": "a creature: name, picture or flat render, size -> r + hp + scale, meaning -> one move and traits",
+          "wave": "a group of foes with a name and a one-line tip",
+          "boss": "the biggest creature (foe:big)",
+          "relic": "one item record: name, picture, meaning -> fx pieces"
         }
       },
-      "credit": "Its credits screen lists each pack's and run's origin.author and origin.credit.",
-      "manifest": "maker/manifests/every-one-counts.game.json"
+      "credit": "A pack's or run's blurb (and a week's twist line on the home card) carries the credit line; origin and origin.credit stay in the saved config and in every Walrus record of it.",
+      "manifest": "https://ones.suikoi.life/.well-known/continuum.game.json"
     },
     {
       "id": "pixel-hop",
