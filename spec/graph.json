@@ -901,7 +901,7 @@
       "summary": "Optional core place noun on a place (field, room, cave, tunnel, pond, sky…) with a setting (outdoor, indoor, underground, water, sky), so games pick a backdrop from meaning, not prose. Same rule as a thing's like: an unknown word is an error unless the record names a newer vocabulary.",
       "docs": [
         "docs/world.md#places",
-        "docs/vocabulary.md#place-nouns-draft-0012",
+        "docs/vocabulary.md#place-nouns-0012",
         "docs/proposals/0012-place-like.md"
       ],
       "code": [
