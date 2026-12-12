@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateGameManifest, piecesFor, meaning, checkConfig, checkSchema } from '../src/index.ts';
 
-const eoc = JSON.parse(readFileSync(new URL('../../../maker/manifests/every-one-counts.game.json', import.meta.url), 'utf8'));
+const eoc = JSON.parse(readFileSync(new URL('../../../maker/snapshots/every-one-counts.game.json', import.meta.url), 'utf8'));
 const min = { manifest: 'continuum.game/0', game: 'g', name: 'G', eats: [{ id: 'pack', does: 'a crew', from: ['pack'] }], check: { command: 'x {file}' } };
 
-test('the manifests we keep validate', () => {
-  for (const f of ['every-one-counts', 'pixel-hop']) {
-    const m = JSON.parse(readFileSync(new URL(`../../../maker/manifests/${f}.game.json`, import.meta.url), 'utf8'));
+test('the manifests we read validate (EOC\'s own, pinned; Pixel Hop, ours)', () => {
+  for (const f of ['snapshots/every-one-counts', 'manifests/pixel-hop']) {
+    const m = JSON.parse(readFileSync(new URL(`../../../maker/${f}.game.json`, import.meta.url), 'utf8'));
     const v = validateGameManifest(m);
     assert.ok(v.ok, JSON.stringify(v.errors));
   }
@@ -29,7 +29,7 @@ test('piecesFor: a record\'s suggested words pick the game\'s pieces for a slot,
   const wolf = meaning({ is: 'creature', name: 'Dire wolf', description: 'Howls at the moon.' });
   assert.deepEqual(piecesFor(eoc, wolf.suggests, 'run.foe').map((p) => p.id), ['foe:enrage', 'move:roar']);
   const ghost = meaning({ is: 'creature', name: 'Ghost', description: 'A spirit.' });
-  assert.deepEqual(piecesFor(eoc, ghost.suggests, 'pack.character').map((p) => p.id), ['perk:cap', 'perk:shades']);
+  assert.deepEqual(piecesFor(eoc, ghost.suggests, 'pack.character').map((p) => p.id), ['perk:ghostly']); // EOC's own manifest has a piece for phase now
   assert.deepEqual(piecesFor(eoc, [], 'run.foe'), []);
 });
 

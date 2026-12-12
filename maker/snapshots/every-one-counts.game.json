@@ -1,0 +1,1305 @@
+{
+ "manifest": "continuum.game/0",
+ "game": "every-one-counts",
+ "name": "Every One Counts",
+ "about": "A browser wave battle: your crowd (a pack of characters) against six waves and a boss (a run). Packs, runs and relics are data; their pieces below.",
+ "play": [
+  {
+   "kind": "run",
+   "game": "every-one-counts",
+   "url": "https://ones.suikoi.life/?walrus={blob}",
+   "note": "A run plays with its own pack when the run record names one (body.packRef or ours), else with Custards."
+  },
+  {
+   "kind": "pack",
+   "game": "every-one-counts",
+   "url": "https://ones.suikoi.life/?walrus={blob}",
+   "note": "A pack plays this week's run."
+  }
+ ],
+ "known": {
+  "walrus:WDVKtfrM7nuUQyeaH6jbetdSNVmsTXvtZrKSLV3peJk": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants",
+  "walrus:Ym4H26o5r6D6XHTbA9DJhfxOsI6zZSxrUj5V0hbm-rc": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants"
+ },
+ "eats": [
+  {
+   "id": "pack",
+   "does": "A crew of 6-200 playable characters: each a name, art, one ability, one perk and three stats adding up to 37.",
+   "from": [
+    "pack",
+    "like:creature",
+    "like:npc",
+    "thing"
+   ],
+   "slots": {
+    "character": "one record per character: name, picture (or a flat render of its model), meaning -> one ability + one perk, size -> stats"
+   },
+   "save": "a made pack, link-only (private) until the owner features it",
+   "schema": {
+    "type": "object",
+    "required": [
+     "v",
+     "id",
+     "name",
+     "one",
+     "ones",
+     "blurb",
+     "characters"
+    ],
+    "properties": {
+     "v": {
+      "const": 1
+     },
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{2,24}$"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "one": {
+      "type": "string",
+      "description": "what one character is called, e.g. Ghost"
+     },
+     "ones": {
+      "type": "string",
+      "description": "several, e.g. Ghosts"
+     },
+     "blurb": {
+      "type": "string",
+      "maxLength": 140,
+      "description": "carries the credit line"
+     },
+     "characters": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 200,
+      "items": {
+       "type": "object",
+       "required": [
+        "name",
+        "art",
+        "ability",
+        "perk",
+        "stats"
+       ],
+       "properties": {
+        "name": {
+         "type": "string",
+         "maxLength": 30
+        },
+        "art": {
+         "type": "string",
+         "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+        },
+        "ability": {
+         "enum": [
+          "charge",
+          "heal",
+          "aura",
+          "taunt",
+          "lasers"
+         ]
+        },
+        "perk": {
+         "enum": [
+          "fedora",
+          "bandana",
+          "beanie",
+          "cap",
+          "bucket",
+          "headband",
+          "hardhat",
+          "round",
+          "shades",
+          "wrap",
+          "goggles",
+          "scrappy",
+          "ghostly"
+         ]
+        },
+        "stats": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 6,
+          "maximum": 20
+         },
+         "minItems": 3,
+         "maxItems": 3,
+         "description": "muscle (damage), grit (health), wits (speed): they add up to 37"
+        }
+       }
+      }
+     },
+     "origin": {
+      "type": "object",
+      "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+     }
+    }
+   }
+  },
+  {
+   "id": "run",
+   "does": "A run: a boss, 6 waves of foes (the last has the boss), a relic pool of 3 or more, and its own foes and relics as data.",
+   "from": [
+    "run",
+    "encounter",
+    "like:creature",
+    "world"
+   ],
+   "slots": {
+    "foe": "a creature: name, picture or flat render, size -> r + hp + scale, meaning -> one move and traits",
+    "wave": "a group of foes with a name and a one-line tip",
+    "boss": "the biggest creature (foe:big)",
+    "relic": "an item: see relic"
+   },
+   "save": "a link-only run under a made pack, or a week (owner only)",
+   "schema": {
+    "type": "object",
+    "required": [
+     "v",
+     "boss",
+     "waves",
+     "pool",
+     "foes",
+     "relics"
+    ],
+    "properties": {
+     "v": {
+      "const": 1
+     },
+     "boss": {
+      "type": "object",
+      "required": [
+       "id",
+       "name",
+       "short"
+      ]
+     },
+     "waves": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "name",
+        "tip",
+        "foes"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+        },
+        "name": {
+         "type": "string"
+        },
+        "tip": {
+         "type": "string"
+        },
+        "origin": {
+         "type": "object",
+         "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+        },
+        "foes": {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "object",
+          "required": [
+           "foe",
+           "count"
+          ],
+          "properties": {
+           "foe": {
+            "type": "string"
+           },
+           "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+           },
+           "boss": {
+            "type": "boolean"
+           },
+           "lane": {
+            "enum": [
+             0,
+             1,
+             2,
+             "r",
+             "r2"
+            ]
+           }
+          },
+          "description": "any foe stat may be overridden here"
+         }
+        }
+       }
+      }
+     },
+     "pool": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+       "type": "string"
+      },
+      "description": "relic ids offered (built-in or this run's own)"
+     },
+     "foes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "name",
+        "art",
+        "scale",
+        "hp",
+        "atk",
+        "spd",
+        "r",
+        "reach",
+        "cleave",
+        "cd"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+        },
+        "name": {
+         "type": "string",
+         "maxLength": 40
+        },
+        "art": {
+         "type": "string",
+         "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+        },
+        "scale": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 8,
+         "description": "drawn height = r × scale; a wide picture wants a smaller scale"
+        },
+        "tex": {
+         "type": "number",
+         "minimum": 60,
+         "maximum": 520
+        },
+        "hp": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 5000
+        },
+        "atk": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 80
+        },
+        "spd": {
+         "type": "number",
+         "minimum": 0.2,
+         "maximum": 5
+        },
+        "r": {
+         "type": "number",
+         "minimum": 5,
+         "maximum": 80
+        },
+        "reach": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 200
+        },
+        "cleave": {
+         "type": "number",
+         "minimum": 1,
+         "maximum": 10
+        },
+        "cd": {
+         "type": "number",
+         "minimum": 3,
+         "maximum": 60
+        },
+        "move": {
+         "enum": [
+          "leap",
+          "stomp",
+          "breath",
+          "roar",
+          "charge",
+          "summon"
+         ]
+        },
+        "mcd": {
+         "type": "number",
+         "minimum": 40,
+         "maximum": 600
+        },
+        "spawn": {
+         "type": "string"
+        },
+        "spawnN": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 8
+        },
+        "split": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 4
+        },
+        "bomb": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 80
+        },
+        "enrage": {
+         "type": "boolean"
+        },
+        "phase": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 0.5
+        },
+        "splat": {
+         "type": "string",
+         "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "tint": {
+         "type": "string",
+         "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "down": {
+         "type": "string",
+         "maxLength": 40
+        },
+        "origin": {
+         "type": "object",
+         "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+        }
+       }
+      }
+     },
+     "relics": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "name",
+        "desc",
+        "who",
+        "icon",
+        "fx"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+        },
+        "name": {
+         "type": "string",
+         "maxLength": 40
+        },
+        "desc": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "who": {
+         "type": "string",
+         "description": "who it helps: Crowd, Heroes, Brawlers, Slingers, Medics"
+        },
+        "icon": {
+         "type": "string",
+         "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+        },
+        "fx": {
+         "type": "object",
+         "description": "effects; see the fx:* pieces for each key and range"
+        },
+        "origin": {
+         "type": "object",
+         "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+        }
+       }
+      }
+     },
+     "twist": {
+      "type": "object",
+      "description": "{text, fx}: a line on the home card (credit goes here for a week) and optional crowd effects"
+     },
+     "origin": {
+      "type": "object",
+      "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+     }
+    }
+   }
+  },
+  {
+   "id": "relic",
+   "does": "An item the crowd picks between waves: a name, an icon and effects. Goes into a run (relics + pool).",
+   "from": [
+    "thing",
+    "like:item"
+   ],
+   "slots": {
+    "relic": "one item record: name, picture, meaning -> fx pieces"
+   },
+   "save": "inside a run",
+   "schema": {
+    "oneOf": [
+     {
+      "type": "object",
+      "required": [
+       "id",
+       "name",
+       "desc",
+       "who",
+       "icon",
+       "fx"
+      ],
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "desc": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "who": {
+        "type": "string",
+        "description": "who it helps: Crowd, Heroes, Brawlers, Slingers, Medics"
+       },
+       "icon": {
+        "type": "string",
+        "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+       },
+       "fx": {
+        "type": "object",
+        "description": "effects; see the fx:* pieces for each key and range"
+       },
+       "origin": {
+        "type": "object",
+        "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+       }
+      }
+     },
+     {
+      "type": "object",
+      "required": [
+       "relics"
+      ],
+      "properties": {
+       "relics": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "id",
+          "name",
+          "desc",
+          "who",
+          "icon",
+          "fx"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "name": {
+           "type": "string",
+           "maxLength": 40
+          },
+          "desc": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "who": {
+           "type": "string",
+           "description": "who it helps: Crowd, Heroes, Brawlers, Slingers, Medics"
+          },
+          "icon": {
+           "type": "string",
+           "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+          },
+          "fx": {
+           "type": "object",
+           "description": "effects; see the fx:* pieces for each key and range"
+          },
+          "origin": {
+           "type": "object",
+           "description": "Continuum origin: {author, parent, game, credit?}. parent may be any record reference (walrus:, sui:0x…, game/kind:id, github:owner:repo, icp:<canister>:<token>)."
+          }
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "behaviors": [
+  {
+   "id": "ability:charge",
+   "does": "dives in, hits 2.8x and scatters a group",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "charge",
+    "fast",
+    "ride"
+   ]
+  },
+  {
+   "id": "ability:heal",
+   "does": "patches up the 8 most hurt nearby",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "heal",
+    "revive",
+    "glow"
+   ]
+  },
+  {
+   "id": "ability:aura",
+   "does": "the crowd near it hits 35% harder",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "aura",
+    "roar",
+    "glow"
+   ]
+  },
+  {
+   "id": "ability:taunt",
+   "does": "pulls nearby foes onto itself and takes less damage while it does",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "taunt",
+    "shield",
+    "armored"
+   ]
+  },
+  {
+   "id": "ability:lasers",
+   "does": "a beam through a line of foes from the back",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "ranged",
+    "breath",
+    "burn",
+    "freeze",
+    "poison"
+   ]
+  },
+  {
+   "id": "perk:fedora",
+   "does": "Crowd near this hero hits 10% harder",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "aura",
+    "wear"
+   ]
+  },
+  {
+   "id": "perk:bandana",
+   "does": "20% of this hero's hits do double damage",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "lucky"
+   ]
+  },
+  {
+   "id": "perk:beanie",
+   "does": "+25% health",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "slow",
+    "armored"
+   ]
+  },
+  {
+   "id": "perk:cap",
+   "does": "Moves 20% faster, ability 5% sooner",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "fast",
+    "fly",
+    "swim",
+    "ride"
+   ]
+  },
+  {
+   "id": "perk:bucket",
+   "does": "Can't be stunned; +10% health",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "shield",
+    "armored"
+   ]
+  },
+  {
+   "id": "perk:headband",
+   "does": "Hits 20% harder",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "charge",
+    "roar"
+   ]
+  },
+  {
+   "id": "perk:hardhat",
+   "does": "Takes 20% less damage",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "armored",
+    "shield",
+    "wear"
+   ]
+  },
+  {
+   "id": "perk:round",
+   "does": "Ability 20% sooner",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "glow"
+   ]
+  },
+  {
+   "id": "perk:shades",
+   "does": "Takes 10% less damage, hits 10% harder",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "wear"
+   ]
+  },
+  {
+   "id": "perk:wrap",
+   "does": "15% of hits do double damage",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "lucky",
+    "explode"
+   ]
+  },
+  {
+   "id": "perk:goggles",
+   "does": "Reaches further; ability 10% sooner",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "ranged",
+    "fly"
+   ]
+  },
+  {
+   "id": "perk:scrappy",
+   "does": "+10% health, hits 10% harder",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "burrow",
+    "split",
+    "summon"
+   ]
+  },
+  {
+   "id": "perk:ghostly",
+   "does": "30% of hits pass through; 20% less health",
+   "for": [
+    "pack.character"
+   ],
+   "suits": [
+    "phase",
+    "fragile"
+   ]
+  },
+  {
+   "id": "move:leap",
+   "does": "jumps onto the back line",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "mcd": [
+     40,
+     600
+    ]
+   },
+   "suits": [
+    "leap",
+    "fly"
+   ]
+  },
+  {
+   "id": "move:stomp",
+   "does": "shakes the ground around it",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "mcd": [
+     40,
+     600
+    ]
+   },
+   "suits": [
+    "stomp",
+    "slow"
+   ]
+  },
+  {
+   "id": "move:breath",
+   "does": "breathes a cone down a lane",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "mcd": [
+     40,
+     600
+    ]
+   },
+   "suits": [
+    "breath",
+    "burn",
+    "freeze",
+    "poison"
+   ]
+  },
+  {
+   "id": "move:roar",
+   "does": "freezes the crowd near it",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "mcd": [
+     40,
+     600
+    ]
+   },
+   "suits": [
+    "roar"
+   ]
+  },
+  {
+   "id": "move:charge",
+   "does": "charges through the line",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "mcd": [
+     40,
+     600
+    ]
+   },
+   "suits": [
+    "charge",
+    "ride"
+   ]
+  },
+  {
+   "id": "move:summon",
+   "does": "calls more foes",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "mcd": [
+     40,
+     600
+    ],
+    "spawnN": [
+     1,
+     8
+    ]
+   },
+   "suits": [
+    "summon"
+   ]
+  },
+  {
+   "id": "foe:split",
+   "does": "splits into smaller copies when it falls",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "split": [
+     0,
+     4
+    ]
+   },
+   "suits": [
+    "split"
+   ]
+  },
+  {
+   "id": "foe:bomb",
+   "does": "explodes when it falls",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "bomb": [
+     0,
+     80
+    ]
+   },
+   "suits": [
+    "explode"
+   ]
+  },
+  {
+   "id": "foe:enrage",
+   "does": "below 30% health hits 1.5x and moves faster",
+   "for": [
+    "run.foe"
+   ],
+   "suits": [
+    "roar"
+   ]
+  },
+  {
+   "id": "foe:phase",
+   "does": "some hits pass through it",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "phase": [
+     0,
+     0.5
+    ]
+   },
+   "suits": [
+    "phase"
+   ]
+  },
+  {
+   "id": "foe:big",
+   "does": "a big body: r 24-80, lots of health, a wave of its own or the boss",
+   "for": [
+    "run.foe",
+    "run.boss"
+   ],
+   "params": {
+    "r": [
+     24,
+     80
+    ],
+    "hp": [
+     200,
+     5000
+    ]
+   },
+   "suits": [
+    "stomp",
+    "armored",
+    "slow"
+   ]
+  },
+  {
+   "id": "foe:fast",
+   "does": "quick on its feet",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "spd": [
+     2.5,
+     5
+    ]
+   },
+   "suits": [
+    "fast",
+    "fly",
+    "swim"
+   ]
+  },
+  {
+   "id": "foe:tough",
+   "does": "more health for its size",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "hp": [
+     1,
+     5000
+    ]
+   },
+   "suits": [
+    "armored",
+    "shield"
+   ]
+  },
+  {
+   "id": "foe:glass",
+   "does": "little health, hits hard",
+   "for": [
+    "run.foe"
+   ],
+   "suits": [
+    "fragile"
+   ]
+  },
+  {
+   "id": "foe:swarm",
+   "does": "small (r 6-10) and many (40-200 in a wave)",
+   "for": [
+    "run.foe"
+   ],
+   "params": {
+    "r": [
+     6,
+     10
+    ]
+   },
+   "suits": [
+    "split",
+    "summon"
+   ]
+  },
+  {
+   "id": "fx:hp",
+   "does": "crowd health",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "hp": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "armored",
+    "shield",
+    "wear"
+   ]
+  },
+  {
+   "id": "fx:hero-hp",
+   "does": "hero health",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "heroHp": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "wear",
+    "armored"
+   ]
+  },
+  {
+   "id": "fx:heal",
+   "does": "medics heal more",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "heal": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "heal",
+    "glow"
+   ]
+  },
+  {
+   "id": "fx:spd",
+   "does": "crowd speed",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "spd": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "fast",
+    "ride",
+    "fly"
+   ]
+  },
+  {
+   "id": "fx:brawl-atk",
+   "does": "brawlers hit harder",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "brawlAtk": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "charge",
+    "roar"
+   ]
+  },
+  {
+   "id": "fx:sling-atk",
+   "does": "slingers hit harder",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "slingAtk": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "ranged"
+   ]
+  },
+  {
+   "id": "fx:hero-cd",
+   "does": "hero abilities recharge faster (below 1)",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "heroCd": [
+     0.25,
+     3
+    ]
+   },
+   "suits": [
+    "glow",
+    "wear"
+   ]
+  },
+  {
+   "id": "fx:reach",
+   "does": "slingers reach further",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "reach": [
+     -50,
+     150
+    ]
+   },
+   "suits": [
+    "ranged",
+    "glow"
+   ]
+  },
+  {
+   "id": "fx:revive",
+   "does": "after a won wave, some of the fallen get back up",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "revive": [
+     0,
+     0.8
+    ]
+   },
+   "suits": [
+    "revive"
+   ]
+  },
+  {
+   "id": "fx:thorns",
+   "does": "melee attackers take part of their hit back",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "thorns": [
+     0,
+     1
+    ]
+   },
+   "suits": [
+    "thorns"
+   ]
+  },
+  {
+   "id": "fx:lifesteal",
+   "does": "brawlers heal from their hits",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "lifesteal": [
+     0,
+     0.5
+    ]
+   },
+   "suits": [
+    "poison",
+    "burn"
+   ]
+  },
+  {
+   "id": "fx:crit",
+   "does": "chance of a double-damage hit",
+   "for": [
+    "relic"
+   ],
+   "params": {
+    "crit": [
+     0,
+     0.5
+    ]
+   },
+   "suits": [
+    "lucky",
+    "wear"
+   ]
+  },
+  {
+   "id": "fx:horn",
+   "does": "foes are knocked back at the start of a wave (horn: true)",
+   "for": [
+    "relic"
+   ],
+   "suits": [
+    "roar"
+   ]
+  },
+  {
+   "id": "fx:second-wind",
+   "does": "each hero gets back up once (secondWind: true)",
+   "for": [
+    "relic"
+   ],
+   "suits": [
+    "revive"
+   ]
+  }
+ ],
+ "budgets": {
+  "pack.character.stats_total": 37,
+  "pack.character.stat": [
+   6,
+   20
+  ],
+  "pack.characters": [
+   6,
+   200
+  ],
+  "pack.abilities_min": 3,
+  "run.waves": 6,
+  "run.wave.foes_total": [
+   1,
+   220
+  ],
+  "run.wave.count": [
+   1,
+   200
+  ],
+  "run.pool": [
+   3,
+   30
+  ],
+  "run.foe.hp": [
+   1,
+   5000
+  ],
+  "run.foe.atk": [
+   0,
+   80
+  ],
+  "run.foe.spd": [
+   0.2,
+   5
+  ],
+  "run.foe.r": [
+   5,
+   80
+  ],
+  "run.foe.scale": [
+   1,
+   8
+  ],
+  "relic.fx.multiplier": [
+   0.25,
+   3
+  ]
+ },
+ "check": {
+  "command": "npx tsx tools/check-config.ts {file}",
+  "url": "https://ones.suikoi.life/api/check",
+  "about": "POST the config JSON (no sign-in, nothing saved). Pack: rules + bots play squads of it vs Custards. Run: rules + bots play it over 8 week seeds vs the launch week (boss win share 0.403). Relic: rules + the launch week with it in the pool. The URL uses 4 seeds.",
+  "targets": {
+   "cleared_vs_custards": [
+    -0.6,
+    0.6
+   ],
+   "boss_win_vs_launch": [
+    -0.08,
+    0.08
+   ],
+   "die_wave1_share": [
+    0,
+    0.25
+   ]
+  }
+ },
+ "credit": {
+  "where": "A pack's or run's blurb (and a week's twist line on the home card) carries the credit line; origin and origin.credit stay in the saved config and in every Walrus record of it."
+ }
+}

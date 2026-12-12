@@ -175,7 +175,7 @@
     },
     {
       "id": "every-one-counts",
-      "manifest": "maker/manifests/every-one-counts.game.json",
+      "manifest": "maker/snapshots/every-one-counts.game.json",
       "note": "draft manifest; its check runs on an offline copy, by hand"
     }
   ],

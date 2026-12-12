@@ -310,8 +310,7 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
 
   // EOC's ?walrus= loader still plays only Custards runs (checked on its build 0d62b5a, Dec 11); runs and packs with their own art
   // use their own link (maker/templates.json "known")
-  const EOC_KNOWN = { 'walrus:WDVKtfrM7nuUQyeaH6jbetdSNVmsTXvtZrKSLV3peJk': 'https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants', 'walrus:Ym4H26o5r6D6XHTbA9DJhfxOsI6zZSxrUj5V0hbm-rc': 'https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants' };
-  const PLAYRUN = (r) => r.game === 'every-one-counts' && r.walrus ? [['Play in Every One Counts', EOC_KNOWN[r.walrus] ?? `https://ones.suikoi.life/?walrus=${encodeURIComponent(r.walrus.replace('walrus:', ''))}`]] : r.game === 'continuum-demo' ? [['See the remix chain', '../demo/']] : [];
+  const PLAYRUN = (r) => r.game === 'every-one-counts' && r.walrus ? [['Play in Every One Counts', `https://ones.suikoi.life/?walrus=${encodeURIComponent(r.walrus.replace('walrus:', ''))}`]] : r.game === 'continuum-demo' ? [['See the remix chain', '../demo/']] : [];
   const runs = recs.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === 'run' && r.run).sort((a, b) => !!a.r.parent - !!b.r.parent);
   const drawRuns = () => {
     const list = runs.filter(({ r }) => match(r));

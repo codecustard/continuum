@@ -1,0 +1,6 @@
+{
+  "about": "Game manifests published by their games, read from where each game publishes it and pinned by the sha256 of its bytes. The snapshot is the game's own file, unchanged; never edit it here. Refresh with: node maker/build-templates.ts --fetch (then review the diff). Our own manifests (games we make) are in maker/manifests/.",
+  "manifests": [
+    { "game": "every-one-counts", "url": "https://ones.suikoi.life/.well-known/continuum.game.json", "hash": "sha256-eqA3fCdawFLHRmVEfgyQoHyp6_FVS2HJh61Vi_-NtXw", "snapshot": "maker/snapshots/every-one-counts.game.json" }
+  ]
+}
