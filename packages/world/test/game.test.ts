@@ -55,3 +55,14 @@ test('checkConfig: a config is checked against the eats schema it matches', () =
   assert.equal(checkSchema({ type: 'number' }, 3).errors.length, 0); // integers are numbers
   assert.ok(checkConfig({ ...min, eats: [{ id: 'x', does: 'x', from: ['thing'], schema: { type: 'object', oneOf: [] } }] }, {}).warnings.some((w) => /oneOf/.test(w.message)));
 });
+
+test('checkConfig: a config may not point outside the game folder', () => {
+  const m = { ...min, eats: [{ id: 'skin', does: 'art', from: ['thing'], schema: { type: 'object', properties: { art: { type: 'string', pattern: '^res://' }, list: { type: 'array' } } } }] };
+  assert.ok(checkConfig(m, { art: 'res://continuum/bat.png', list: ['walrus:abc', 'https://x.org/a.png'] }).ok);
+  for (const bad of ['res://continuum/../icon.png', '../secrets.json', '/etc/passwd', 'C:\\\\x\\\\y.png', 'file:///etc/hosts', 'a/..\\\\b']) {
+    const r = checkConfig(m, { art: 'res://ok.png', list: [bad] });
+    assert.equal(r.ok, false, bad);
+    assert.match(r.errors[0].message, /outside the game folder/);
+    assert.equal(r.errors[0].path, '$.list[0]');
+  }
+});

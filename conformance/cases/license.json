@@ -20,8 +20,32 @@
       }
     },
     {
+      "name": "\"CC-BY-2.0\"",
+      "input": "CC-BY-2.0",
+      "expect": {
+        "valid": true,
+        "reuse": "credit"
+      }
+    },
+    {
+      "name": "\"CC-BY-2.5\"",
+      "input": "CC-BY-2.5",
+      "expect": {
+        "valid": true,
+        "reuse": "credit"
+      }
+    },
+    {
       "name": "\"CC-BY-SA-4.0\"",
       "input": "CC-BY-SA-4.0",
+      "expect": {
+        "valid": true,
+        "reuse": "share-alike"
+      }
+    },
+    {
+      "name": "\"CC-BY-SA-2.0\"",
+      "input": "CC-BY-SA-2.0",
       "expect": {
         "valid": true,
         "reuse": "share-alike"

@@ -23,14 +23,14 @@ namespace Continuum
         public List<string> Suggests = new List<string>();
 
         static Json data;
-        static Dictionary<string, string> settingOf, adjOf, sizeOf;
+        static Dictionary<string, string> settingOf, adjOf, sizeOf, nounSize;
         static Json D
         {
             get
             {
                 if (data != null) return data;
                 var d = Json.Parse(MeaningData.Json);
-                settingOf = Index(d["settings"]); adjOf = Index(d["adjectives"]); sizeOf = Index(d["sizes"]);
+                settingOf = Index(d["settings"]); adjOf = Index(d["adjectives"]); sizeOf = Index(d["sizes"]); nounSize = d.Has("size_by_noun") ? Index(d["size_by_noun"]) : new Dictionary<string, string>();
                 return data = d;
             }
         }
@@ -156,7 +156,17 @@ namespace Continuum
             {
                 // a size word before another word is an adjective ("giant rat"): one step from the usual size;
                 // as the last word ("a giant") it is the size itself. Name first, then description.
-                string baseSize = o.Like != null && d["size_by_like"].Has(o.Like) ? d["size_by_like"][o.Like].Str() : null;
+                // the usual size: of a noun we know ("golem" large, "rat" small), else of its like
+                string NounBase(List<string> ws)
+                {
+                    foreach (var w in ws)
+                    {
+                        var s = Find(nounSize, w) ?? (w.Length > 1 && w.EndsWith("s") ? Find(nounSize, w.Substring(0, w.Length - 1)) : null);
+                        if (s != null) return s;
+                    }
+                    return null;
+                }
+                string baseSize = NounBase(N) ?? NounBase(Dw) ?? (o.Like != null && d["size_by_like"].Has(o.Like) ? d["size_by_like"][o.Like].Str() : null);
                 var order = d["size_order"].Items.Select(x => x.Str()).ToList();
                 foreach (var Lw in new[] { N, Dw })
                 {
@@ -166,8 +176,8 @@ namespace Continuum
                     if (i == Lw.Count - 1) o.SizeClass = own;
                     else
                     {
-                        int step = Math.Sign(order.IndexOf(own) - order.IndexOf("medium"));
-                        o.SizeClass = order[Math.Max(0, Math.Min(order.Count - 1, order.IndexOf(baseSize ?? "medium") + step))];
+                        int b = order.IndexOf(baseSize ?? "medium");
+                        o.SizeClass = order[Math.Max(b - 1, Math.Min(b + 1, order.IndexOf(own)))];
                     }
                     break;
                 }

@@ -234,8 +234,8 @@ inline bool is_license(const json::Value& v) {
 inline std::string reuse_of(const json::Value& v) {
   if (!is_license(v)) return "ask";
   static const std::set<std::string> FREE{"CC0-1.0", "Unlicense", "0BSD"};
-  static const std::set<std::string> CREDIT{"CC-BY-4.0", "CC-BY-3.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"};
-  static const std::set<std::string> SA{"CC-BY-SA-4.0", "CC-BY-SA-3.0"};
+  static const std::set<std::string> CREDIT{"CC-BY-4.0", "CC-BY-3.0", "CC-BY-2.5", "CC-BY-2.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"};
+  static const std::set<std::string> SA{"CC-BY-SA-4.0", "CC-BY-SA-3.0", "CC-BY-SA-2.5", "CC-BY-SA-2.0"};
   if (FREE.count(v.s)) return "free";
   if (CREDIT.count(v.s)) return "credit";
   if (SA.count(v.s)) return "share-alike";

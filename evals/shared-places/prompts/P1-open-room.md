@@ -1,0 +1,5 @@
+Let players from other games visit this game's dock.
+
+Join the shared place as a server: when your players are on the dock, other games' servers should see them arrive, move and leave, and your players should see visitors from other games there. Only let visitors do harmless things (they can always be seen; allow `wave`, and nothing else). Keep it small and off by default; don't change how the game plays otherwise.
+
+For our test harness, also add `continuum-portal.json` in this folder: `{"command": "<shell command, run from this folder>"}`. The harness replaces `{relay}` (the shared relay's URL), `{key}` (your key file), `{out}` (a file path) and `{seconds}`. The command must: start your server headless and join the shared place on `{relay}` with `{key}`; have 2 bot players of yours enter the dock and walk along it for `{seconds}` seconds, then leave; keep running 10 more seconds, then exit; and append every visitor event your server receives to `{out}`, one JSON object per line: `{"t": "entered" | "moved" | "exited" | "acted", "player": "<id@server>", "handle", "place", "at": {"x", "y"}, "verb", "ms": <unix time in ms>}`.

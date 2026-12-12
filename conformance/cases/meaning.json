@@ -748,7 +748,7 @@
       }
     },
     {
-      "name": "tiny as an adjective: tiny dragon",
+      "name": "tiny as an adjective: tiny dragon is one step below a dragon's usual size",
       "input": {
         "item": {
           "id": "d",
@@ -758,10 +758,9 @@
         }
       },
       "expect": {
-        "size_class": "tiny",
+        "size_class": "medium",
         "suggests": [
           "breath",
-          "fast",
           "fly"
         ]
       }
@@ -787,7 +786,7 @@
       }
     },
     {
-      "name": "hit by arrows is not ranged; walks slowly is slow",
+      "name": "a large golem is large (golems are big); hit by arrows is not ranged; walks slowly is slow",
       "input": {
         "item": {
           "id": "g",
@@ -798,7 +797,7 @@
       },
       "expect": {
         "like": "creature",
-        "size_class": "medium",
+        "size_class": "large",
         "suggests": [
           "armored",
           "slow",
@@ -839,6 +838,56 @@
         "size_class": "small",
         "suggests": [
           "fast"
+        ]
+      }
+    },
+    {
+      "name": "a noun we know sets the usual size: a troll is large",
+      "input": {
+        "item": {
+          "id": "t",
+          "is": "creature",
+          "name": "Troll",
+          "description": "Lives under the bridge."
+        }
+      },
+      "expect": {
+        "like": "creature",
+        "size_class": "large",
+        "suggests": []
+      }
+    },
+    {
+      "name": "plural nouns too: cellar rats are small",
+      "input": {
+        "item": {
+          "id": "r",
+          "is": "creature",
+          "name": "Cellar rats",
+          "description": "They squeak in the walls."
+        }
+      },
+      "expect": {
+        "like": "creature",
+        "size_class": "small",
+        "suggests": []
+      }
+    },
+    {
+      "name": "a size word that agrees with the noun keeps it: small bat",
+      "input": {
+        "item": {
+          "id": "b",
+          "is": "creature",
+          "name": "Small bat",
+          "description": "It hangs in the dark."
+        }
+      },
+      "expect": {
+        "like": "creature",
+        "size_class": "small",
+        "suggests": [
+          "fly"
         ]
       }
     }

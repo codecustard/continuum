@@ -109,8 +109,8 @@ function componentKind(word2) {
 // packages/world/src/license.ts
 var LICENSE_RE = /^(LicenseRef-[A-Za-z0-9.-]{1,64}|(?!LicenseRef-)[A-Za-z0-9][A-Za-z0-9.+-]{0,63})$/;
 var FREE = /* @__PURE__ */ new Set(["CC0-1.0", "Unlicense", "0BSD"]);
-var CREDIT = /* @__PURE__ */ new Set(["CC-BY-4.0", "CC-BY-3.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"]);
-var SHARE_ALIKE = /* @__PURE__ */ new Set(["CC-BY-SA-4.0", "CC-BY-SA-3.0"]);
+var CREDIT = /* @__PURE__ */ new Set(["CC-BY-4.0", "CC-BY-3.0", "CC-BY-2.5", "CC-BY-2.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"]);
+var SHARE_ALIKE = /* @__PURE__ */ new Set(["CC-BY-SA-4.0", "CC-BY-SA-3.0", "CC-BY-SA-2.5", "CC-BY-SA-2.0"]);
 function isLicense(v) {
   return typeof v === "string" && LICENSE_RE.test(v);
 }
@@ -936,6 +936,7 @@ var meaning_default = {
     huge: ["huge", "giant", "enormous", "vast", "massive"]
   },
   size_order: ["tiny", "small", "medium", "large", "huge"],
+  size_by_noun: { large: ["golem", "troll", "ogre", "dragon", "whale", "bear", "elephant", "behemoth", "titan", "mammoth", "kraken", "yeti", "cyclops"], small: ["rat", "bat", "mouse", "frog", "toad", "beetle", "spider", "slime", "moth", "bee", "ant", "wisp", "imp", "crab", "snail", "worm"] },
   size_by_like: {
     creature: "small",
     item: "small",
@@ -1003,6 +1004,14 @@ var invert = (lists) => {
 var SETTING_OF = invert(meaning_default.settings);
 var ADJ_OF = invert(meaning_default.adjectives);
 var SIZE_OF = invert(meaning_default.sizes);
+var NOUN_SIZE = invert(meaning_default.size_by_noun ?? {});
+var nounSize = (L) => {
+  for (const w of L) {
+    const s = NOUN_SIZE.get(w) ?? (w.endsWith("s") ? NOUN_SIZE.get(w.slice(0, -1)) : void 0);
+    if (s) return s;
+  }
+  return null;
+};
 var CONTAINERS = new Set(meaning_default.containers);
 var ARTICLES = new Set(meaning_default.articles);
 var LIGHT = new Set(meaning_default.light);
@@ -1091,7 +1100,7 @@ function meaning(item, world) {
   if (typeof it.size === "string" && SIZES2.has(it.size)) size_class = it.size;
   else if (thing && sizeFromComponent(it.components?.size)) size_class = sizeFromComponent(it.components.size);
   else {
-    const base = like && Object.hasOwn(meaning_default.size_by_like, like) ? meaning_default.size_by_like[like] : null;
+    const base = nounSize(N) ?? nounSize(D) ?? (like && Object.hasOwn(meaning_default.size_by_like, like) ? meaning_default.size_by_like[like] : null);
     const order = meaning_default.size_order;
     for (const L of [N, D]) {
       const i = L.findIndex((x) => SIZE_OF.has(x));
@@ -1099,8 +1108,8 @@ function meaning(item, world) {
       const own = SIZE_OF.get(L[i]);
       if (i === L.length - 1) size_class = own;
       else {
-        const step = Math.sign(order.indexOf(own) - order.indexOf("medium"));
-        size_class = order[Math.max(0, Math.min(order.length - 1, order.indexOf(base ?? "medium") + step))];
+        const b = order.indexOf(base ?? "medium");
+        size_class = order[Math.max(b - 1, Math.min(b + 1, order.indexOf(own)))];
       }
       break;
     }

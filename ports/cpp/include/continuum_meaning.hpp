@@ -24,13 +24,13 @@ struct Meaning {
 namespace meaning_detail {
 struct Lists {
   json::Value d;
-  std::map<std::string, std::string> setting_of, adj_of, size_of;
+  std::map<std::string, std::string> setting_of, adj_of, size_of, noun_size;
   static void index(const json::Value& lists, std::map<std::string, std::string>& m) {
     for (auto& kv : lists.fields())
       for (auto& w : kv.second.items()) m.emplace(w.str(), kv.first);
   }
   Lists() : d(json::parse(MEANING_DATA)) {
-    index(d["settings"], setting_of); index(d["adjectives"], adj_of); index(d["sizes"], size_of);
+    index(d["settings"], setting_of); index(d["adjectives"], adj_of); index(d["sizes"], size_of); if (d["size_by_noun"].is_object()) index(d["size_by_noun"], noun_size);
   }
   bool in(const char* list, const std::string& w) const {
     for (auto& x : d[list].items()) if (x.str() == w) return true;
@@ -143,7 +143,18 @@ inline Meaning meaning(const json::Value& item, const json::Value* world = nullp
   else {
     // a size word before another word is an adjective ("giant rat"): one step from the usual size;
     // as the last word ("a giant") it is the size itself. Name first, then description.
-    std::string base = out.like.empty() ? "" : D["size_by_like"][out.like].str();
+    // the usual size: of a noun we know ("golem" large, "rat" small), else of its like
+    auto noun_base = [&](const std::vector<std::string>& ws) -> std::string {
+      for (auto& w : ws) {
+        std::string s = find(L.noun_size, w);
+        if (s.empty() && w.size() > 1 && w.back() == 's') s = find(L.noun_size, w.substr(0, w.size() - 1));
+        if (!s.empty()) return s;
+      }
+      return "";
+    };
+    std::string base = noun_base(N);
+    if (base.empty()) base = noun_base(Dw);
+    if (base.empty()) base = out.like.empty() ? "" : D["size_by_like"][out.like].str();
     std::vector<std::string> order;
     for (auto& x : D["size_order"].items()) order.push_back(x.str());
     auto at = [&](const std::string& s) { return int(std::find(order.begin(), order.end(), s) - order.begin()); };
@@ -155,8 +166,8 @@ inline Meaning meaning(const json::Value& item, const json::Value* world = nullp
       std::string own = find(L.size_of, Lw[i]);
       if (i == Lw.size() - 1) out.size_class = own;
       else {
-        int step = (at(own) > at("medium")) - (at(own) < at("medium"));
-        int k = std::max(0, std::min(int(order.size()) - 1, at(base.empty() ? "medium" : base) + step));
+        int b = at(base.empty() ? "medium" : base);
+        int k = std::max(b - 1, std::min(b + 1, at(own)));
         out.size_class = order[k];
       }
       break;
