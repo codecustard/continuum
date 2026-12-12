@@ -46,3 +46,14 @@ test('writeFeed lists the folder\'s own records with sha256, skips other games, 
   assert.deepEqual(feed, { ...base, records: [{ url: 'mob-a/record.json', hash: 'sha256-' + createHash('sha256').update(rec).digest('base64url') }] });
   assert.equal(checkFeed(feed, `file://${d}/feed.json`, { allowLocal: true }).sources[0].hash, feed.records[0].hash);
 });
+
+test('checkFeed skips urls with characters refs may not use (a feed url can never become a shell command)', async () => {
+  const { checkRegistration } = await import('../src/feed.ts');
+  const hostile = ['x/$(touch$IFS/tmp/pwn|sh)/r.json', 'a b.json', "a'.json", 'a;rm.json', 'a%24.json', 'a?x=1.json', 'a&b.json', 'https://e.example/`id`.json'];
+  const c = checkFeed({ ...base, records: [...hostile.map((url) => ({ url })), { url: 'ok/a-b_c.json' }] }, 'https://ana.example/feed.json');
+  assert.deepEqual(c.sources.map((s) => s.source), ['https://ana.example/ok/a-b_c.json']);
+  assert.ok(c.skipped.every((s) => /characters refs may not use/.test(s.why)));
+  assert.deepEqual(checkRegistration({ id: 'ana', url: 'https://ana.example/feed.json', publisher: 'Ana', game: 'ana-game' }), []);
+  assert.ok(checkRegistration({ id: 'ana', url: 'https://ana.example/$(id).json', publisher: 'Ana', game: 'ana-game' }).length);
+  assert.ok(checkRegistration({ id: 'ana', url: 'http://ana.example/feed.json', publisher: 'Ana', game: 'ana-game' }).length);
+});

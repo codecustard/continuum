@@ -473,7 +473,10 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   // the "Use in my game" door: one known step (the add tool), not "read the whole repo and write glue"
   const roleOf = (r) => r.kind === 'world' ? 'place' : r.kind === 'pack' ? 'hero' : r.kind === 'run' ? 'level' : (r.words ?? []).includes('creature') ? 'foe' : 'prop';
   const refOf = (r) => r.walrus || r.ref;
-  const commandFor = (r) => `npx -y github:codecustard/continuum add ${refOf(r)} --as ${roleOf(r)}`;
+  // a ref goes into a shell command single-quoted (any ' escaped), and only if it uses the safe characters (content.md#refs-and-urls)
+  const SAFE_REF = /^[A-Za-z0-9._~:/#-]{1,2048}$/;
+  const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  const commandFor = (r) => SAFE_REF.test(refOf(r)) ? `npx -y github:codecustard/continuum add ${shq(refOf(r))} --as ${roleOf(r)}` : '(this record\'s ref has characters refs may not use: no command)';
   const promptFor = (r, rec) => {
     const name = rec?.name || r.name || 'this item';
     const by = rec?.origin?.author || r.author || 'its author';

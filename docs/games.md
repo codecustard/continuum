@@ -25,6 +25,7 @@ Validate it: `node packages/world/bin/validate.ts continuum.game.json`. The same
 The check is your game's own rules run on a config: a simulation, a few seeded battles, a level played by a bot, or (if your game has no simulation) the content loaded and run briefly. It is what makes composed content trustworthy, so it should fail on content that wouldn't play.
 
 - **Where it runs:** `command` runs in the folder that holds `continuum.game.json`, with `{file}` replaced by the config's path (absolute, or relative to that folder).
+- **Whose command:** a composer runs `command` **only from a manifest in the dev's own repo** (the game they're working on). A manifest fetched from another site is someone else's code: use its `url` (a POST) instead, or skip the check and say so.
 - **What it prints:** the **last line of stdout** is one JSON object `{ok, problems: [{path, why}], metrics: {…}}`. Anything before it (engine banners, the game's own prints) is ignored. Exit 0 when `ok`, 1 when not. Don't pipe through `tail`: the exit code is lost.
 - **`ok` vs `targets`:** `ok` means the config is valid and plays (it loads, nothing breaks, a level can be finished). `targets` are where a *good* config's metrics land; a composer adjusts until they do. A config can be `ok` and still miss a target.
 - **Deterministic:** seed any randomness, so the same config gives the same metrics.

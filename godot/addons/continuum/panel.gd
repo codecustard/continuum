@@ -108,9 +108,23 @@ func _show(i: int) -> void:
 	_add.disabled = r.get("reuse") == "ask"
 
 
-## The command the dock runs (also what you'd type in a terminal).
-static func command_for(ref: String, role: String) -> PackedStringArray:
+## The characters a ref may use (content.md#refs-and-urls): a ref that has anything else is never run.
+const SAFE_REF := "^[A-Za-z0-9._~:/#-]{1,2048}$"
+
+
+static func safe_ref(ref: String) -> bool:
+	var re := RegEx.new()
+	re.compile(SAFE_REF)
+	return re.search(ref) != null
+
+
+## The command the dock runs (also what you'd type in a terminal). Empty if the ref isn't safe to pass on.
+static func command_for(ref: String, role: String, project := "") -> PackedStringArray:
+	if not safe_ref(ref):
+		return PackedStringArray()
 	var args := PackedStringArray(["-y", "github:codecustard/continuum", "add", ref, "--to", "continuum"])
+	if project != "":
+		args.append_array(["--project", project])
 	if role != "" and role != "(guess)":
 		args.append_array(["--as", role])
 	return args
@@ -118,26 +132,42 @@ static func command_for(ref: String, role: String) -> PackedStringArray:
 
 func _on_add() -> void:
 	var r: Dictionary = _shown[_list.get_selected_items()[0]]
-	var args := command_for(str(r.ref), _role.get_item_text(_role.selected))
+	var args := command_for(str(r.ref), _role.get_item_text(_role.selected), ProjectSettings.globalize_path("res://"))
+	if args.is_empty():
+		_status.text = "Not added: that record's ref has characters refs may not use."
+		return
 	_add.disabled = true
 	_status.text = "Adding %s…" % ContinuumRecords.safe_text(r.get("name"), 60)
 	_thread = Thread.new()
 	_thread.start(_run.bind(args))
 
 
+## npx runs with an argument list, never through a shell: nothing in a ref is ever read as a command.
+## (Godot's OS.execute goes through /bin/sh on Linux and macOS, even with an argument list, so it isn't used.)
+## `--project` tells `add` where the game is, so no `cd` is needed.
 func _run(args: PackedStringArray) -> void:
-	var out := []
-	var dir := ProjectSettings.globalize_path("res://")
-	# run in the project folder: `add` writes continuum/…, continuum-credits.json and CREDITS.md there
-	var code := OS.execute("sh" if OS.get_name() != "Windows" else "cmd", (["-c", "cd \"%s\" && npx %s" % [dir, " ".join(_quoted(args))]] if OS.get_name() != "Windows" else ["/c", "cd /d \"%s\" && npx %s" % [dir, " ".join(_quoted(args))]]), out, true)
-	call_deferred("_done", code, "\n".join(out), args)
+	var r := run_no_shell("npx.cmd" if OS.get_name() == "Windows" else "npx", args)
+	call_deferred("_done", r[0], r[1], args)
 
 
-static func _quoted(args: PackedStringArray) -> PackedStringArray:
-	var q := PackedStringArray()
-	for a in args:
-		q.append("\"" + a.replace("\"", "") + "\"")
-	return q
+## Run a program with an argument list and no shell; returns [exit code, stdout + stderr]. -1 if it can't start.
+static func run_no_shell(path: String, args: PackedStringArray) -> Array:
+	var p := OS.execute_with_pipe(path, args)
+	if p.is_empty():
+		return [-1, ""]
+	var out := PackedStringArray()
+	for key in ["stdio", "stderr"]:
+		var io: FileAccess = p[key]
+		while true:
+			var line := io.get_line()
+			if io.get_error() != OK:
+				if line != "":
+					out.append(line)
+				break
+			out.append(line)
+	while OS.is_process_running(p.pid):
+		OS.delay_msec(10)
+	return [OS.get_process_exit_code(p.pid), "\n".join(out)]
 
 
 func _done(code: int, out: String, args: PackedStringArray) -> void:

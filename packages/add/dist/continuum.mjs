@@ -5139,6 +5139,7 @@ var SLUG2 = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var BLOB = /^[A-Za-z0-9_-]{43}$/;
 var HASH = /^sha256-[A-Za-z0-9_-]{43}$/;
 var REF = /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/;
+var SAFE_REF = /^[A-Za-z0-9._~:/#-]{1,2048}$/;
 function checkFeed(feed, feedUrl, opts = {}) {
   const errors = [];
   if (feed?.feed !== FEED_SCHEMA) errors.push(`feed must be "${FEED_SCHEMA}"`);
@@ -5162,6 +5163,7 @@ function checkFeed(feed, feedUrl, opts = {}) {
       if (!REF.test(e.ref)) return skipped.push({ entry: i, why: "ref must be walrus:<blob> or sui:0x\u2026" });
       s = { source: e.ref, ref: e.ref };
     } else {
+      if (!SAFE_REF.test(e.url)) return skipped.push({ entry: i, why: "url has characters refs may not use (content.md#refs-and-urls)" });
       let u;
       try {
         u = new URL(e.url, feedUrl);
@@ -5171,6 +5173,7 @@ function checkFeed(feed, feedUrl, opts = {}) {
       const local = u.protocol === "file:" || u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname);
       if (u.protocol !== "https:" && !(local && opts.allowLocal)) return skipped.push({ entry: i, why: "url must be https" });
       if (u.username || u.password) return skipped.push({ entry: i, why: "no credentials in URLs" });
+      if (u.protocol !== "file:" && !SAFE_REF.test(u.href)) return skipped.push({ entry: i, why: "url has characters refs may not use (content.md#refs-and-urls)" });
       s = { source: u.href, url: u.href };
     }
     if (seen.has(s.source)) return skipped.push({ entry: i, why: "listed twice" });
@@ -5452,6 +5455,7 @@ function flatPng(g, target = 256) {
 // packages/add/src/add.ts
 var AGG = process.env.WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space";
 var BLOB3 = /^[A-Za-z0-9_-]{43}$/;
+var PICTURE_BYTES = 4 * 1024 * 1024;
 var REPO_CATALOG = fileURLToPath(new URL("../../../site/catalog.json", import.meta.url));
 var CATALOG = process.env.CONTINUUM_CATALOG ?? (existsSync(REPO_CATALOG) ? REPO_CATALOG : "https://codecustard.github.io/continuum/catalog.json");
 var sha = (b) => "sha256-" + createHash("sha256").update(b).digest("base64url");
@@ -5459,16 +5463,43 @@ var clean = (s, n = 120) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " 
 var slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "record";
 async function getBytes(url, cap) {
   if (url.startsWith("file:")) {
-    const b2 = readFileSync(fileURLToPath(url));
-    if (b2.length > cap) throw new Error(`over ${cap} bytes`);
-    return b2;
+    const b = readFileSync(fileURLToPath(url));
+    if (b.length > cap) throw new Error(`over ${cap} bytes`);
+    return b;
   }
   const r = await fetch(url, { signal: AbortSignal.timeout(3e4) });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const b = Buffer.from(await r.arrayBuffer());
-  if (b.length > cap) throw new Error(`${url}: over ${cap} bytes`);
-  return b;
+  const said = Number(r.headers.get("content-length"));
+  if (said > cap) {
+    await r.body?.cancel();
+    throw new Error(`${url}: over ${cap} bytes`);
+  }
+  const parts = [];
+  let n = 0;
+  const reader = r.body?.getReader();
+  if (!reader) return Buffer.alloc(0);
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > cap) {
+      await reader.cancel();
+      throw new Error(`${url}: over ${cap} bytes`);
+    }
+    parts.push(value);
+  }
+  return Buffer.concat(parts);
 }
+var SIGNATURES = {
+  glb: (b) => b.subarray(0, 4).toString("latin1") === "glTF",
+  vox: (b) => b.subarray(0, 4).toString("latin1") === "VOX ",
+  png: (b) => b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+  jpg: (b) => b[0] === 255 && b[1] === 216 && b[2] === 255,
+  jpeg: (b) => b[0] === 255 && b[1] === 216 && b[2] === 255,
+  webp: (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP"
+};
+var ext = (s) => /\.([A-Za-z0-9]+)$/.exec(s)?.[1]?.toLowerCase() ?? "";
+var RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)|^\.*$/i;
 async function loadCatalog(src = CATALOG) {
   const text = /^https?:\/\//.test(src) ? (await getBytes(src, 8 * 1024 * 1024)).toString("utf8") : readFileSync(src, "utf8");
   const c = JSON.parse(text);
@@ -5483,6 +5514,7 @@ async function search(words, o = {}) {
   }).slice(0, o.limit ?? 20);
 }
 async function fetchRecord(ref, catalog) {
+  if (/^(walrus:|sui:|https?:|file:)/.test(ref) && !SAFE_REF.test(ref)) throw new Error("that ref has characters refs may not use (content.md#refs-and-urls)");
   if (/^(walrus:|sui:|https:\/\/)/.test(ref) || BLOB3.test(ref)) {
     const r = BLOB3.test(ref) ? `walrus:${ref}` : ref;
     const q = refRequest(r);
@@ -5539,20 +5571,34 @@ async function add(ref, o = {}) {
   const files = { record: join(dir, "record.json") };
   writeFileSync(files.record, got.bytes);
   const assets = {};
+  const assetDir = join(dir, "assets");
+  const comps = (rec.kind === "thing" || rec.kind === "takeout" ? rec.body?.thing?.components : null) ?? {};
+  const pictureName = typeof comps.picture?.image === "string" ? comps.picture.image : null;
   for (const [name, val] of Object.entries(rec.assets ?? {}).slice(0, LIMITS.assets)) {
     if (typeof val !== "string") continue;
     const safe = name.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_").slice(0, 100);
-    const url = BLOB3.test(val) ? `${AGG}/v1/blobs/${val}` : /^walrus:/.test(val) ? `${AGG}/v1/blobs/${val.slice(7)}` : /^https:\/\//.test(val) ? val : !val.includes("..") && !val.startsWith("/") ? new URL(val, got.base).href : null;
-    if (!url) {
-      warnings.push(`asset ${name}: skipped (not a blob id, https URL or a path next to the record)`);
+    if (RESERVED.test(safe)) {
+      warnings.push(`asset ${clean(name, 60)}: skipped (a reserved file name)`);
       continue;
     }
+    const url = BLOB3.test(val) ? `${AGG}/v1/blobs/${val}` : /^walrus:/.test(val) ? `${AGG}/v1/blobs/${val.slice(7)}` : /^https:\/\//.test(val) && SAFE_REF.test(val) ? val : !val.includes("..") && !val.startsWith("/") && SAFE_REF.test(val) ? new URL(val, got.base).href : null;
+    if (!url) {
+      warnings.push(`asset ${clean(name, 60)}: skipped (not a blob id, a safe https URL or a path next to the record)`);
+      continue;
+    }
+    const kind = name === comps.model?.glb ? "glb" : name === comps.model?.vox ? "vox" : ext(name) || ext(val);
+    const cap = kind === "glb" ? MODEL_LIMITS.glbBytes : kind === "vox" ? MODEL_LIMITS.voxBytes : name === pictureName || ["png", "jpg", "jpeg", "webp"].includes(kind) ? PICTURE_BYTES : MODEL_LIMITS.glbBytes;
     try {
-      const b = await getBytes(url, MODEL_LIMITS.glbBytes);
-      writeFileSync(join(dir, safe), b);
-      assets[name] = join(dir, safe);
+      const b = await getBytes(url, cap);
+      if (SIGNATURES[kind] && !SIGNATURES[kind](b)) {
+        warnings.push(`asset ${clean(name, 60)}: dropped (its first bytes aren't a .${kind} file)`);
+        continue;
+      }
+      mkdirSync(assetDir, { recursive: true });
+      writeFileSync(join(assetDir, safe), b);
+      assets[name] = join(assetDir, safe);
     } catch (e) {
-      warnings.push(`asset ${name}: ${e.message}`);
+      warnings.push(`asset ${clean(name, 60)}: ${e.message}`);
     }
   }
   Object.assign(files, Object.fromEntries(Object.entries(assets).map(([k, p]) => [`asset:${k}`, p])));
@@ -6588,7 +6634,7 @@ else if (cmd === "bots") {
     }
   }
 } else if (cmd === "add") {
-  const o = { as: flag("--as"), to: flag("--to"), ownerOk: flag("--owner-ok"), catalog: flag("--catalog") };
+  const o = { as: flag("--as"), to: flag("--to"), ownerOk: flag("--owner-ok"), catalog: flag("--catalog"), project: flag("--project") };
   const asJson = bool("--json");
   const ref = rest[0];
   if (!ref) usage();

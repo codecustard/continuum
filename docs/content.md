@@ -140,7 +140,16 @@ One string, in one of these forms:
 
 The first form is what Every One Counts writes today. For anything that crosses games, prefer `walrus:` (another record) or `sui:` (an on-chain object): those can be fetched without knowing the other game's internals. `game/kind:id` only names the item; the reader has to know how to find it.
 
+**`github:<owner>:<repo>` (written by Every One Counts) isn't a ref.** It parses as the `kind:id` form, a name inside `origin.game`, so readers show it as a name and never fetch it. To credit a source repository, put its https URL in `origin.credit` ([Credit](#credit)).
+
 A reference is a claim by the author or publisher. The parent may not exist, may be unreachable, or may say something different. Readers show it as "says it's a remix of …", and only treat it as fact when they can check it.
+
+### Refs and URLs: safe characters
+
+Refs and URLs that tools pass on (`parent`, `supersedes`, feed entries, feed registrations, catalog entries, `add <ref>`, asset URLs) use only letters, digits and `-` `.` `_` `~` `:` `/` `#`. No spaces, quotes, `$`, `%`, `?`, `&`, `;`, `|` or backticks.
+- **Why:** a ref often ends up in a terminal command (`npx … add <ref>`), so a ref must never be able to become one.
+- **Who checks:** the catalog, `checkFeed`, `add`, the Godot dock and the hub refuse anything else. Records themselves aren't refused for it.
+- **Your own records:** name files and folders with these characters too, or they won't be listed.
 
 ### Credit
 
@@ -219,7 +228,7 @@ Maps each file path the body uses to the blob ID of that file (or an `https://` 
 | `.vox` (MagicaVoxel) | you can draw voxels | 4 MB | `VOX ` |
 | `.png`, `.jpg`, `.webp` | you show images | 4 MB | the format's signature |
 
-Stop a download that passes the cap, and drop a file whose first bytes don't match its type. Fetch `https://` files only from hosts you choose to trust (a URL can track who loads it); Walrus blob ids are safer because the content can't change.
+Stop a download that passes the cap, and drop a file whose first bytes don't match its type. Save assets apart from the record (`add` uses an `assets/` folder), so an asset named like the record can't replace it. Fetch `https://` files only from hosts you choose to trust (a URL can track who loads it); Walrus blob ids are safer because the content can't change.
 
 **In code:** `packages/world` (`refRequest`, `uploadAnswer`, `publishPlan`, `supersede`) and the C++ header (`fetch_record`, `fetch_world`, `upload`, `publish_files`, taking your own HTTP function) do these steps the same way (conformance section `store`).
 

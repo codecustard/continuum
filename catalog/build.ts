@@ -7,7 +7,7 @@
 // pass is left out with a warning, never failing the build. docs/catalog.md#get-listed.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { validateWorld, validateThingRecord, validateChunk, reuseOf, isLicense, worldRef, checkAnyRecord } from '../packages/world/src/index.ts';
+import { validateWorld, validateThingRecord, validateChunk, reuseOf, isLicense, worldRef, checkAnyRecord, checkRegistration } from '../packages/world/src/index.ts';
 
 const here = (p: string) => new URL(p, import.meta.url);
 const OUT = process.env.CATALOG_OUT ? new URL(process.env.CATALOG_OUT, 'file://') : new URL('../site/catalog.json', import.meta.url);
@@ -134,6 +134,8 @@ const FEEDS_DIR = (process.env.CATALOG_FEEDS_DIR ?? here('feeds/').pathname).rep
 const feedRegs: { id: string; url: string; publisher: string; game: string }[] = existsSync(FEEDS) ? JSON.parse(readFileSync(FEEDS, 'utf8')).feeds : [];
 const listed = new Set(records.flatMap((r) => [r.walrus, r.sui].filter(Boolean)));
 for (const reg of feedRegs) {
+  const regErrors = process.env.CATALOG_FEEDS ? [] : checkRegistration(reg); // local tests use file: feeds
+  if (regErrors.length) { console.error(`catalog: feed ${String(reg.id)}: ${regErrors.join('; ')}; left out`); continue; }
   const statePath = `${FEEDS_DIR}${reg.id}/state.json`;
   if (!existsSync(statePath)) continue; // not pulled yet
   const st = JSON.parse(readFileSync(statePath, 'utf8'));

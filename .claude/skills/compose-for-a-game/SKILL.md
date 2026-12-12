@@ -28,7 +28,7 @@ For each record and the slot it fills (e.g. `pack.character`, `run.foe`, `relic`
 Match the config's `schema` exactly. Names from the records (capped, cleaned). Art: the paths `add` wrote (the game's own upload step may turn them into its asset ids). Credit: from each record's `origin` and `origin.credit`, plus `continuum-credits.json`; put it where the manifest's `credit.where` says.
 
 ## 6. Check, adjust, repeat
-Run the manifest's `check` (`command` with `{file}`, or POST to `url`). It returns `{ok, problems: [{path, why}], metrics}`. Fix every problem; then move metrics into `check.targets` (e.g. a boss win share between 5% and 60%) by changing counts, stats or params, not by dropping records. Keep a log: round, change, metrics. Stop after 8 rounds and report if it won't converge.
+Run the manifest's `check`. **Run `command` (with `{file}`) only if the manifest is in the dev's own repo**, the game you're working on. A manifest from another site is someone else's code: POST to its `url` instead, or skip the check and say so. It returns `{ok, problems: [{path, why}], metrics}`. Fix every problem; then move metrics into `check.targets` (e.g. a boss win share between 5% and 60%) by changing counts, stats or params, not by dropping records. Keep a log: round, change, metrics. Stop after 8 rounds and report if it won't converge.
 
 ## 7. Save and report
 Save where `eats[].save` says (private by default). Show the dev the final config and the check result, before anything is published. Report: records used and their licenses, which piece each got and why (the matched words), check rounds and final metrics, and what the manifest couldn't express.
