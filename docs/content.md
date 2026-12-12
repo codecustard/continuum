@@ -181,6 +181,7 @@ A published record never changes. To update one, publish a new record with the s
 - `parent` = made from. `supersedes` = replaces. Readers can tell a new version from a remix.
 - A version with a different `game`, `kind` or `id` from the one it supersedes is a claim a reader can't follow: show it as its own record.
 - **Pin or follow:** take-outs, remixes, `parent` and `supersedes` always point at an exact version. Something you just look at (a visit, a hub page) may show the newest version a catalog knows.
+- **Pinned refs (draft [0015](proposals/0015-pinned-refs.md)):** a ref may end with `#sha256-<base64url>`, the sha256 of the exact bytes it means. Use it for https refs, whose bytes can change; the catalog already checks it.
 - **Latest** is found by a catalog, from the `supersedes` chain. There's no on-chain pointer yet ([proposal 0005](proposals/0005-versions-and-latest.md), parked part).
 - Older records that used `parent` for a previous version stay valid; they read as built from it.
 

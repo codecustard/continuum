@@ -28,7 +28,7 @@ Your records show up in the catalog and the hub without a pull request per recor
    All four write the same bytes.
 
    Then publish the folder.
-3. **Register the feed once.** Open one pull request that adds `{ "id": "your-game", "url": "https://…/feed.json", "publisher": "Your name", "game": "your-game" }` to [`catalog/feeds.json`](../catalog/feeds.json). This is the only review step. After it, the catalog pulls your feed every day, so new and changed records appear on their own.
+3. **Register the feed once.** Open one pull request that adds `{ "id": "your-game", "url": "https://…/feed.json", "publisher": "Your name", "game": "your-game" }` to [`catalog/feeds.json`](../catalog/feeds.json). Your game must be in [`catalog/publishers.json`](../catalog/publishers.json) with that same `publisher` (add it in the same pull request), and the feed file must name that publisher too: one publisher list, so a feed can't carry a name the list doesn't know. This is the only review step. After it, the catalog pulls your feed every day, so new and changed records appear on their own.
 
 A feed (`continuum.feed/0`):
 
@@ -38,7 +38,7 @@ A feed (`continuum.feed/0`):
 ```
 
 - **Entries:** each one has exactly one of `url` (https, or relative to the feed), `walrus` (a blob id) or `ref` (`walrus:` or `sui:`). The feed itself can be an https file or a Walrus blob.
-- **`hash`:** optional, the sha256 of the record's exact bytes (base64url). The writers above fill it in. A record whose bytes don't match is skipped.
+- **`hash`:** the sha256 of the record's exact bytes (base64url), required on every `url` entry (optional on `walrus`/`ref`). The writers above fill it in. A `url` entry without one, or a record whose bytes don't match, is skipped.
 - **Your game only:** a feed may list only records of the game it was registered for.
 - **Limits:** 500 records per feed, 1 MB per feed file, and the usual [limits](content.md#limits) per record (512 KB).
 

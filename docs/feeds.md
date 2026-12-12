@@ -15,7 +15,7 @@ A **feed** is one small JSON file that lists your game's published records. Put 
   - `url`: https, or a path relative to the feed
   - `walrus`: a Walrus blob id
   - `ref`: `walrus:…` or `sui:…`
-- **`hash`:** optional. It's the sha256 of the record's exact bytes (base64url). The writers below fill it in. If a record's bytes don't match its hash, that record is skipped.
+- **`hash`:** the sha256 of the record's exact bytes (base64url). **Required on every `url` entry** (what's behind a URL can change; the hash pins the version you listed), optional on `walrus` and `ref` entries. The writers below fill it in. A `url` entry without one, or a record whose bytes don't match it, is skipped.
 - **Your game only:** every record must have the feed's `game`.
 - **Limits:** 500 records and 1 MB per feed. Each record has the usual [limits](content.md#limits) (512 KB).
 

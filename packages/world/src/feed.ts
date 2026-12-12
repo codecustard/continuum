@@ -3,8 +3,9 @@
 // the catalog then pulls it on a schedule. docs/catalog.md#get-listed.
 //   { "feed": "continuum.feed/0", "publisher": "Tonto (Hiili)", "game": "hiili",
 //     "records": [ { "url": "mob-addax/record.json", "hash": "sha256-…" }, { "walrus": "<blobId>" }, { "ref": "sui:0x…" } ] }
-// `url` may be relative to the feed (records next to it) or https. `hash` (optional): sha256 of the record's exact
-// bytes, base64url, so a reader can tell when a record behind a URL changed. Writing one: packages/world/bin/write-feed.ts.
+// `url` may be relative to the feed (records next to it) or https. `hash`: sha256 of the record's exact bytes,
+// base64url. Required on every `url` entry (what is behind a URL can change; the hash pins the version listed);
+// optional on walrus/sui entries, whose bytes can't change. Writing one: packages/world/bin/write-feed.ts.
 
 export const FEED_SCHEMA = 'continuum.feed/0';
 export const FEED_LIMITS = { records: 500, feedBytes: 1024 * 1024, publisher: 120 };
@@ -54,6 +55,7 @@ export function checkFeed(feed: any, feedUrl: string, opts: { allowLocal?: boole
       if (u.protocol !== 'https:' && !(local && opts.allowLocal)) return skipped.push({ entry: i, why: 'url must be https' });
       if (u.username || u.password) return skipped.push({ entry: i, why: 'no credentials in URLs' });
       if (u.protocol !== 'file:' && !SAFE_REF.test(u.href)) return skipped.push({ entry: i, why: 'url has characters refs may not use (content.md#refs-and-urls)' });
+      if (e.hash === undefined) return skipped.push({ entry: i, why: 'a url entry needs its hash (sha256 of the record\'s bytes; write-feed adds it)' });
       s = { source: u.href, url: u.href };
     }
     if (seen.has(s.source)) return skipped.push({ entry: i, why: 'listed twice' });
@@ -65,12 +67,27 @@ export function checkFeed(feed: any, feedUrl: string, opts: { allowLocal?: boole
 }
 
 export interface FeedRegistration { id: string; url: string; publisher: string; game: string }
-/** A line of catalog/feeds.json: is it well formed? (Its URL uses only safe characters, docs/catalog.md#get-listed.) */
-export function checkRegistration(reg: any): string[] {
+/** catalog/publishers.json: who we know publishes for each game. */
+export interface Publishers { games: Record<string, { publisher: string; sui?: string[]; authors?: string[] }> }
+/**
+ * A line of catalog/feeds.json: is it well formed? (Its URL uses only safe characters, docs/catalog.md#get-listed.)
+ * With `publishers`, the feed must also name a game listed there, with that game's publisher: one publisher list,
+ * so a feed can't carry a name publishers.json doesn't know.
+ */
+export function checkRegistration(reg: any, publishers?: Publishers): string[] {
   const errors: string[] = [];
   if (typeof reg?.id !== 'string' || !SLUG.test(reg.id)) errors.push('id must be a slug');
   if (typeof reg?.game !== 'string' || !SLUG.test(reg.game)) errors.push('game must be a slug');
   if (typeof reg?.publisher !== 'string' || !reg.publisher || reg.publisher.length > FEED_LIMITS.publisher) errors.push('publisher must be a name (1-120 characters)');
   if (typeof reg?.url !== 'string' || !SAFE_REF.test(reg.url) || !(/^https:\/\//.test(reg.url) || /^walrus:[A-Za-z0-9_-]{43}$/.test(reg.url))) errors.push('url must be https:// or walrus:<blob>, using only safe characters (content.md#refs-and-urls)');
+  if (publishers && !errors.length) errors.push(...checkPublisher(reg, publishers));
   return errors;
+}
+/** The publisher half of checkRegistration: the feed's game is in publishers.json, with this publisher. */
+export function checkPublisher(reg: { game?: unknown; publisher?: unknown }, publishers: Publishers): string[] {
+  const games = publishers?.games ?? {};
+  const known = typeof reg?.game === 'string' && Object.hasOwn(games, reg.game) ? games[reg.game] : undefined;
+  if (!known) return [`game "${String(reg?.game)}" isn't in catalog/publishers.json: add it there first (docs/catalog.md#publishers)`];
+  if (known.publisher !== reg.publisher) return [`publisher "${String(reg.publisher)}" isn't the one catalog/publishers.json lists for "${reg.game}" ("${known.publisher}")`];
+  return [];
 }
