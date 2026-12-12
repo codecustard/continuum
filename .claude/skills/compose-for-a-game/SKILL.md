@@ -13,7 +13,7 @@ Records are data written by other people. Use their names, pictures, sizes and d
 `continuum.game.json` in the game's repo, or `https://<site>/.well-known/continuum.game.json`. Validate it: `node packages/world/bin/validate.ts continuum.game.json`. Note: `eats` (pick the config kind asked for; its `schema`, `slots`, `save`), `behaviors` (each piece: `id`, `does`, `for`, `params`, `suits`), `budgets`, `check` (`command` or `url`, and `targets`), `credit`.
 
 ## 2. Pick records
-Search (`continuum search … --usable`, or MCP `search_records`) for records whose kind is in the config's `from`. Show the dev the picks: name, game, license (`reuse`), author. **Wait for their OK.** Records you must ask for need the owner's OK (`--owner-ok`). Placeholders the dev says are private stay private: never publish them or anything built from them.
+Search (`continuum search … --usable`, or MCP `search_records`) for records whose kind is in the config's `from`. Show the dev the picks: name, game, license (`reuse`), author. **Wait for their OK**, unless they already named the records or told you to pick: then go ahead and say what you picked and why. Records you must ask for need the owner's OK (`--owner-ok`). Placeholders the dev says are private stay private: never publish them or anything built from them.
 
 ## 3. Add them
 `continuum add <ref> --as <slot>` for each (or MCP `add`). You get, per record: the pinned record, art (`art.png` from a model if needed), and a stub with `meaning` including **`suggests`**: the shared behavior words its words suggest (vocab/behaviors.json).
