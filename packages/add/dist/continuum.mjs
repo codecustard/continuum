@@ -40,9 +40,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../node_modules/ws/lib/constants.js
+// node_modules/ws/lib/constants.js
 var require_constants = __commonJS({
-  "../../node_modules/ws/lib/constants.js"(exports, module) {
+  "node_modules/ws/lib/constants.js"(exports, module) {
     "use strict";
     var BINARY_TYPES = ["nodebuffer", "arraybuffer", "fragments"];
     var hasBlob = typeof Blob !== "undefined";
@@ -63,9 +63,9 @@ var require_constants = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/buffer-util.js
+// node_modules/ws/lib/buffer-util.js
 var require_buffer_util = __commonJS({
-  "../../node_modules/ws/lib/buffer-util.js"(exports, module) {
+  "node_modules/ws/lib/buffer-util.js"(exports, module) {
     "use strict";
     var { websocketMask, websocketUnmask } = __require("http");
     var {
@@ -151,9 +151,9 @@ var require_buffer_util = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/limiter.js
+// node_modules/ws/lib/limiter.js
 var require_limiter = __commonJS({
-  "../../node_modules/ws/lib/limiter.js"(exports, module) {
+  "node_modules/ws/lib/limiter.js"(exports, module) {
     "use strict";
     var kDone = Symbol("kDone");
     var kRun = Symbol("kRun");
@@ -201,9 +201,9 @@ var require_limiter = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/permessage-deflate.js
+// node_modules/ws/lib/permessage-deflate.js
 var require_permessage_deflate = __commonJS({
-  "../../node_modules/ws/lib/permessage-deflate.js"(exports, module) {
+  "node_modules/ws/lib/permessage-deflate.js"(exports, module) {
     "use strict";
     var zlib = __require("zlib");
     var bufferUtil = require_buffer_util();
@@ -583,9 +583,9 @@ var require_permessage_deflate = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/validation.js
+// node_modules/ws/lib/validation.js
 var require_validation = __commonJS({
-  "../../node_modules/ws/lib/validation.js"(exports, module) {
+  "node_modules/ws/lib/validation.js"(exports, module) {
     "use strict";
     var { isUtf8 } = __require("buffer");
     var { hasBlob } = require_constants();
@@ -784,9 +784,9 @@ var require_validation = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/receiver.js
+// node_modules/ws/lib/receiver.js
 var require_receiver = __commonJS({
-  "../../node_modules/ws/lib/receiver.js"(exports, module) {
+  "node_modules/ws/lib/receiver.js"(exports, module) {
     "use strict";
     var { Writable } = __require("stream");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -1418,9 +1418,9 @@ var require_receiver = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/sender.js
+// node_modules/ws/lib/sender.js
 var require_sender = __commonJS({
-  "../../node_modules/ws/lib/sender.js"(exports, module) {
+  "node_modules/ws/lib/sender.js"(exports, module) {
     "use strict";
     var { Duplex } = __require("stream");
     var { randomFillSync } = __require("crypto");
@@ -1914,9 +1914,9 @@ var require_sender = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/event-target.js
+// node_modules/ws/lib/event-target.js
 var require_event_target = __commonJS({
-  "../../node_modules/ws/lib/event-target.js"(exports, module) {
+  "node_modules/ws/lib/event-target.js"(exports, module) {
     "use strict";
     var { kForOnEventAttribute, kListener } = require_constants();
     var kCode = Symbol("kCode");
@@ -2143,9 +2143,9 @@ var require_event_target = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/extension.js
+// node_modules/ws/lib/extension.js
 var require_extension = __commonJS({
-  "../../node_modules/ws/lib/extension.js"(exports, module) {
+  "node_modules/ws/lib/extension.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation();
     function push(dest, name, elem) {
@@ -2296,9 +2296,9 @@ var require_extension = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/websocket.js
+// node_modules/ws/lib/websocket.js
 var require_websocket = __commonJS({
-  "../../node_modules/ws/lib/websocket.js"(exports, module) {
+  "node_modules/ws/lib/websocket.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var https = __require("https");
@@ -3238,9 +3238,9 @@ var require_websocket = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/stream.js
+// node_modules/ws/lib/stream.js
 var require_stream = __commonJS({
-  "../../node_modules/ws/lib/stream.js"(exports, module) {
+  "node_modules/ws/lib/stream.js"(exports, module) {
     "use strict";
     var WebSocket3 = require_websocket();
     var { Duplex } = __require("stream");
@@ -3336,9 +3336,9 @@ var require_stream = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/subprotocol.js
+// node_modules/ws/lib/subprotocol.js
 var require_subprotocol = __commonJS({
-  "../../node_modules/ws/lib/subprotocol.js"(exports, module) {
+  "node_modules/ws/lib/subprotocol.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation();
     function parse(header) {
@@ -3381,9 +3381,9 @@ var require_subprotocol = __commonJS({
   }
 });
 
-// ../../node_modules/ws/lib/websocket-server.js
+// node_modules/ws/lib/websocket-server.js
 var require_websocket_server = __commonJS({
-  "../../node_modules/ws/lib/websocket-server.js"(exports, module) {
+  "node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var http = __require("http");
@@ -3785,7 +3785,7 @@ var require_websocket_server = __commonJS({
   }
 });
 
-// ../../node_modules/ws/wrapper.mjs
+// node_modules/ws/wrapper.mjs
 var wrapper_exports = {};
 __export(wrapper_exports, {
   PerMessageDeflate: () => import_permessage_deflate.default,
@@ -3800,7 +3800,7 @@ __export(wrapper_exports, {
 });
 var import_stream, import_extension, import_permessage_deflate, import_receiver, import_sender, import_subprotocol, import_websocket, import_websocket_server, wrapper_default;
 var init_wrapper = __esm({
-  "../../node_modules/ws/wrapper.mjs"() {
+  "node_modules/ws/wrapper.mjs"() {
     import_stream = __toESM(require_stream(), 1);
     import_extension = __toESM(require_extension(), 1);
     import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
@@ -3813,13 +3813,13 @@ var init_wrapper = __esm({
   }
 });
 
-// src/add.ts
+// packages/add/src/add.ts
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-// ../world/vocab/continuum.vocab.0.json
+// packages/world/vocab/continuum.vocab.0.json
 var continuum_vocab_0_default = {
   vocab: "continuum.vocab/0",
   structural: [
@@ -3891,7 +3891,7 @@ var continuum_vocab_0_default = {
   }
 };
 
-// ../world/src/vocab.ts
+// packages/world/src/vocab.ts
 var VOCAB = continuum_vocab_0_default;
 var VOCAB_VERSION = continuum_vocab_0_default.vocab;
 var NOUNS = /* @__PURE__ */ new Set([...continuum_vocab_0_default.structural, ...continuum_vocab_0_default.nouns]);
@@ -3918,7 +3918,7 @@ function componentKind(word2) {
   return COMPONENTS.has(word2) ? "core" : "unknown-core";
 }
 
-// ../world/src/license.ts
+// packages/world/src/license.ts
 var LICENSE_RE = /^(LicenseRef-[A-Za-z0-9.-]{1,64}|(?!LicenseRef-)[A-Za-z0-9][A-Za-z0-9.+-]{0,63})$/;
 var FREE = /* @__PURE__ */ new Set(["CC0-1.0", "Unlicense", "0BSD"]);
 var CREDIT = /* @__PURE__ */ new Set(["CC-BY-4.0", "CC-BY-3.0", "CC-BY-2.5", "CC-BY-2.0", "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"]);
@@ -3934,7 +3934,7 @@ function reuseOf(license) {
   return "ask";
 }
 
-// ../world/src/validate.ts
+// packages/world/src/validate.ts
 var LIMITS = {
   bytes: 512 * 1024,
   slug: 64,
@@ -4410,7 +4410,7 @@ function worldRef(w) {
   return `${w.game}/world:${w.id}`;
 }
 
-// ../world/src/roll.ts
+// packages/world/src/roll.ts
 var enc = new TextEncoder();
 function fnv1a32(s) {
   let h = 2166136261;
@@ -4445,7 +4445,7 @@ function roll(record, tableId, seed) {
   return rollTable(worldRef(record), tableId, t, seed);
 }
 
-// ../world/src/records.ts
+// packages/world/src/records.ts
 function witnessMessage(w) {
   return ["continuum.witness/0", w.world, w.handle, w.verb, w.target ?? "", w.seed, w.at].join("\n");
 }
@@ -4463,17 +4463,17 @@ async function verifyWitness(w, fact, trusted) {
   }
 }
 
-// ../world/src/layout.ts
+// packages/world/src/layout.ts
 var LAYOUT_AS = [...VOCAB.nouns, "door", "marker"];
 
-// ../world/src/report.ts
+// packages/world/src/report.ts
 var EPOCH_ANCHOR = { epoch: 606, day: Date.UTC(2026, 11, 8) };
 function checkAnyRecord(r) {
   const v = r?.kind === "world" ? validateWorld(r) : r?.kind === "thing" ? validateThingRecord(r) : r?.kind === "encounter" ? validateEncounterRecord(r) : validateEnvelope(r);
   return { ok: v.ok, errors: v.errors.map((e) => `${e.path}: ${e.message}`), warnings: v.warnings.map((e) => `${e.path}: ${e.message}`) };
 }
 
-// ../world/src/server.ts
+// packages/world/src/server.ts
 var SERVER_LIMITS = { bodyBytes: 8 * 1024, playersPerServer: 64, visitorVerbs: 32 };
 var NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var VERB = /^([a-z0-9][a-z0-9-]{0,63}\/)?[a-z0-9][a-z0-9-]{0,63}$/;
@@ -4539,7 +4539,7 @@ function spawnSpot(world) {
   return d ? { place: d.place, at: ok(d.at) ? { x: d.at.x, y: d.at.y } : { x: 0.5, y: 0.9 } } : { place: b.start, at: { x: 0.5, y: 0.9 } };
 }
 
-// ../world/src/model.ts
+// packages/world/src/model.ts
 var MODEL_LIMITS = { voxBytes: 4 * 1024 * 1024, glbBytes: 16 * 1024 * 1024, axis: 256, nodes: 1024, depth: 32, triangles: 1e6, samples: 2e7 };
 var VOX_DEFAULT_PALETTE = [16777215, 16777164, 16777113, 16777062, 16777011, 16776960, 16764159, 16764108, 16764057, 16764006, 16763955, 16763904, 16751103, 16751052, 16751001, 16750950, 16750899, 16750848, 16738047, 16737996, 16737945, 16737894, 16737843, 16737792, 16724991, 16724940, 16724889, 16724838, 16724787, 16724736, 16711935, 16711884, 16711833, 16711782, 16711731, 16711680, 13434879, 13434828, 13434777, 13434726, 13434675, 13434624, 13421823, 13421772, 13421721, 13421670, 13421619, 13421568, 13408767, 13408716, 13408665, 13408614, 13408563, 13408512, 13395711, 13395660, 13395609, 13395558, 13395507, 13395456, 13382655, 13382604, 13382553, 13382502, 13382451, 13382400, 13369599, 13369548, 13369497, 13369446, 13369395, 13369344, 10092543, 10092492, 10092441, 10092390, 10092339, 10092288, 10079487, 10079436, 10079385, 10079334, 10079283, 10079232, 10066431, 10066380, 10066329, 10066278, 10066227, 10066176, 10053375, 10053324, 10053273, 10053222, 10053171, 10053120, 10040319, 10040268, 10040217, 10040166, 10040115, 10040064, 10027263, 10027212, 10027161, 10027110, 10027059, 10027008, 6750207, 6750156, 6750105, 6750054, 6750003, 6749952, 6737151, 6737100, 6737049, 6736998, 6736947, 6736896, 6724095, 6724044, 6723993, 6723942, 6723891, 6723840, 6711039, 6710988, 6710937, 6710886, 6710835, 6710784, 6697983, 6697932, 6697881, 6697830, 6697779, 6697728, 6684927, 6684876, 6684825, 6684774, 6684723, 6684672, 3407871, 3407820, 3407769, 3407718, 3407667, 3407616, 3394815, 3394764, 3394713, 3394662, 3394611, 3394560, 3381759, 3381708, 3381657, 3381606, 3381555, 3381504, 3368703, 3368652, 3368601, 3368550, 3368499, 3368448, 3355647, 3355596, 3355545, 3355494, 3355443, 3355392, 3342591, 3342540, 3342489, 3342438, 3342387, 3342336, 65535, 65484, 65433, 65382, 65331, 65280, 52479, 52428, 52377, 52326, 52275, 52224, 39423, 39372, 39321, 39270, 39219, 39168, 26367, 26316, 26265, 26214, 26163, 26112, 13311, 13260, 13209, 13158, 13107, 13056, 255, 204, 153, 102, 51, 15597568, 14483456, 12255232, 11141120, 8912896, 7798784, 5570560, 4456448, 2228224, 1114112, 60928, 56576, 47872, 43520, 34816, 30464, 21760, 17408, 8704, 4352, 238, 221, 187, 170, 136, 119, 85, 68, 34, 17, 15658734, 14540253, 12303291, 11184810, 8947848, 7829367, 5592405, 4473924, 2236962, 1118481];
 var fail = (error) => ({ ok: false, error });
@@ -4820,7 +4820,7 @@ function glbToVoxels(bytes, cell_m) {
   return { ok: true, grid: { sx, sy, sz, cells, palette } };
 }
 
-// ../world/vocab/meaning.json
+// packages/world/vocab/meaning.json
 var meaning_default = {
   meaning: "continuum.meaning/0",
   about: "Word lists for meaning(place or thing): what kind of place it is, whether it's lit, what a drawing can show. One source for every library; godot/addons/continuum/meaning_data.gd, ports/cpp/include/continuum_meaning.hpp and ports/csharp/Continuum/MeaningData.cs are generated from it by `node packages/world/bin/gen-meaning.ts`. A test harness format, not part of the record spec.",
@@ -4883,7 +4883,7 @@ var meaning_default = {
   caps: { name_words: 64, description_words: 400, thing_words: 64, things: 64 }
 };
 
-// ../world/vocab/behaviors.json
+// packages/world/vocab/behaviors.json
 var behaviors_default = {
   behaviors: "continuum.behaviors/0",
   about: "Shared behavior words: what a thing could DO in a game, suggested by what a record says it is. Not a record field (records stay descriptive): meaning() returns them as `suggests`, and a game's manifest (continuum.game/0) says which of its pieces suit which word. A suggestion is a hint for a composer, never a rule. `from`: words in the name or description, `like:<core noun>`, `size:<class>`, `setting:<setting>` or `prop:<prop>`.",
@@ -4921,7 +4921,7 @@ var behaviors_default = {
   }
 };
 
-// ../world/src/meaning.ts
+// packages/world/src/meaning.ts
 var PLACES = continuum_vocab_0_default.places ?? {};
 var NOUNS2 = /* @__PURE__ */ new Set([...continuum_vocab_0_default.structural, ...continuum_vocab_0_default.nouns]);
 var invert = (lists) => {
@@ -5048,13 +5048,13 @@ function meaning(item, world) {
   return { setting, lit, night, props, like, size_class, suggests };
 }
 
-// ../world/src/feed.ts
+// packages/world/src/feed.ts
 var FEED_LIMITS = { records: 500, feedBytes: 1024 * 1024, publisher: 120 };
 
-// ../world/src/game.ts
+// packages/world/src/game.ts
 var BEHAVIOR_WORDS = new Set(Object.keys(behaviors_default.words));
 
-// ../world/src/store.ts
+// packages/world/src/store.ts
 var STORE_DEFAULTS = {
   aggregator: "https://aggregator.walrus-testnet.walrus.space",
   publisher: "https://walrus-testnet-publisher.nodes.guru",
@@ -5095,7 +5095,7 @@ function suiBlob(answer) {
   return { ok: true, ref: `walrus:${blob}` };
 }
 
-// src/png.ts
+// packages/add/src/png.ts
 import { deflateSync } from "node:zlib";
 var CRC = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -5150,7 +5150,7 @@ function flatPng(g, target = 256) {
   return encodePng(w, h, px);
 }
 
-// src/add.ts
+// packages/add/src/add.ts
 var AGG = process.env.WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space";
 var BLOB2 = /^[A-Za-z0-9_-]{43}$/;
 var REPO_CATALOG = fileURLToPath(new URL("../../../site/catalog.json", import.meta.url));
@@ -5330,11 +5330,11 @@ async function add(ref, o = {}) {
   return { ok: true, ref: got.ref, hash, name: clean(rec.name), kind: rec.kind, license: rec.license ?? null, reuse, dir, files, stub, warnings };
 }
 
-// ../relay/src/cli.ts
+// packages/relay/src/cli.ts
 import { readFileSync as readFileSync2, appendFileSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { createPrivateKey, createPublicKey, generateKeyPairSync as generateKeyPairSync2 } from "node:crypto";
 
-// ../relay/src/relay.ts
+// packages/relay/src/relay.ts
 init_wrapper();
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -5779,7 +5779,7 @@ async function serveStatic(req, res, dir) {
   }
 }
 
-// ../relay/src/game-server.ts
+// packages/relay/src/game-server.ts
 init_wrapper();
 import { sign as edSign2 } from "node:crypto";
 async function startGameServer(o) {
@@ -5943,7 +5943,7 @@ async function startGameServer(o) {
   };
 }
 
-// ../relay/src/cli.ts
+// packages/relay/src/cli.ts
 var flags = (argv) => {
   const get = (k) => {
     const i = argv.indexOf(`--${k}`);
@@ -6076,7 +6076,7 @@ async function botsMain(argv) {
   await runBots({ to: f.get("to"), world: f.get("world"), room: f.get("room"), players: Number(f.get("players") ?? 2), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), axis: f.get("axis"), log: f.get("log"), engine: f.get("engine"), verbs: f.get("verbs")?.split(",") });
 }
 
-// bin/continuum.ts
+// packages/add/bin/continuum.ts
 var [cmd, ...rest] = process.argv.slice(2);
 var flag = (k) => {
   const i = rest.indexOf(k);
