@@ -10,7 +10,7 @@
 
 Agents use public GitHub + npx for Continuum. Local forks only; nothing is published; no contact with authors.
 """
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -68,6 +68,34 @@ def record(root, gid, t, seconds, calls, tokens):
     sh(f'git add -A . >/dev/null 2>&1; git -c user.name=eval -c user.email=eval@local commit -qm "after {t}" --allow-empty', cwd=os.path.join(root, gid, 'game'), check=False)
 
 
+GLUE_KINDS = [  # first match wins; quote "game code" (bridge + drawing), never the total
+    ('record copy', r'\.world\.json$'),
+    ('tests', r'(^|/)(tests?|spec)/|(^|/)tools/check_|_test\.|test_'),
+    ('harness/bots', r'continuum-portal|portal_harness|(^|/)[^/]*bot[^/]*\.(gd|mjs|js|ts|py|sh)$|continuum_portal\.sh$'),
+    ('config', r'\.(cfg|csv|ini|toml)$|continuum-places\.json$|project\.godot$|\.gitignore$|^screenshots/'),
+    ('game code', r'.'),  # bridge + drawing the place; split those two by hand (the write-up does)
+]
+
+
+def glue_split(work):
+    """Changed lines by kind (GLUE_KINDS). The heuristics are coarse; the per-file list is in the result to check by eye."""
+    sh('git add -A . >/dev/null 2>&1', cwd=work, check=False)
+    base = sh('git log --format=%H --grep=^baseline$', cwd=work, check=False).stdout.split()[0]
+    r = sh(f'git diff --cached --numstat {base}', cwd=work, check=False).stdout
+    sh('git reset -q', cwd=work, check=False)
+    by, files = {}, {}
+    for l in r.strip().split('\n'):
+        if not l:
+            continue
+        a, d, f = l.split('\t', 2)
+        if a == '-' or f.endswith(('.md', '.uid', '.import')) or '.godot/' in f or 'addons/continuum/' in f:
+            continue
+        kind = next(k for k, pat in GLUE_KINDS if re.search(pat, f))
+        by[kind] = by.get(kind, 0) + int(a) + int(d)
+        files.setdefault(kind, []).append(f)
+    return {'by': by, 'files': files}
+
+
 def glue(work):
     sh('git add -A . >/dev/null 2>&1', cwd=work, check=False)
     base = sh('git log --format=%H --grep=^baseline$', cwd=work, check=False).stdout.split()[0]
@@ -105,7 +133,8 @@ def grade(root, label):
         cp = os.path.join(work, 'continuum-portal.json')
         if os.path.exists(cp):
             try:
-                games.append({'name': g['id'], 'dir': work, 'command': json.load(open(cp))['command']})
+                pj = json.load(open(cp))
+                games.append({'name': g['id'], 'dir': work, 'command': pj['command'], **({'capture': pj['capture']} if pj.get('capture') else {})})
             except Exception as e:
                 print(f'{g["id"]}: bad continuum-portal.json: {e}')
     run = os.path.join(root, label)
@@ -120,7 +149,7 @@ def grade(root, label):
     for g in GAMES.values():
         work = os.path.join(root, g['id'], 'game')
         m = os.path.join(root, g['id'], 'metrics.json')
-        extra[g['id']] = {'glue_lines': glue(work), 'places': places_score(work), 'metrics': json.load(open(m)) if os.path.exists(m) else {}}
+        extra[g['id']] = {'glue_lines': glue(work), 'glue_split': glue_split(work), 'places': places_score(work), 'metrics': json.load(open(m)) if os.path.exists(m) else {}}
     score['games'] = extra
     json.dump(score, open(os.path.join(run, 'score.json'), 'w'), indent=1)
     table(run, score)
@@ -140,7 +169,7 @@ def table(run, s):
            '- Doors shown: ' + ', '.join(f'{o} {[(d.get("id"), d.get("shown_as")) for d in v]}' for o, v in s['doors'].items() if v), '']
     for gid, e in s.get('games', {}).items():
         m = e['metrics']
-        md.append(f'- {gid}: glue {e["glue_lines"]} lines; places {e["places"]}; ' + ', '.join(f'{t} {round(v["seconds"] / 60, 1)} min / {v["calls"]} calls' for t, v in m.items()))
+        md.append(f'- {gid}: glue {e["glue_lines"]} lines (game code {e.get("glue_split", {}).get("by", {}).get("game code", "?")}; ' + ', '.join(f'{k} {n}' for k, n in e.get('glue_split', {}).get('by', {}).items() if k != 'game code') + f'); places {e["places"]}; ' + ', '.join(f'{t} {round(v["seconds"] / 60, 1)} min / {v["calls"]} calls' for t, v in m.items()))
     open(os.path.join(run, 'RESULTS.md'), 'w').write('\n'.join(md) + '\n')
     print('\n'.join(md))
 
@@ -151,12 +180,16 @@ def selftest():
     os.makedirs(os.path.join(root, 'keys'))
     places(root, ['pixel-hop', 'stand-in'])
     cmd = f'node {HERE}/harness/pixel-hop-bot.ts --name stand-in --relay {{relay}} --key {{key}} --out {{out}} --seconds {{seconds}} --linger 10'
-    json.dump({'games': [{'name': 'stand-in', 'dir': root, 'command': cmd}]}, open(os.path.join(root, 'scenario.json'), 'w'))
+    # a stand-in capture: a flat 1280x720 PNG (the step's plumbing, not a real screenshot)
+    cap = f'{sys.executable} -c "import zlib,struct,sys;w,h={{width}},{{height}};c=lambda t,d:struct.pack(\'>I\',len(d))+t+d+struct.pack(\'>I\',zlib.crc32(t+d));open(sys.argv[1],\'wb\').write(b\'\\x89PNG\\r\\n\\x1a\\n\'+c(b\'IHDR\',struct.pack(\'>IIBBBBB\',w,h,8,2,0,0,0))+c(b\'IDAT\',zlib.compress(b\'\\x00\'*(w*3+1)*h))+c(b\'IEND\',b\'\'))" {{png}}'
+    json.dump({'games': [{'name': 'stand-in', 'dir': root, 'command': cmd, 'capture': cap}]}, open(os.path.join(root, 'scenario.json'), 'w'))
     subprocess.run(['node', os.path.join(HERE, 'harness', 'scenario.ts'), root, '--seconds', '25'], cwd=REPO, capture_output=True)
     s = json.load(open(os.path.join(root, 'score.json')))
     bad = [f'{o}->{t}: {k}' for o in s['matrix'] for t, c in s['matrix'][o].items() for k in ('sees', 'clean_leave', 'seen_after_restart') if not c[k]]
     bad += [] if s['dropped_logged'] >= 1 else ['out-of-rules verb not dropped']
     bad += ['impostor shown'] if s['impostor_shown'] else []
+    bad += [] if s.get('impostor_refused') == ['bad-signature'] else [f'impostor refused for {s.get("impostor_refused")}, not bad-signature']
+    bad += [] if s.get('captures', {}).get('stand-in', {}).get('ok') else [f'capture step: {s.get("captures")}']
     print('selftest: every cell passes' if not bad else f'selftest FAILED: {bad}')
     sys.exit(1 if bad else 0)
 
