@@ -128,3 +128,31 @@ test('game servers clear visitors when the shared relay goes, then reconnect and
     await a.close(); await b.close(); await shared.close();
   }
 });
+
+test('runBots: test players walk a game server room and log every visitor they see, side views on the path line', async () => {
+  const { runBots } = await import('../src/cli.ts');
+  const { mkdtempSync, readFileSync: rf } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const ka = generateKeyPairSync('ed25519'), kb = generateKeyPairSync('ed25519');
+  const shared = await startRelay({ places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }, { name: 'pixel-hop', key: pub(kb) }] }] });
+  const url = `ws://127.0.0.1:${shared.port}`;
+  const a = await startGameServer({ name: 'birdpals', key: ka, relayUrl: url, place: PLACE, visitors: ['wave'], world: pond });
+  const b = await startGameServer({ name: 'pixel-hop', key: kb, relayUrl: url, place: PLACE, visitors: ['wave'], world: pond });
+  await Promise.all([a.ready, b.ready]);
+  const d = mkdtempSync(join(tmpdir(), 'bots-'));
+  try {
+    await Promise.all([
+      runBots({ to: `ws://127.0.0.1:${a.local.port}`, world: PLACE, players: 2, seconds: 3, log: join(d, 'a.jsonl'), engine: 'birdpals' }),
+      runBots({ to: `ws://127.0.0.1:${b.local.port}`, world: PLACE, players: 2, seconds: 3, side: true, log: join(d, 'b.jsonl'), engine: 'pixel-hop' }),
+    ]);
+    const seenByA = rf(join(d, 'a.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const fromB = seenByA.filter((e) => e.player.endsWith('@pixel-hop'));
+    assert.ok(fromB.some((e) => e.t === 'entered' && e.handle === 'bot1'), 'A sees B arrive');
+    const moves = fromB.filter((e) => e.t === 'moved');
+    assert.ok(moves.length >= 5, 'A sees B move');
+    assert.ok(moves.every((e) => e.at.y === 0.5), "B's side-view players stay on the path line");
+    assert.ok(fromB.some((e) => e.t === 'acted' && e.verb === 'wave'), 'A sees the wave');
+    assert.equal(fromB.filter((e) => e.t === 'exited' && /^u[12]@/.test(e.player)).length, 2, "A sees B's walkers leave");
+  } finally { await a.close(); await b.close(); await shared.close?.(); }
+});

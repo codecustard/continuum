@@ -78,7 +78,41 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 - **Node:** use `startGameServer` from `packages/relay/src/game-server.ts` as is, or read it (~150 lines) as the worked example. Like the Godot link it reconnects with backoff, clears visitors while the shared relay is gone and says its players again after it comes back.
 
 ## Try it locally
-From the repo root:
+**No install:** every command below also runs as `npx -y github:codecustard/continuum <relay | keygen | game-server | bots> …` (same flags), with nothing to install.
+
+```
+npx -y github:codecustard/continuum keygen my-game > my-game.key          # stderr: the place-list entry
+npx -y github:codecustard/continuum keygen pixel-hop > pixel-hop.key
+# put both entries in a place list (packages/relay/examples/places.json), then:
+npx -y github:codecustard/continuum relay --port 8787 --places places.json --log-dropped
+# Pixel Hop's reference server with 2 test players walking the dock for 60 s (a side view: y stays 0.5),
+# logging every visitor they see (yours) to seen.jsonl:
+npx -y github:codecustard/continuum game-server --name pixel-hop --key pixel-hop.key --relay ws://127.0.0.1:8787 \
+  --place suikoi/world:the-pond --visitors wave,jump --bots 2 --seconds 60 --side --log seen.jsonl
+```
+Then point your server at `ws://127.0.0.1:8787` with `my-game.key`: you should see two `pixel-hop` visitors walk the dock and wave, and `seen.jsonl` should show yours.
+
+### Test players
+`game-server --bots N` (or `bots --to ws://127.0.0.1:<player port> --world <ref>` against any game server that speaks this protocol) connects N players to the game server's **player port**: they join, walk the room, wave once, leave; one more player stays a few seconds to see the others go. Each visitor event it sees is one JSON line: `{t: entered | moved | acted | exited, player: "id@server", handle, place, at, verb, ms}`.
+
+The reference game server's player protocol (plain JSON on its player port, not signed):
+
+| Player sends | Fields |
+| --- | --- |
+| `join` | `world` (the place's world ref), `handle`, `engine` |
+| `move` | `place` (room id), `at` `{x, y}` |
+| `act` | `verb`, `target?` |
+
+| Player receives | Fields |
+| --- | --- |
+| `joined` | `player`: `{id, handle, engine, look, place, at}`; a visitor's `id` is `id@server` |
+| `moved` | `id`, `place`, `at` |
+| `acted` | `id`, `verb`, … |
+| `left` | `id` |
+
+(Your own server talks to the **shared relay** with the signed messages above, where visitors are `player`; this table is only the reference server's own players.)
+
+**From a clone** (the same, from the repo root; run `npm install` once first, the relay needs `ws`):
 ```
 node packages/relay/bin/game-server.ts --keygen birdpals > birdpals.key    # prints the place-list entry
 node packages/relay/bin/game-server.ts --keygen pixel-hop > pixel-hop.key

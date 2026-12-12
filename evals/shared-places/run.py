@@ -78,7 +78,7 @@ def glue(work):
         if not l:
             continue
         a, d, f = l.split('\t', 2)
-        if a == '-' or f.endswith(('.md', '.uid', '.import')) or '.godot/' in f:
+        if a == '-' or f.endswith(('.md', '.uid', '.import')) or '.godot/' in f or 'addons/continuum/' in f:  # the copied addon is ours, not glue
             continue
         lines += int(a) + int(d)
     return lines
