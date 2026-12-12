@@ -188,6 +188,15 @@ What a reader (a game or an agent) may do without asking:
 | `share-alike` | `CC-BY-SA-4.0`, `CC-BY-SA-3.0` | As `credit`, and remixes carry the same license |
 | `ask` | No `license`, anything else (including non-commercial and no-derivatives licenses) | Don't reuse without the author's OK |
 
+### Exporting a game you didn't make
+
+The integration eval found these questions in every open-source game it tried. Until the spec says more:
+
+- **Author and publisher:** `origin.author` is whoever publishes the record (you, if you export a fork). Name the game's original makers in `origin.credit` with their role. The feed's `publisher` is also whoever hosts it, never a name that would read as the original maker publishing. If you publish someone else's work, telling them first is polite.
+- **Code license vs content:** many game repos have one `LICENSE` written for code. If nothing else covers the art and levels, that file is the only license you have: use it, and say in your notes that the maker should confirm it covers content. Art used "with permission" (only for that project) is not a reuse license: leave it out of records.
+- **One license per record:** a record has one `license`. Keep each record to parts under that one license, and leave out pieces under other terms (music, sounds, textures with their own license). Credit what you left out only if it shows in the record.
+- **Godot:** put the export folder outside the project, or add an empty `.gdignore` file to it, or Godot imports the models and pictures you export.
+
 **No license means ask.** Loading and showing a record in a game is always fine (that's what publishing is for); `license` is about copying it into your own content or remixing it. `reuseOf(license)` in `packages/world` gives the answer; the conformance kit's `license` section pins it down. The license is the publisher's claim, like everything else in the envelope.
 
 ## `body`

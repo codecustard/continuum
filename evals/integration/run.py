@@ -85,6 +85,8 @@ def prepare(root, only, continuum=REPO):
             os.makedirs(d, exist_ok=True)
             p = open(os.path.join(HERE, 'prompts', PROMPTS[t])).read()
             p = p.replace('{continuum}', continuum).replace('{catalog}', cat).replace('{exported}', exported)
+            if g.get('subdir') and t != 'T4':  # the license is at the repository root, not in the game's folder
+                p = p.replace('- The game is in this folder.', f'- The game is in this folder, inside the repository `{work}` (read its LICENSE, README and history; they apply to the game).')
             open(os.path.join(d, 'PROMPT.md'), 'w').write(p)
         os.makedirs(os.path.join(base, 't4'), exist_ok=True)
         print(f'{g["id"]}: game in {gd}, prompts in {base}/T1..T4, baseline {len(errs)} script errors')

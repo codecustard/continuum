@@ -8,7 +8,7 @@ import { search, add, clean } from '../src/add.ts';
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? rest.splice(i, 2)[1] : undefined; };
 const bool = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? (rest.splice(i, 1), true) : false; };
-const usage = () => { console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--json]'); process.exit(2); };
+const usage = () => { console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]'); process.exit(2); };
 
 if (cmd === 'search') {
   const o = { kind: flag('--kind'), like: flag('--like'), game: flag('--game'), catalog: flag('--catalog'), limit: Number(flag('--limit') ?? 20), usable: bool('--usable') };

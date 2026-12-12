@@ -1404,7 +1404,7 @@ var bool = (k) => {
   return i >= 0 ? (rest.splice(i, 1), true) : false;
 };
 var usage = () => {
-  console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--json]');
+  console.error('usage:\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]');
   process.exit(2);
 };
 if (cmd === "search") {

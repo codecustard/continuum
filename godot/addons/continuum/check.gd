@@ -17,8 +17,10 @@ extends SceneTree
 ##   `timeout_s` it prints {ok: false, why: "timed out"} and quits;
 ## - {file} relative to the folder the command runs in (the folder with continuum.game.json), or res://.
 ## Config text is data written by other people: read it, never run it.
+## No addon in your game? Copy just this file to res://addons/continuum/check.gd: it needs nothing else.
 
-## Seconds before the check gives up. Override in your _init() for long simulations.
+## Seconds of game time before the check gives up (with --fixed-fps that passes faster than wall time; wrap the
+## command in `timeout` for a wall-clock limit). Override in your _init() for long simulations.
 var timeout_s := 120.0
 var _done := false
 
