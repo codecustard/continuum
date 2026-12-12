@@ -3,6 +3,9 @@
 //   continuum search <words> [--kind thing] [--like creature] [--game g] [--usable] [--catalog <url|file>]
 //   continuum add <ref> [--as foe] [--to continuum] [--owner-ok "who said yes, where"] [--catalog <url|file>]
 // <ref>: walrus:<blob>, sui:0x…, an https URL, a file, or a catalog name like suikoi/world:the-pond.
+// Check records, feeds and game manifests (no clone needed), and write a feed (docs/feeds.md):
+//   continuum validate <files or folders> [--manifest continuum.game.json] [--report]
+//   continuum feed <folder> --publisher "Your name" --game your-game [--out feed.json]
 // Shared places (docs/mmo.md), no install needed:
 //   continuum relay [--port 8787] [--places places.json] [--log-dropped] [--no-watch] [--max-watchers 64] [--allow-legacy-join]
 //   continuum watch --relay ws://… --place <world ref> [--verbs wave] [--seconds S]   (read-only, no key)
@@ -10,14 +13,25 @@
 //   continuum game-server --name n --key file --relay ws://… --place <world ref> [--visitors wave] [--bots 2 --seconds 30]
 //   continuum bots --to ws://127.0.0.1:PORT --world <world ref> [--room dock] [--players 2] [--side] [--log seen.jsonl]
 import { search, add, clean } from '../src/add.ts';
+import { validateMain } from '../../world/bin/validate.ts';
+import { writeFeed } from '../../world/bin/write-feed.ts';
 import { relayMain, keygenMain, gameServerMain, botsMain, watchMain } from '../../relay/src/cli.ts';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? rest.splice(i, 2)[1] : undefined; };
 const bool = (k: string) => { const i = rest.indexOf(k); return i >= 0 ? (rest.splice(i, 1), true) : false; };
-const usage = () => { console.error('usage:\n  continuum relay | keygen <name> | game-server … | bots … | watch …   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]'); process.exit(2); };
+const usage = () => { console.error('usage:\n  continuum validate <files or folders>   |   continuum feed <folder> --publisher "Name" --game slug [--out feed.json]   (docs/feeds.md)\n  continuum relay | keygen <name> | game-server … | bots … | watch …   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]'); process.exit(2); };
 
-if (cmd === 'relay') await relayMain(rest);
+if (cmd === 'validate') { if (!rest.length) usage(); process.exit(validateMain(rest) ? 1 : 0); }
+else if (cmd === 'feed') {
+  const out = flag('--out'), publisher = flag('--publisher'), game = flag('--game');
+  if (!rest[0] || !publisher || !game) usage();
+  const r = writeFeed(rest[0], { publisher: publisher!, game: game!, out });
+  console.log(`wrote ${r.out}: ${r.records} records`);
+  for (const s of r.skipped) console.log(`  skipped ${s}`);
+  process.exit(validateMain([r.out]) ? 1 : 0); // and check what we wrote
+}
+else if (cmd === 'relay') await relayMain(rest);
 else if (cmd === 'keygen') { if (!rest[0]) usage(); keygenMain(rest[0]); }
 else if (cmd === 'watch') await watchMain(rest);
 else if (cmd === 'game-server') await gameServerMain(rest);

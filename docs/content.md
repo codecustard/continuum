@@ -192,7 +192,7 @@ What a reader (a game or an agent) may do without asking:
 
 The integration eval found these questions in every open-source game it tried. Until the spec says more:
 
-- **Author and publisher:** `origin.author` is whoever publishes the record (you, if you export a fork). Name the game's original makers in `origin.credit` with their role. The feed's `publisher` is also whoever hosts it, never a name that would read as the original maker publishing. If you publish someone else's work, telling them first is polite.
+- **Author and publisher:** `origin.author` is whoever publishes the record (you, if you export a fork). Name the game's original makers in `origin.credit` with their role. The [feed](feeds.md)'s `publisher` is also whoever hosts it, never a name that would read as the original maker publishing. If you publish someone else's work, telling them first is polite.
 - **Code license vs content:** many game repos have one `LICENSE` written for code. If nothing else covers the art and levels, that file is the only license you have: use it, and say in your notes that the maker should confirm it covers content. Art used "with permission" (only for that project) is not a reuse license: leave it out of records.
 - **One license per record:** a record has one `license`. Keep each record to parts under that one license, and leave out pieces under other terms (music, sounds, textures with their own license). Credit what you left out only if it shows in the record.
 - **Godot:** put the export folder outside the project, or add an empty `.gdignore` file to it, or Godot imports the models and pictures you export.

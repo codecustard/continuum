@@ -2306,7 +2306,7 @@ var require_websocket = __commonJS({
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes: randomBytes2, createHash: createHash2 } = __require("crypto");
+    var { randomBytes: randomBytes2, createHash: createHash4 } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -3003,7 +3003,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash2("sha1").update(key + GUID).digest("base64");
+        const digest = createHash4("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3388,7 +3388,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = __require("events");
     var http = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash2 } = __require("crypto");
+    var { createHash: createHash4 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3698,7 +3698,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash2("sha1").update(key + GUID).digest("base64");
+        const digest = createHash4("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -4406,6 +4406,18 @@ function validateWorld(input) {
   }
   return done();
 }
+function parseWorld(text, maxBytes = LIMITS.bytes) {
+  const bytes = new TextEncoder().encode(text).length;
+  if (bytes > maxBytes) return { ok: false, errors: [{ path: "$", message: `record is ${bytes} bytes, cap is ${maxBytes}` }], warnings: [] };
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    return { ok: false, errors: [{ path: "$", message: `not JSON: ${e.message}` }], warnings: [] };
+  }
+  const res = validateWorld(data);
+  return res.ok ? { ...res, record: data } : res;
+}
 function worldRef(w) {
   return `${w.game}/world:${w.id}`;
 }
@@ -4467,10 +4479,82 @@ async function verifyWitness(w, fact, trusted) {
 var LAYOUT_AS = [...VOCAB.nouns, "door", "marker"];
 
 // packages/world/src/report.ts
+var RECORD_PAGE = "https://codecustard.github.io/continuum/hub/record.html";
+function recordPageUrl(ref) {
+  return `${RECORD_PAGE}?ref=${encodeURIComponent(ref).replace(/%3A/gi, ":")}`;
+}
 var EPOCH_ANCHOR = { epoch: 606, day: Date.UTC(2026, 11, 8) };
+function epochDate(epoch) {
+  const d = new Date(EPOCH_ANCHOR.day + (epoch - EPOCH_ANCHOR.epoch) * 864e5);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+function checkRecordText(text) {
+  let rec;
+  try {
+    rec = JSON.parse(text);
+  } catch {
+  }
+  const kind = rec?.kind;
+  const other = typeof kind === "string" && !["world", "thing", "encounter"].includes(kind);
+  const over = new TextEncoder().encode(text).length > LIMITS.bytes;
+  const tooBig = { ok: false, errors: [{ path: "$", message: `record is over ${LIMITS.bytes} bytes` }], warnings: [] };
+  const res = kind === "thing" ? validateThingRecord(rec) : kind === "encounter" ? over ? tooBig : validateEncounterRecord(rec) : other ? over ? tooBig : validateEnvelope(rec) : parseWorld(text);
+  const note = kind === "thing" || kind === "encounter" ? ` (${kind})` : other ? ` (${kind}: envelope only, the body is game-defined)` : "";
+  return { ok: res.ok, errors: res.errors, warnings: res.warnings, note };
+}
 function checkAnyRecord(r) {
   const v = r?.kind === "world" ? validateWorld(r) : r?.kind === "thing" ? validateThingRecord(r) : r?.kind === "encounter" ? validateEncounterRecord(r) : validateEnvelope(r);
   return { ok: v.ok, errors: v.errors.map((e) => `${e.path}: ${e.message}`), warnings: v.warnings.map((e) => `${e.path}: ${e.message}`) };
+}
+var REUSE_WORDS = {
+  free: "anyone may reuse it",
+  credit: "anyone may reuse it with credit",
+  "share-alike": "reuse keeps the same license",
+  ask: "ask the author before reusing it"
+};
+function useLine(r, ref) {
+  const name = String(r?.name ?? "it");
+  switch (r?.kind) {
+    case "world":
+      return `load ${ref} and build "${name}" with its own pieces (places as areas, things as its closest objects).`;
+    case "thing": {
+      const t = r?.body?.thing ?? {};
+      const look2 = t.components?.model ? "its 3D model" : t.components?.picture ? "its picture" : null;
+      return `load ${ref} and show "${name}": ${look2 ? `${look2}, or ` : ""}its closest piece for "${t.like ?? t.is ?? "thing"}".`;
+    }
+    case "encounter":
+      return `load ${ref} and fight "${name}": spawn each wave's creatures in order with its own, the boss last.`;
+    case "pack":
+      return `load ${ref} and use its characters (with their art) as players, visitors or statues.`;
+    case "run":
+      return `load ${ref} and replay or show it (its body is ${r?.game ?? "its game"}'s own format; see docs/games/).`;
+    case "takeout":
+      return `accept ${ref} when a player brings it, after re-checking it (docs/takeout.md).`;
+    default:
+      return `load ${ref} and use what fits.`;
+  }
+}
+function whatHappened(r, o = {}) {
+  const verb = o.verb ?? "Made";
+  const kind = String(r?.kind ?? "record");
+  const article = /^[aeiou]/.test(kind) ? "an" : "a";
+  const id = `${r?.game ?? "?"}/${r?.id ?? "?"}`;
+  const ref = o.ref ?? null;
+  const lines = [`What just happened`];
+  lines.push(`- ${verb}: ${article} ${kind}, "${r?.name ?? "(no name)"}" (${id})${verb === "Loaded" && r?.game ? `, from ${r.game}` : ""}`);
+  lines.push(`- See it: ${ref ? recordPageUrl(ref) : `${RECORD_PAGE} (drop ${o.file ?? "the file"} on it)`}`);
+  if (ref?.startsWith("walrus:") || ref?.startsWith("sui:")) {
+    const until = typeof o.endEpoch === "number" ? `until about ${epochDate(o.endEpoch)} (epoch ${o.endEpoch}; renew before then)` : "until its storage ends (see the record page)";
+    lines.push(`- Stored: Walrus testnet, ${ref}, ${until}`);
+  } else {
+    lines.push(`- Stored: not published, only in ${o.file ?? "a local file"}`);
+  }
+  const reuse = reuseOf(r?.license);
+  const parent = r?.origin?.parent ? `made from ${r.origin.parent}` : "an original";
+  lines.push(`- License: ${r?.license ?? "none"} (${REUSE_WORDS[reuse] ?? reuse}) \xB7 Credit: ${r?.origin?.author ?? "?"}${r?.origin?.game && r.origin.game !== r.game ? ` in ${r.origin.game}` : ""}${Array.isArray(r?.origin?.credit) && r.origin.credit.length ? `; also ${r.origin.credit.slice(0, 8).map((c) => String(c?.name ?? "?").slice(0, 60) + (c?.role ? ` (${String(c.role).slice(0, 40)})` : "")).join(", ")}` : ""}, ${parent}`);
+  if (verb === "Loaded") lines.push(`- In your game: ${o.shownAs ?? "(say what it became and how to see it)"}`);
+  else lines.push(`- Another game uses it: ${useLine(r, ref ?? (o.file ?? "the file"))}`);
+  return lines.join("\n");
 }
 
 // packages/world/src/server.ts
@@ -5049,10 +5133,225 @@ function meaning(item, world) {
 }
 
 // packages/world/src/feed.ts
+var FEED_SCHEMA = "continuum.feed/0";
 var FEED_LIMITS = { records: 500, feedBytes: 1024 * 1024, publisher: 120 };
+var SLUG2 = /^[a-z0-9][a-z0-9-]{0,63}$/;
+var BLOB = /^[A-Za-z0-9_-]{43}$/;
+var HASH = /^sha256-[A-Za-z0-9_-]{43}$/;
+var REF = /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/;
+function checkFeed(feed, feedUrl, opts = {}) {
+  const errors = [];
+  if (feed?.feed !== FEED_SCHEMA) errors.push(`feed must be "${FEED_SCHEMA}"`);
+  if (typeof feed?.publisher !== "string" || !feed.publisher || feed.publisher.length > FEED_LIMITS.publisher) errors.push("publisher must be a name (1-120 characters)");
+  if (typeof feed?.game !== "string" || !SLUG2.test(feed.game)) errors.push("game must be a slug");
+  if (!Array.isArray(feed?.records)) errors.push("records must be a list");
+  else if (feed.records.length > FEED_LIMITS.records) errors.push(`more than ${FEED_LIMITS.records} records`);
+  const sources = [];
+  const skipped = [];
+  if (errors.length) return { ok: false, errors, sources, skipped };
+  const seen = /* @__PURE__ */ new Set();
+  feed.records.forEach((e, i) => {
+    const keys = ["url", "walrus", "ref"].filter((k) => typeof e?.[k] === "string");
+    if (keys.length !== 1) return skipped.push({ entry: i, why: "needs exactly one of url, walrus, ref" });
+    if (e.hash !== void 0 && (typeof e.hash !== "string" || !HASH.test(e.hash))) return skipped.push({ entry: i, why: "hash must be sha256-<base64url>" });
+    let s;
+    if (keys[0] === "walrus") {
+      if (!BLOB.test(e.walrus)) return skipped.push({ entry: i, why: "not a Walrus blob id" });
+      s = { source: `walrus:${e.walrus}`, ref: `walrus:${e.walrus}` };
+    } else if (keys[0] === "ref") {
+      if (!REF.test(e.ref)) return skipped.push({ entry: i, why: "ref must be walrus:<blob> or sui:0x\u2026" });
+      s = { source: e.ref, ref: e.ref };
+    } else {
+      let u;
+      try {
+        u = new URL(e.url, feedUrl);
+      } catch {
+        return skipped.push({ entry: i, why: "not a URL" });
+      }
+      const local = u.protocol === "file:" || u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname);
+      if (u.protocol !== "https:" && !(local && opts.allowLocal)) return skipped.push({ entry: i, why: "url must be https" });
+      if (u.username || u.password) return skipped.push({ entry: i, why: "no credentials in URLs" });
+      s = { source: u.href, url: u.href };
+    }
+    if (seen.has(s.source)) return skipped.push({ entry: i, why: "listed twice" });
+    seen.add(s.source);
+    if (e.hash) s.hash = e.hash;
+    sources.push(s);
+  });
+  return { ok: true, errors, sources, skipped };
+}
 
 // packages/world/src/game.ts
+var GAME_MANIFEST = "continuum.game/0";
+var SLUG3 = /^[a-z0-9][a-z0-9-]{0,63}$/;
+var PIECE = /^[a-z0-9][a-z0-9:._-]{0,63}$/;
+var KINDS = /^([a-z0-9][a-z0-9-]{0,63}|like:[a-z0-9-]{1,64})$/;
+var HTTPS = /^https:\/\//;
 var BEHAVIOR_WORDS = new Set(Object.keys(behaviors_default.words));
+function validateGameManifest(m) {
+  const errors = [], warnings = [];
+  const err2 = (path, message) => errors.push({ path, message });
+  const str2 = (v, max) => typeof v === "string" && v.length > 0 && v.length <= max;
+  if (!m || typeof m !== "object" || Array.isArray(m)) return { ok: false, errors: [{ path: "$", message: "must be an object" }], warnings };
+  if (m.manifest !== GAME_MANIFEST) err2("$.manifest", `must be "${GAME_MANIFEST}"`);
+  if (typeof m.game !== "string" || !SLUG3.test(m.game)) err2("$.game", "must be a slug");
+  if (!str2(m.name, 80)) err2("$.name", "1-80 characters");
+  if (m.about !== void 0 && !str2(m.about, 280)) err2("$.about", "up to 280 characters");
+  if (m.play !== void 0) {
+    if (!Array.isArray(m.play) || m.play.length > 16) err2("$.play", "a list of at most 16");
+    else m.play.forEach((p, i) => {
+      if (typeof p?.kind !== "string" || !SLUG3.test(p.kind)) err2(`$.play[${i}].kind`, "a record kind");
+      if (typeof p?.url !== "string" || !HTTPS.test(p.url) || p.url.length > 300) err2(`$.play[${i}].url`, "an https URL pattern");
+      if (p?.when !== void 0 && (typeof p.when !== "object" || Array.isArray(p.when))) err2(`$.play[${i}].when`, "an object");
+    });
+  }
+  if (m.known !== void 0 && (typeof m.known !== "object" || Object.values(m.known).some((u) => typeof u !== "string" || !HTTPS.test(u)))) err2("$.known", "ref -> https URL");
+  const eats = /* @__PURE__ */ new Set();
+  if (!Array.isArray(m.eats) || !m.eats.length || m.eats.length > 32) err2("$.eats", "a list of 1 to 32");
+  else m.eats.forEach((e, i) => {
+    const p = `$.eats[${i}]`;
+    if (typeof e?.id !== "string" || !SLUG3.test(e.id)) err2(`${p}.id`, "a slug");
+    else if (eats.has(e.id)) err2(`${p}.id`, "listed twice");
+    else eats.add(e.id);
+    if (!str2(e?.does, 200)) err2(`${p}.does`, "1-200 characters");
+    if (!Array.isArray(e?.from) || !e.from.length || e.from.some((k) => typeof k !== "string" || !KINDS.test(k))) err2(`${p}.from`, "record kinds or like:<noun>");
+    if (e?.schema !== void 0 && (typeof e.schema !== "object" || Array.isArray(e.schema))) err2(`${p}.schema`, "a JSON Schema object");
+    if (e?.schema_url !== void 0 && (typeof e.schema_url !== "string" || !HTTPS.test(e.schema_url))) err2(`${p}.schema_url`, "an https URL");
+    if (e?.schema === void 0 && e?.schema_url === void 0) warnings.push({ path: p, message: "no schema: composers will have to guess the config shape" });
+  });
+  if (m.behaviors !== void 0) {
+    if (!Array.isArray(m.behaviors) || m.behaviors.length > 256) err2("$.behaviors", "a list of at most 256");
+    else {
+      const ids = /* @__PURE__ */ new Set();
+      m.behaviors.forEach((b, i) => {
+        const p = `$.behaviors[${i}]`;
+        if (typeof b?.id !== "string" || !PIECE.test(b.id)) err2(`${p}.id`, "an id");
+        else if (ids.has(b.id)) err2(`${p}.id`, "listed twice");
+        else ids.add(b.id);
+        if (!str2(b?.does, 140)) err2(`${p}.does`, "1-140 characters");
+        if (!Array.isArray(b?.suits) || b.suits.some((w) => typeof w !== "string")) err2(`${p}.suits`, "a list of behavior words");
+        else for (const w of b.suits) if (!BEHAVIOR_WORDS.has(w)) warnings.push({ path: `${p}.suits`, message: `"${w}" isn't a shared behavior word (vocab/behaviors.json): no record will suggest it` });
+        if (b?.for !== void 0 && (!Array.isArray(b.for) || b.for.some((f) => typeof f !== "string" || !eats.has(f.split(".")[0])))) warnings.push({ path: `${p}.for`, message: "names a config the game doesn't eat" });
+        if (b?.params !== void 0) for (const [k, v] of Object.entries(b.params ?? {})) {
+          const range = Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === "number" && Number.isFinite(x)) && v[0] <= v[1];
+          const list = Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" || typeof x === "number");
+          if (!range && !list) err2(`${p}.params.${k}`, "[min, max] or a list of values");
+        }
+        if (b?.cost !== void 0 && !(typeof b.cost === "number" && b.cost >= 0)) err2(`${p}.cost`, "a number, 0 or more");
+      });
+    }
+  }
+  if (m.budgets !== void 0 && (typeof m.budgets !== "object" || Array.isArray(m.budgets))) err2("$.budgets", "an object");
+  if (!m.check || typeof m.check !== "object" || typeof m.check.command !== "string" && typeof m.check.url !== "string") err2("$.check", "needs a command or a url");
+  else if (m.check.url !== void 0 && !HTTPS.test(m.check.url)) err2("$.check.url", "an https URL");
+  if (m.credit !== void 0 && (typeof m.credit !== "object" || m.credit.where !== void 0 && !str2(m.credit.where, 200))) err2("$.credit", "{ where: text }");
+  return { ok: !errors.length, errors, warnings };
+}
+var SCHEMA_KEYS = /* @__PURE__ */ new Set([
+  "type",
+  "required",
+  "properties",
+  "additionalProperties",
+  "items",
+  "minItems",
+  "maxItems",
+  "enum",
+  "const",
+  "minimum",
+  "maximum",
+  "minLength",
+  "maxLength",
+  "pattern",
+  "description",
+  "title",
+  "default",
+  "examples",
+  "$schema",
+  "$id",
+  "$comment"
+]);
+function checkSchema(schema, value, path = "$", out = { errors: [], unknown: /* @__PURE__ */ new Set() }) {
+  const err2 = (p, message) => out.errors.push({ path: p, message });
+  if (!schema || typeof schema !== "object") return out;
+  for (const k of Object.keys(schema)) if (!SCHEMA_KEYS.has(k)) out.unknown.add(k);
+  const t = schema.type;
+  const kind = (v) => v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v;
+  if (t !== void 0) {
+    const types = Array.isArray(t) ? t : [t];
+    const k = kind(value);
+    if (!types.some((x) => x === k || x === "number" && k === "integer")) {
+      err2(path, `must be ${types.join(" or ")}, got ${k}`);
+      return out;
+    }
+  }
+  if ("const" in schema && JSON.stringify(schema.const) !== JSON.stringify(value)) err2(path, `must be ${JSON.stringify(schema.const)}`);
+  if (Array.isArray(schema.enum) && !schema.enum.some((e) => JSON.stringify(e) === JSON.stringify(value))) err2(path, `must be one of ${schema.enum.map((e) => JSON.stringify(e)).join(", ")}`);
+  if (typeof value === "number") {
+    if (typeof schema.minimum === "number" && value < schema.minimum) err2(path, `must be at least ${schema.minimum}`);
+    if (typeof schema.maximum === "number" && value > schema.maximum) err2(path, `must be at most ${schema.maximum}`);
+  }
+  if (typeof value === "string") {
+    if (typeof schema.minLength === "number" && value.length < schema.minLength) err2(path, `at least ${schema.minLength} characters`);
+    if (typeof schema.maxLength === "number" && value.length > schema.maxLength) err2(path, `at most ${schema.maxLength} characters`);
+    if (typeof schema.pattern === "string") {
+      try {
+        if (!new RegExp(schema.pattern, "u").test(value)) err2(path, `must match ${schema.pattern}`);
+      } catch {
+        out.unknown.add("pattern (bad regex)");
+      }
+    }
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) err2(path, `at least ${schema.minItems} items`);
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) err2(path, `at most ${schema.maxItems} items`);
+    if (schema.items && typeof schema.items === "object") value.slice(0, 1e4).forEach((v, i) => checkSchema(schema.items, v, `${path}[${i}]`, out));
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const o = value;
+    if (Array.isArray(schema.required)) {
+      for (const k of schema.required) if (!Object.hasOwn(o, k)) err2(`${path}.${k}`, "required");
+    }
+    const props = schema.properties && typeof schema.properties === "object" ? schema.properties : {};
+    for (const [k, v] of Object.entries(o)) {
+      if (Object.hasOwn(props, k)) checkSchema(props[k], v, `${path}.${k}`, out);
+      else if (schema.additionalProperties === false) err2(`${path}.${k}`, "not allowed");
+      else if (schema.additionalProperties && typeof schema.additionalProperties === "object") checkSchema(schema.additionalProperties, v, `${path}.${k}`, out);
+    }
+  }
+  return out;
+}
+var OUTSIDE = /(^|[\/\\])\.\.([\/\\]|$)|^[\/\\]|^[A-Za-z]:[\/\\]|^file:/;
+function checkConfig(manifest, config, eatsId) {
+  const warnings = [];
+  const all = Array.isArray(manifest?.eats) ? manifest.eats : [];
+  const pool = eatsId ? all.filter((e) => e?.id === eatsId) : all;
+  if (!pool.length) return { ok: false, eats: null, errors: [{ path: "$", message: eatsId ? `the game doesn't eat "${eatsId}"` : "the manifest has no eats" }], warnings };
+  let best = null;
+  for (const e of pool) {
+    if (!e?.schema) {
+      warnings.push({ path: `eats ${e?.id}`, message: e?.schema_url ? "schema is at schema_url: not fetched here" : "no schema" });
+      continue;
+    }
+    const r = checkSchema(e.schema, config);
+    if (!best || r.errors.length < best.r.errors.length) best = { e, r };
+    if (!r.errors.length) break;
+  }
+  const outside = [];
+  const walk = (v, path, depth) => {
+    if (depth > 32 || outside.length >= 20) return;
+    if (typeof v === "string") {
+      if (OUTSIDE.test(v)) outside.push({ path, message: 'points outside the game folder (".." or an absolute path)' });
+      return;
+    }
+    if (Array.isArray(v)) v.slice(0, 1e4).forEach((x, i) => walk(x, `${path}[${i}]`, depth + 1));
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`, depth + 1);
+  };
+  walk(config, "$", 0);
+  if (!best) return { ok: false, eats: null, errors: [{ path: "$", message: "no eats entry has a schema to check against" }, ...outside], warnings };
+  if (best.r.unknown.size) warnings.push({ path: `eats ${best.e.id}`, message: `schema keywords not checked: ${[...best.r.unknown].join(", ")}` });
+  const errors = [...best.r.errors, ...outside].slice(0, 50);
+  return { ok: !errors.length, eats: best.e.id, errors, warnings };
+}
 
 // packages/world/src/store.ts
 var STORE_DEFAULTS = {
@@ -5065,11 +5364,11 @@ var STORE_DEFAULTS = {
   // re-store when a blob ends within this many epochs
 };
 var WALRUS = /^walrus:([A-Za-z0-9_-]{43})$/;
-var BLOB = /^[A-Za-z0-9_-]{43}$/;
+var BLOB2 = /^[A-Za-z0-9_-]{43}$/;
 var SUI = /^sui:(0x[0-9a-fA-F]{1,64})$/;
-var HTTPS = /^https:\/\/[^\s#]+$/;
+var HTTPS2 = /^https:\/\/[^\s#]+$/;
 function isFetchableRef(ref) {
-  return typeof ref === "string" && ref.length <= LIMITS.ref && (WALRUS.test(ref) || SUI.test(ref) || HTTPS.test(ref));
+  return typeof ref === "string" && ref.length <= LIMITS.ref && (WALRUS.test(ref) || SUI.test(ref) || HTTPS2.test(ref));
 }
 function refRequest(ref, cfg = {}) {
   const o = { ...STORE_DEFAULTS, ...cfg };
@@ -5091,7 +5390,7 @@ function suiBlob(answer) {
     return { ok: false, error: "answer is not JSON" };
   }
   const blob = j?.data?.object?.asMoveObject?.contents?.json?.blob_id;
-  if (typeof blob !== "string" || !BLOB.test(blob)) return { ok: false, error: "not a ContentRef with a blob_id" };
+  if (typeof blob !== "string" || !BLOB2.test(blob)) return { ok: false, error: "not a ContentRef with a blob_id" };
   return { ok: true, ref: `walrus:${blob}` };
 }
 
@@ -5152,7 +5451,7 @@ function flatPng(g, target = 256) {
 
 // packages/add/src/add.ts
 var AGG = process.env.WALRUS_AGGREGATOR ?? "https://aggregator.walrus-testnet.walrus.space";
-var BLOB2 = /^[A-Za-z0-9_-]{43}$/;
+var BLOB3 = /^[A-Za-z0-9_-]{43}$/;
 var REPO_CATALOG = fileURLToPath(new URL("../../../site/catalog.json", import.meta.url));
 var CATALOG = process.env.CONTINUUM_CATALOG ?? (existsSync(REPO_CATALOG) ? REPO_CATALOG : "https://codecustard.github.io/continuum/catalog.json");
 var sha = (b) => "sha256-" + createHash("sha256").update(b).digest("base64url");
@@ -5184,8 +5483,8 @@ async function search(words, o = {}) {
   }).slice(0, o.limit ?? 20);
 }
 async function fetchRecord(ref, catalog) {
-  if (/^(walrus:|sui:|https:\/\/)/.test(ref) || BLOB2.test(ref)) {
-    const r = BLOB2.test(ref) ? `walrus:${ref}` : ref;
+  if (/^(walrus:|sui:|https:\/\/)/.test(ref) || BLOB3.test(ref)) {
+    const r = BLOB3.test(ref) ? `walrus:${ref}` : ref;
     const q = refRequest(r);
     if (!q.ok) throw new Error(q.error);
     if (q.step === "record") return { bytes: await getBytes(q.url, LIMITS.bytes), base: q.url, ref: r };
@@ -5243,7 +5542,7 @@ async function add(ref, o = {}) {
   for (const [name, val] of Object.entries(rec.assets ?? {}).slice(0, LIMITS.assets)) {
     if (typeof val !== "string") continue;
     const safe = name.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_").slice(0, 100);
-    const url = BLOB2.test(val) ? `${AGG}/v1/blobs/${val}` : /^walrus:/.test(val) ? `${AGG}/v1/blobs/${val.slice(7)}` : /^https:\/\//.test(val) ? val : !val.includes("..") && !val.startsWith("/") ? new URL(val, got.base).href : null;
+    const url = BLOB3.test(val) ? `${AGG}/v1/blobs/${val}` : /^walrus:/.test(val) ? `${AGG}/v1/blobs/${val.slice(7)}` : /^https:\/\//.test(val) ? val : !val.includes("..") && !val.startsWith("/") ? new URL(val, got.base).href : null;
     if (!url) {
       warnings.push(`asset ${name}: skipped (not a blob id, https URL or a path next to the record)`);
       continue;
@@ -5330,15 +5629,181 @@ async function add(ref, o = {}) {
   return { ok: true, ref: got.ref, hash, name: clean(rec.name), kind: rec.kind, license: rec.license ?? null, reuse, dir, files, stub, warnings };
 }
 
+// packages/world/bin/validate.ts
+import { readFileSync as readFileSync2, existsSync as existsSync2, readdirSync, statSync } from "node:fs";
+import { createHash as createHash2 } from "node:crypto";
+import { dirname as dirname2, join as join2, resolve as resolve2 } from "node:path";
+import { pathToFileURL as pathToFileURL2 } from "node:url";
+var checkable = (r) => r && typeof r === "object" && (r.schema === "continuum.content/0" || r.feed === FEED_SCHEMA || r.manifest === "continuum.game/0");
+function validateMain(args) {
+  const opt = (k) => {
+    const i = args.indexOf(k);
+    return i >= 0 ? args[i + 1] : void 0;
+  };
+  const given = args.filter((a, i) => !a.startsWith("--") && !["--ref", "--epoch", "--manifest", "--eats"].includes(args[i - 1]));
+  const files = [];
+  let other = 0;
+  for (const g of given) {
+    if (!existsSync2(g)) {
+      console.log(`FAIL ${g}: no such file or folder`);
+      files.push("");
+      continue;
+    }
+    if (!statSync(g).isDirectory()) {
+      files.push(g);
+      continue;
+    }
+    const walk = (d) => {
+      for (const name of readdirSync(d).sort()) {
+        if (name.startsWith(".") || name === "node_modules") continue;
+        const p = join2(d, name);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (name.endsWith(".json")) {
+          let r;
+          try {
+            r = JSON.parse(readFileSync2(p, "utf8"));
+          } catch {
+          }
+          if (checkable(r)) files.push(p);
+          else other++;
+        }
+      }
+    };
+    walk(g);
+  }
+  let bad = files.filter((f) => !f).length;
+  for (const f of files) {
+    if (!f) continue;
+    const text = readFileSync2(f, "utf8");
+    let rec;
+    try {
+      rec = JSON.parse(text);
+    } catch {
+    }
+    if (rec?.manifest === "continuum.game/0") {
+      const m = validateGameManifest(rec);
+      console.log(`${m.ok ? "ok  " : "FAIL"} ${f} (game manifest)`);
+      for (const e of m.errors) console.log(`  error   ${e.path}: ${e.message}`);
+      for (const w of m.warnings) console.log(`  warning ${w.path}: ${w.message}`);
+      if (!m.ok) bad++;
+      continue;
+    }
+    if (rec?.feed === FEED_SCHEMA) {
+      const f2 = checkFeed(rec, pathToFileURL2(resolve2(f)).href, { allowLocal: true });
+      const errs = [...f2.errors];
+      for (const e of rec.records ?? []) {
+        if (typeof e?.url !== "string" || /^[a-z]+:/.test(e.url)) continue;
+        const p = join2(dirname2(f), e.url);
+        if (!existsSync2(p)) {
+          errs.push(`${e.url}: missing`);
+          continue;
+        }
+        const h = "sha256-" + createHash2("sha256").update(readFileSync2(p)).digest("base64url");
+        if (e.hash && h !== e.hash) errs.push(`${e.url}: hash differs (file changed after the feed was written: run write-feed again)`);
+      }
+      console.log(`${errs.length ? "FAIL" : "ok  "} ${f} (feed: ${(rec.records ?? []).length} records)`);
+      for (const e of errs) console.log(`  error   ${e}`);
+      for (const s2 of f2.skipped) console.log(`  warning records[${s2.entry}]: ${s2.why}`);
+      if (errs.length) bad++;
+      continue;
+    }
+    if (rec && typeof rec === "object" && rec.schema === void 0 && rec.kind === void 0) {
+      const mPath = opt("--manifest") ?? [join2(dirname2(f), "continuum.game.json"), "continuum.game.json"].find((p) => existsSync2(p));
+      if (!mPath) {
+        console.log(`FAIL ${f}: not a record (no "schema"). If it's a config for a game, pass --manifest <continuum.game.json>`);
+        bad++;
+        continue;
+      }
+      const r = checkConfig(JSON.parse(readFileSync2(mPath, "utf8")), rec, opt("--eats"));
+      console.log(`${r.ok ? "ok  " : "FAIL"} ${f} (config${r.eats ? ` for "${r.eats}"` : ""}, shape only, against ${mPath}; the game's own check decides the rest)`);
+      for (const e of r.errors) console.log(`  error   ${e.path}: ${e.message}`);
+      for (const w of r.warnings) console.log(`  warning ${w.path}: ${w.message}`);
+      if (!r.ok) bad++;
+      continue;
+    }
+    const res = checkRecordText(text), note = res.note;
+    console.log(`${res.ok ? "ok  " : "FAIL"} ${f}${note}`);
+    for (const e of res.errors) console.log(`  error   ${e.path}: ${e.message}`);
+    for (const w of res.warnings) console.log(`  warning ${w.path}: ${w.message}`);
+    if (!res.ok) bad++;
+    else if (args.includes("--report")) {
+      const epoch = opt("--epoch");
+      console.log("\n" + whatHappened(rec, { ref: opt("--ref"), endEpoch: epoch ? Number(epoch) : null, file: f }) + "\n");
+    }
+  }
+  if (other) console.log(`(${other} other .json file${other === 1 ? "" : "s"} in the folder${given.length > 1 ? "s" : ""} skipped: not a record, feed or game manifest)`);
+  if (!files.length && !other) console.log("nothing to check");
+  return bad;
+}
+if (/[\\/]validate\.ts$/.test(process.argv[1] ?? "")) process.exit(validateMain(process.argv.slice(2)) ? 1 : 0);
+
+// packages/world/bin/write-feed.ts
+import { readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2, statSync as statSync2 } from "node:fs";
+import { createHash as createHash3 } from "node:crypto";
+import { join as join3, relative, sep } from "node:path";
+function writeFeed(folder, opts) {
+  const out = opts.out ?? join3(folder, "feed.json");
+  const files = [];
+  const walk = (d) => {
+    for (const name of readdirSync2(d).sort()) {
+      const p = join3(d, name);
+      if (statSync2(p).isDirectory()) walk(p);
+      else if (name.endsWith(".json") && p !== out) files.push(p);
+    }
+  };
+  walk(folder);
+  const records = [];
+  const skipped = [];
+  for (const f of files) {
+    const bytes = readFileSync3(f);
+    let r;
+    try {
+      r = JSON.parse(bytes.toString("utf8"));
+    } catch {
+      skipped.push(`${f}: not JSON`);
+      continue;
+    }
+    if (r?.schema !== "continuum.content/0") continue;
+    if (bytes.length > LIMITS.bytes) {
+      skipped.push(`${f}: over ${LIMITS.bytes} bytes`);
+      continue;
+    }
+    if (r.game !== opts.game) {
+      skipped.push(`${f}: game is ${r.game}, not ${opts.game}`);
+      continue;
+    }
+    records.push({ url: relative(folder, f).split(sep).join("/"), hash: "sha256-" + createHash3("sha256").update(bytes).digest("base64url") });
+  }
+  if (records.length > FEED_LIMITS.records) throw new Error(`${records.length} records; a feed lists at most ${FEED_LIMITS.records} (split it in two)`);
+  const feed = { feed: FEED_SCHEMA, publisher: opts.publisher, game: opts.game, records };
+  writeFileSync2(out, JSON.stringify(feed) + "\n");
+  return { out, records: records.length, skipped };
+}
+if (/[\\/]write-feed\.ts$/.test(process.argv[1] ?? "")) {
+  const arg = (k) => {
+    const i = process.argv.indexOf(k);
+    return i > 0 ? process.argv[i + 1] : void 0;
+  };
+  const folder = process.argv[2];
+  const publisher = arg("--publisher"), game = arg("--game");
+  if (!folder || !publisher || !game) {
+    console.error('usage: write-feed.ts <folder> --publisher "Name" --game slug [--out feed.json]');
+    process.exit(2);
+  }
+  const r = writeFeed(folder, { publisher, game, out: arg("--out") });
+  console.log(`wrote ${r.out}: ${r.records} records`);
+  for (const s of r.skipped) console.log(`  skipped ${s}`);
+}
+
 // packages/relay/src/cli.ts
-import { readFileSync as readFileSync2, appendFileSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { readFileSync as readFileSync4, appendFileSync, writeFileSync as writeFileSync3 } from "node:fs";
 import { createPrivateKey, createPublicKey, generateKeyPairSync as generateKeyPairSync2 } from "node:crypto";
 
 // packages/relay/src/relay.ts
 init_wrapper();
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
-import { extname, join as join2, normalize, resolve as resolve2 } from "node:path";
+import { extname, join as join4, normalize, resolve as resolve3 } from "node:path";
 import { generateKeyPairSync, randomBytes, sign as edSign } from "node:crypto";
 var LIMITS2 = {
   frameBytes: 8 * 1024,
@@ -5760,10 +6225,10 @@ async function serveStatic(req, res, dir) {
     res.writeHead(200, { "content-type": "text/plain" });
     return res.end("continuum relay: connect with a WebSocket\n");
   }
-  const root = resolve2(dir);
+  const root = resolve3(dir);
   let path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
   if (path.endsWith("/")) path += "index.html";
-  const file = normalize(join2(root, path));
+  const file = normalize(join4(root, path));
   if (!file.startsWith(root)) {
     res.writeHead(403);
     return res.end();
@@ -5850,16 +6315,16 @@ async function startGameServer(o) {
     const ws = new import_websocket.default(o.relayUrl);
     up = ws;
     let sentJoin = false;
-    const join3 = (nonce) => {
+    const join5 = (nonce) => {
       if (sentJoin || up !== ws) return;
       sentJoin = true;
       send(joinBody(rules, nonce));
     };
-    ws.on("open", () => setTimeout(() => join3(), 1500));
+    ws.on("open", () => setTimeout(() => join5(), 1500));
     ws.on("message", (raw) => {
       try {
         const m = JSON.parse(String(raw));
-        if (m?.t === "hello" && typeof m.nonce === "string") join3(m.nonce);
+        if (m?.t === "hello" && typeof m.nonce === "string") join5(m.nonce);
       } catch {
       }
     });
@@ -5954,7 +6419,7 @@ var flags = (argv) => {
 var log = (s) => console.log((/* @__PURE__ */ new Date()).toISOString().slice(11, 19), s);
 async function relayMain(argv) {
   const f = flags(argv);
-  const places = f.get("places") ? [JSON.parse(readFileSync2(f.get("places"), "utf8"))].flat() : void 0;
+  const places = f.get("places") ? [JSON.parse(readFileSync4(f.get("places"), "utf8"))].flat() : void 0;
   const relay = await startRelay({ port: Number(f.get("port") ?? process.env.PORT ?? 8787), staticDir: f.get("static"), places, logDropped: f.has("log-dropped"), watch: !f.has("no-watch"), maxWatchers: f.get("max-watchers") ? Number(f.get("max-watchers")) : void 0, allowLegacyJoin: f.has("allow-legacy-join"), modToken: process.env.RELAY_MOD_TOKEN, log });
   console.log(`relay on ws://127.0.0.1:${relay.port}${places ? `  (shared places: ${places.map((p) => p.place).join(", ")})` : ""}`);
   return relay;
@@ -5988,7 +6453,7 @@ async function gameServerMain(argv) {
     }
     return v;
   };
-  const kf = JSON.parse(readFileSync2(need("key"), "utf8"));
+  const kf = JSON.parse(readFileSync4(need("key"), "utf8"));
   const privateKey = kf.seed ? createPrivateKey({ key: { kty: "OKP", crv: "Ed25519", d: kf.seed, x: kf.key }, format: "jwk" }) : createPrivateKey(kf.private);
   const gs = await startGameServer({
     name: need("name"),
@@ -5996,7 +6461,7 @@ async function gameServerMain(argv) {
     relayUrl: need("relay"),
     place: need("place"),
     visitors: (f.get("visitors") ?? "").split(",").filter(Boolean),
-    world: f.get("world") ? JSON.parse(readFileSync2(f.get("world"), "utf8")) : void 0,
+    world: f.get("world") ? JSON.parse(readFileSync4(f.get("world"), "utf8")) : void 0,
     port: Number(f.get("port") ?? 0),
     staticDir: f.get("static"),
     log
@@ -6005,7 +6470,7 @@ async function gameServerMain(argv) {
   console.log(`game server ${gs.name}: players connect to ws://127.0.0.1:${gs.local.port}`);
   if (f.get("bots")) {
     const room = f.get("room") ?? "dock";
-    const world = f.get("world") ? JSON.parse(readFileSync2(f.get("world"), "utf8")) : null;
+    const world = f.get("world") ? JSON.parse(readFileSync4(f.get("world"), "utf8")) : null;
     const axis = f.get("axis") ?? sideAxis(world?.body?.places?.find((p) => p?.id === room));
     await runBots({ to: `ws://127.0.0.1:${gs.local.port}`, world: need("place"), room, players: Number(f.get("bots")), seconds: Number(f.get("seconds") ?? 30), side: f.has("side"), axis, log: f.get("log"), engine: gs.name });
     await gs.close();
@@ -6019,7 +6484,7 @@ var sideAxis = (place) => {
 };
 async function runBots(o) {
   const n = o.players ?? 2, seconds = o.seconds ?? 30, room = o.room ?? "dock", engine = o.engine ?? "bots";
-  if (o.log) writeFileSync2(o.log, "");
+  if (o.log) writeFileSync3(o.log, "");
   const connect = (handle, watch) => {
     const ws = new WebSocket(o.to);
     const open = new Promise((r, j) => {
@@ -6087,10 +6552,20 @@ var bool = (k) => {
   return i >= 0 ? (rest.splice(i, 1), true) : false;
 };
 var usage = () => {
-  console.error('usage:\n  continuum relay | keygen <name> | game-server \u2026 | bots \u2026 | watch \u2026   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]');
+  console.error('usage:\n  continuum validate <files or folders>   |   continuum feed <folder> --publisher "Name" --game slug [--out feed.json]   (docs/feeds.md)\n  continuum relay | keygen <name> | game-server \u2026 | bots \u2026 | watch \u2026   (shared places: docs/mmo.md)\n  continuum search <words> [--kind k] [--like noun] [--game g] [--usable] [--catalog <url|file>] [--json]\n  continuum add <ref> [--as role] [--to dir] [--owner-ok "who, where"] [--catalog <url|file>] [--json]');
   process.exit(2);
 };
-if (cmd === "relay") await relayMain(rest);
+if (cmd === "validate") {
+  if (!rest.length) usage();
+  process.exit(validateMain(rest) ? 1 : 0);
+} else if (cmd === "feed") {
+  const out = flag("--out"), publisher = flag("--publisher"), game = flag("--game");
+  if (!rest[0] || !publisher || !game) usage();
+  const r = writeFeed(rest[0], { publisher, game, out });
+  console.log(`wrote ${r.out}: ${r.records} records`);
+  for (const s of r.skipped) console.log(`  skipped ${s}`);
+  process.exit(validateMain([r.out]) ? 1 : 0);
+} else if (cmd === "relay") await relayMain(rest);
 else if (cmd === "keygen") {
   if (!rest[0]) usage();
   keygenMain(rest[0]);

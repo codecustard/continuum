@@ -69,3 +69,35 @@ test('validate CLI: a feed is checked with its hashes; a config against the mani
   assert.equal(r.status, 1);
   assert.match(r.stdout, /--manifest/);
 });
+
+test('validate CLI: a folder checks every record and feed in it, skips other JSON, and fails if one fails', async () => {
+  const { mkdirSync, readFileSync } = await import('node:fs');
+  const d = mkdtempSync(join(tmpdir(), 'cli-dir-'));
+  mkdirSync(join(d, 'beasts'));
+  const world = readFileSync(new URL('../../../examples/worlds/lantern-mine.world.json', import.meta.url), 'utf8');
+  writeFileSync(join(d, 'world.json'), world);
+  writeFileSync(join(d, 'beasts', 'run.json'), JSON.stringify(envelope('run')));
+  writeFileSync(join(d, 'beasts', 'sidecar.json'), JSON.stringify({ scale: 2 }));
+  let r = spawnSync(process.execPath, [BIN, d], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /ok {3}.*world\.json/);
+  assert.match(r.stdout, /ok {3}.*run\.json \(run: envelope only/);
+  assert.match(r.stdout, /1 other \.json file/);
+  writeFileSync(join(d, 'beasts', 'bad.json'), JSON.stringify(envelope('run', { name: '' })));
+  r = spawnSync(process.execPath, [BIN, d], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /FAIL .*bad\.json/);
+});
+
+test('npx CLI: `continuum feed` writes and checks a feed; `continuum validate` takes a folder', () => {
+  const CLI = new URL('../../add/bin/continuum.ts', import.meta.url).pathname;
+  const d = mkdtempSync(join(tmpdir(), 'cli-feed-'));
+  writeFileSync(join(d, 'run.json'), JSON.stringify(envelope('run')));
+  const f = spawnSync(process.execPath, [CLI, 'feed', d, '--publisher', 'Tester', '--game', 'some-game'], { encoding: 'utf8' });
+  assert.equal(f.status, 0, f.stdout + f.stderr);
+  assert.match(f.stdout, /wrote .*feed\.json: 1 records/);
+  assert.match(f.stdout, /ok {3}.*feed\.json \(feed: 1 records\)/);
+  const v = spawnSync(process.execPath, [CLI, 'validate', d], { encoding: 'utf8' });
+  assert.equal(v.status, 0, v.stdout);
+  assert.match(v.stdout, /ok {3}.*run\.json/);
+});

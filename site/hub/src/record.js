@@ -1,7 +1,7 @@
 // The record page (site/hub/record.html): any ref or file → the record drawn, its words, license, credit chain,
 // storage and a snippet to use it. Bundled with the reference (packages/world) by site/hub/build.mjs, so it checks
 // records exactly as validate.ts does. Every string in a record is a stranger's: escaped, capped, never acted on.
-import { checkAnyRecord, layoutWorld, layoutSvg, reuseOf, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
+import { checkAnyRecord, checkRecordText, checkFeed, validateGameManifest, FEED_SCHEMA, layoutWorld, layoutSvg, reuseOf, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
 import TEMPLATES from '../../../maker/templates.json';
 import { playLinks } from '../../../maker/match.js';
 
@@ -152,7 +152,8 @@ async function show(text, ref, extra = {}) {
   let rec;
   try { rec = JSON.parse(text); } catch { out.innerHTML = '<p class="err">That isn\'t JSON.</p>'; return; }
   if (rec?.schema !== 'continuum.content/0') { out.innerHTML = '<p class="err">Not a Continuum record (its schema isn\'t continuum.content/0).</p>'; return; }
-  const check = checkAnyRecord(rec);
+  const c = checkRecordText(text); // exactly what `npx … validate` checks
+  const check = { ok: c.ok, errors: c.errors.map((e) => `${e.path}: ${e.message}`), warnings: c.warnings.map((e) => `${e.path}: ${e.message}`) };
   await catalogP;
   const cat = ref ? listed(extra.walrus ?? ref) ?? listed(ref) : null;
   const reuse = reuseOf(rec.license);
@@ -206,10 +207,66 @@ async function go(ref) {
   catch (e) { $('#out').innerHTML = `<p class="err">${esc(e.message, 300)}</p>`; }
 }
 
-$('#f').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#q').value.trim(); if (!v) return; history.replaceState(null, '', `?ref=${encodeURIComponent(v).replace(/%3A/gi, ':')}`); go(v); });
-$('#file').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (f) { history.replaceState(null, '', location.pathname); await show(await f.text(), null); } });
+// Many files or a folder (a game's whole output): each record, feed and game manifest checked as `npx … validate` does,
+// feeds with their hashes against the files dropped with them. Nothing leaves the browser.
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function checkMany(files) {
+  const out = $('#out');
+  out.innerHTML = '<p class="small">Checking…</p>';
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const rows = []; let other = 0;
+  for (const f of files.filter((x) => x.path.endsWith('.json')).sort((a, b) => a.path.localeCompare(b.path))) {
+    let rec; try { rec = JSON.parse(f.text); } catch { other++; continue; }
+    if (rec?.feed === FEED_SCHEMA) {
+      const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : '';
+      const r = checkFeed(rec, 'https://feed.invalid/' + f.path);
+      const errs = [...r.errors], warns = r.skipped.map((k) => `records[${k.entry}]: ${k.why}`);
+      for (const e of Array.isArray(rec.records) ? rec.records : []) {
+        if (typeof e?.url !== 'string' || /^[a-z]+:/.test(e.url)) continue;
+        const target = new URL(e.url, 'https://feed.invalid/' + dir).pathname.slice(1);
+        const g = byPath.get(target);
+        if (!g) { errs.push(`${e.url}: not among the files you gave`); continue; }
+        const h = 'sha256-' + b64url(await crypto.subtle.digest('SHA-256', g.bytes));
+        if (e.hash && h !== e.hash) errs.push(`${e.url}: hash differs (the file changed after the feed was written: write the feed again)`);
+      }
+      rows.push({ path: f.path, ok: !errs.length, note: `feed, ${(rec.records ?? []).length} records`, probs: [...errs, ...warns] });
+    } else if (rec?.manifest === 'continuum.game/0') {
+      const m = validateGameManifest(rec);
+      rows.push({ path: f.path, ok: m.ok, note: 'game manifest', probs: [...m.errors, ...m.warnings].map((e) => `${e.path}: ${e.message}`) });
+    } else if (rec?.schema === 'continuum.content/0') {
+      const c = checkRecordText(f.text);
+      rows.push({ path: f.path, ok: c.ok, note: `${rec.kind}${c.note.includes('envelope') ? ', envelope only' : ''}`, probs: [...c.errors, ...c.warnings].map((e) => `${e.path}: ${e.message}`) });
+    } else other++;
+  }
+  const bad = rows.filter((r) => !r.ok).length;
+  out.innerHTML = `<section class="box use">
+    <h2>${rows.length ? (bad ? `${bad} of ${rows.length} failed` : `All ${rows.length} ok`) : 'Nothing to check'}</h2>
+    <p class="small">The same check as <code>npx -y github:codecustard/continuum validate</code>, run here in your browser. ${other ? `${other} other file${other === 1 ? '' : 's'} skipped (not a record, feed or game manifest).` : ''}</p>
+    <ul class="probs">${rows.sort((a, b) => a.ok - b.ok).slice(0, 300).map((r) => `<li><span class="${r.ok ? 'ok' : 'err'}">${r.ok ? 'ok' : 'FAIL'}</span> ${esc(r.path, 200)} <span class="small">(${esc(r.note, 80)})</span>${r.probs.length ? `<ul>${r.probs.slice(0, 6).map((x) => `<li>${esc(x, 200)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
+  </section>`;
+}
+const readFiles = async (list) => Promise.all([...list].map(async (f) => { const bytes = await f.arrayBuffer(); return { path: (f.webkitRelativePath || f.name), bytes, text: new TextDecoder().decode(bytes) }; }));
+// A dropped folder: walk it (one level of browser API per folder).
+async function walkEntry(entry, prefix, acc) {
+  if (entry.isFile) { const f = await new Promise((res, rej) => entry.file(res, rej)); const bytes = await f.arrayBuffer(); acc.push({ path: prefix + entry.name, bytes, text: new TextDecoder().decode(bytes) }); return; }
+  const reader = entry.createReader();
+  for (;;) { const batch = await new Promise((res, rej) => reader.readEntries(res, rej)); if (!batch.length) break; for (const e of batch) await walkEntry(e, prefix + entry.name + '/', acc); }
+}
+const showFiles = async (files) => (files.length === 1 ? show(files[0].text, null) : checkMany(files));
+
+$('#f').addEventListener('submit', (e) => {
+  e.preventDefault(); const v = $('#q').value.trim(); if (!v) return;
+  if (v.startsWith('{')) { history.replaceState(null, '', location.pathname); show(v, null); return; } // a pasted record
+  history.replaceState(null, '', `?ref=${encodeURIComponent(v).replace(/%3A/gi, ':')}`); go(v);
+});
+for (const id of ['#file', '#dir']) $(id).addEventListener('change', async (e) => { if (e.target.files?.length) { history.replaceState(null, '', location.pathname); await showFiles(await readFiles(e.target.files)); } });
 document.addEventListener('dragover', (e) => e.preventDefault());
-document.addEventListener('drop', async (e) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) await show(await f.text(), null); });
+document.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  const entries = [...(e.dataTransfer?.items ?? [])].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (entries.some((x) => x.isDirectory)) { const acc = []; for (const en of entries) await walkEntry(en, '', acc); return showFiles(acc); }
+  if (e.dataTransfer?.files?.length) await showFiles(await readFiles(e.dataTransfer.files));
+});
 const start = new URLSearchParams(location.search).get('ref');
 if (start) { $('#q').value = start; go(start); }
 window.__recordPage = { recordPageUrl };

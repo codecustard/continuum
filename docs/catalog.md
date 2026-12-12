@@ -17,8 +17,9 @@ Everything in the catalog is player-written data: escape it, cap it, and never f
 
 Your records show up in the catalog and the hub without a pull request per record. Records stay where you put them: any https site, GitHub Pages or raw files, or Walrus. No chain needed.
 
-1. **Write your records.** One `continuum.content/0` file per record (validate each one: `node packages/world/bin/validate.ts record.json`). Keep models and pictures next to them and name them by relative path, or by Walrus blob id.
-2. **Write a feed next to them.** One file that lists them:
+1. **Write your records.** One `continuum.content/0` file per record (validate them: `npx -y github:codecustard/continuum validate <folder>`, or drop the folder on the record page). Keep models and pictures next to them and name them by relative path, or by Walrus blob id.
+2. **Write a feed next to them** ([feeds.md](feeds.md) has the short version). One file that lists them:
+   - No install: `npx -y github:codecustard/continuum feed <folder> --publisher "Your name" --game your-game` (it checks what it wrote too)
    - TypeScript: `node packages/world/bin/write-feed.ts <folder> --publisher "Your name" --game your-game`
    - Godot: `ContinuumRecords.write_feed(folder, "Your name", "your-game")`
    - C++: `continuum::write_feed(folder, "Your name", "your-game")` (`continuum_feed.hpp`)

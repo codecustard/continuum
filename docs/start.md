@@ -15,7 +15,7 @@ Continuum lets a game use what other games made: a sculpture, a level, a whole w
 The smallest thing that proves your game is connected.
 
 1. **Show one.** Load a published `thing` record (the [catalog](catalog.md) lists them; the Little lighthouse, a sculpture a player carved in the voxel game Hiili, is a good first one: [`catalog/records/ZSPuTDL3….json`](../catalog/records/ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac.json)), check it, and put it in your game: its `model` if you can draw glTF or voxels, otherwise your own piece for its `like`.
-2. **Share one.** Turn something a player made in your game into a `thing` record, check it with the validator (`node packages/world/bin/validate.ts record.json` says `ok`), and publish it to Walrus testnet.
+2. **Share one.** Turn something a player made in your game into a `thing` record, check it with the validator (`node packages/world/bin/validate.ts record.json`, or with no clone `npx -y github:codecustard/continuum validate record.json`, says `ok`), and publish it to Walrus testnet. Publishing many (a game's creatures, say)? Put them in a [feed](feeds.md).
 3. **Look at it.** Open the [hub](https://codecustard.github.io/continuum/hub/): your object appears once it's in the catalog, and any other game can now show it.
 
 Worlds come next: load one, lay it out ([layout.md](layout.md) for grid games), ask `meaning()` what each place is before you draw it ([meaning.md](meaning.md): a tunnel gets rock, not sky), and [check what you built](expect.md).
