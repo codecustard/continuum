@@ -36,6 +36,9 @@ signal disconnected(code: int)
 @export var spawn_at := Vector2(0.5, 0.9)
 ## Watch mode (start_watch): seconds a relay that sends no `hello` gets before a plain join (old relays).
 @export var hello_wait := 1.5
+## Visitor handles are escaped for RichTextLabel (BBCode) by default. Set false if you show them in a plain
+## Label: they're still trimmed and cleaned (ContinuumRecords.safe_text), just not BBCode-escaped.
+@export var bbcode_handles := true
 @export var move_min_step := 0.005  ## a move closer than this to the last one sent is skipped
 @export var use_thread := true      ## sign on a thread (~20 ms a sign); off: sign in _process
 ## Seconds between WebSocket pings; a relay that stops answering (frozen, unplugged, never closed) is dropped and
@@ -378,7 +381,7 @@ func _visitor(kind: String, m: Dictionary) -> void:
 	if home.is_empty() or home == server_name:
 		return   # not an id@server address, or one of ours
 	if m.has("handle"):
-		m.handle = ContinuumRecords.safe_text(m.handle, 32)
+		m.handle = ContinuumRecords.safe_text(m.handle, 32, bbcode_handles)
 	match kind:
 		"entered":
 			_seen[who] = true
