@@ -141,8 +141,27 @@ inline Meaning meaning(const json::Value& item, const json::Value* world = nullp
   if (sz.is_string() && D["sizes"].get(sz.str())) out.size_class = sz.str();
   else if (!comp.empty()) out.size_class = comp;
   else {
-    for (auto& w : nd) if (!(out.size_class = find(L.size_of, w)).empty()) break;
-    if (out.size_class.empty() && !out.like.empty()) out.size_class = D["size_by_like"][out.like].str();
+    // a size word before another word is an adjective ("giant rat"): one step from the usual size;
+    // as the last word ("a giant") it is the size itself. Name first, then description.
+    std::string base = out.like.empty() ? "" : D["size_by_like"][out.like].str();
+    std::vector<std::string> order;
+    for (auto& x : D["size_order"].items()) order.push_back(x.str());
+    auto at = [&](const std::string& s) { return int(std::find(order.begin(), order.end(), s) - order.begin()); };
+    for (auto* Lp : {&N, &Dw}) {
+      auto& Lw = *Lp;
+      size_t i = 0;
+      while (i < Lw.size() && find(L.size_of, Lw[i]).empty()) i++;
+      if (i == Lw.size()) continue;
+      std::string own = find(L.size_of, Lw[i]);
+      if (i == Lw.size() - 1) out.size_class = own;
+      else {
+        int step = (at(own) > at("medium")) - (at(own) < at("medium"));
+        int k = std::max(0, std::min(int(order.size()) - 1, at(base.empty() ? "medium" : base) + step));
+        out.size_class = order[k];
+      }
+      break;
+    }
+    if (out.size_class.empty()) out.size_class = base;
   }
   // behavior words: a word's `from` matches a word, or like:/size:/setting:/prop: of this note
   std::set<std::string> bkeys(all.begin(), all.end());

@@ -40,7 +40,9 @@ test('writeFeed lists the folder\'s own records with sha256, skips other games, 
   const r = writeFeed(d, { publisher: 'Ana', game: 'ana-game' });
   assert.equal(r.records, 1);
   assert.equal(r.skipped.length, 1);
-  const feed = JSON.parse(readFileSync(join(d, 'feed.json'), 'utf8'));
+  const text = readFileSync(join(d, 'feed.json'), 'utf8');
+  assert.equal(text, JSON.stringify(JSON.parse(text)) + '\n'); // compact: the Godot, C++ and C# writers write the same bytes
+  const feed = JSON.parse(text);
   assert.deepEqual(feed, { ...base, records: [{ url: 'mob-a/record.json', hash: 'sha256-' + createHash('sha256').update(rec).digest('base64url') }] });
   assert.equal(checkFeed(feed, `file://${d}/feed.json`, { allowLocal: true }).sources[0].hash, feed.records[0].hash);
 });

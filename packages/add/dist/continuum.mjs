@@ -935,6 +935,7 @@ var meaning_default = {
     large: ["large", "big", "long", "wide", "tall"],
     huge: ["huge", "giant", "enormous", "vast", "massive"]
   },
+  size_order: ["tiny", "small", "medium", "large", "huge"],
   size_by_like: {
     creature: "small",
     item: "small",
@@ -982,7 +983,7 @@ var behaviors_default = {
     shield: { does: "blocks hits for others", from: ["shield", "shields", "wall", "guard", "guardian", "warden", "defender", "barrier", "bulwark", "wafer", "jawbreaker"] },
     slow: { does: "moves slowly", from: ["slow", "sluggish", "lumbering", "snail", "sloth", "tortoise", "turtle", "sleeps", "sleeping", "size:huge"] },
     split: { does: "splits into smaller copies when it falls", from: ["slime", "jelly", "jellies", "gummy", "ooze", "blob", "amoeba", "swarm", "hydra"] },
-    stomp: { does: "shakes the ground around it", from: ["stomp", "stomps", "giant", "giants", "huge", "enormous", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
+    stomp: { does: "shakes the ground around it", from: ["stomp", "stomps", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
     summon: { does: "calls more of its kind", from: ["summon", "summons", "queen", "hive", "nest", "mother", "brood", "swarm", "colony", "necromancer", "pack", "herd"] },
     swim: { does: "moves through water", from: ["swim", "swims", "fish", "koi", "carp", "shark", "whale", "dolphin", "eel", "octopus", "squid", "crab", "frog", "duck", "otter", "setting:water"] },
     taunt: { does: "draws attacks onto itself", from: ["taunt", "taunts", "decoy", "loud", "bait", "clown", "jester", "wafer"] },
@@ -1090,9 +1091,20 @@ function meaning(item, world) {
   if (typeof it.size === "string" && SIZES2.has(it.size)) size_class = it.size;
   else if (thing && sizeFromComponent(it.components?.size)) size_class = sizeFromComponent(it.components.size);
   else {
-    const w = [...N, ...D].find((x) => SIZE_OF.has(x));
-    if (w) size_class = SIZE_OF.get(w);
-    else if (like && Object.hasOwn(meaning_default.size_by_like, like)) size_class = meaning_default.size_by_like[like];
+    const base = like && Object.hasOwn(meaning_default.size_by_like, like) ? meaning_default.size_by_like[like] : null;
+    const order = meaning_default.size_order;
+    for (const L of [N, D]) {
+      const i = L.findIndex((x) => SIZE_OF.has(x));
+      if (i < 0) continue;
+      const own = SIZE_OF.get(L[i]);
+      if (i === L.length - 1) size_class = own;
+      else {
+        const step = Math.sign(order.indexOf(own) - order.indexOf("medium"));
+        size_class = order[Math.max(0, Math.min(order.length - 1, order.indexOf(base ?? "medium") + step))];
+      }
+      break;
+    }
+    if (!size_class) size_class = base;
   }
   const keys = /* @__PURE__ */ new Set([...words, ...like ? [`like:${like}`] : [], ...size_class ? [`size:${size_class}`] : [], `setting:${setting}`, ...props.map((p) => `prop:${p}`)]);
   const suggests = Object.keys(behaviors_default.words).sort().filter((b) => behaviors_default.words[b].from.some((f) => keys.has(f)));

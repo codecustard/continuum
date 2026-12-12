@@ -26,6 +26,12 @@ static class Program
             }
             return 0;
         }
+        if (args.Length == 3 && args[0] == "write-feed")
+        {   // write-feed <folder> <out>: for cross-checking feed bytes against the other writers
+            var fr = Feed.Write(args[1], "Tonto (Hiili)", "hiili", args[2]);
+            Console.WriteLine(fr.Records);
+            return fr.Ok ? 0 : 1;
+        }
         // a red column with a grey cap and one grey cube off it (as ports/cpp/tests/write.cpp)
         var g = new VoxelGrid(4, 6, 2); g.Palette.Add(0xea6969); g.Palette.Add(0xc8c8cb);
         for (int y = 0; y < 5; y++) g.Set(1, y, 0, 1);
@@ -61,6 +67,20 @@ static class Program
         var env = ServerMode.MakeEnvelope("suikoi/world:the-pond", "mmo", 4, "2026-12-09T20:00:00Z", "{\"t\":\"join\",\"visitors\":[\"wave\"]}", seed);
         Check(ServerMode.CheckEnvelope(env, list, 3).T == "join" && ServerMode.CheckEnvelope(env, list, 4).Error == "replay", "server envelope: signed here, accepted; same counter is a replay");
         Check(Json.NumberText(0.1) == "0.1" && Json.NumberText(1e21) == "1e+21" && Json.NumberText(1e-7) == "1e-7" && Json.NumberText(123456789012) == "123456789012" && Json.NumberText(-0.000001) == "-0.000001", "numbers written as JavaScript writes them");
+        {   // write_feed: own records by relative path with sha256; other games skipped; non-records ignored
+            var d = Path.Combine(Path.GetTempPath(), "continuum-feed-test-cs");
+            if (Directory.Exists(d)) Directory.Delete(d, true);
+            Directory.CreateDirectory(Path.Combine(d, "mob-a"));
+            var frec = "{\"schema\":\"continuum.content/0\",\"game\":\"feedtest\",\"kind\":\"thing\",\"id\":\"a\"}";
+            File.WriteAllText(Path.Combine(d, "mob-a", "record.json"), frec);
+            File.WriteAllText(Path.Combine(d, "other.json"), "{\"schema\":\"continuum.content/0\",\"game\":\"not-mine\"}");
+            File.WriteAllText(Path.Combine(d, "notes.json"), "{\"just\":\"notes\"}");
+            var fr = Feed.Write(d, "Me", "feedtest");
+            var feed = File.ReadAllText(Path.Combine(d, "feed.json"));
+            Check(fr.Ok && fr.Records == 1 && fr.Skipped.Count == 1, "write_feed: own records only");
+            Check(feed == "{\"feed\":\"continuum.feed/0\",\"publisher\":\"Me\",\"game\":\"feedtest\",\"records\":[{\"url\":\"mob-a/record.json\",\"hash\":\"sha256-" + Store.Sha256B64Url(Encoding.UTF8.GetBytes(frec)) + "\"}]}\n", "write_feed: compact, relative url, sha256");
+            Directory.Delete(d, true);
+        }
         Console.WriteLine(failed == 0 ? "ALL OK" : "FAILED " + failed);
         return failed == 0 ? 0 : 1;
     }

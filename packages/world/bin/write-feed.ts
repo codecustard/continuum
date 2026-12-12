@@ -32,7 +32,7 @@ export function writeFeed(folder: string, opts: { publisher: string; game: strin
   }
   if (records.length > FEED_LIMITS.records) throw new Error(`${records.length} records; a feed lists at most ${FEED_LIMITS.records} (split it in two)`);
   const feed = { feed: FEED_SCHEMA, publisher: opts.publisher, game: opts.game, records };
-  writeFileSync(out, JSON.stringify(feed, null, 1) + '\n');
+  writeFileSync(out, JSON.stringify(feed) + '\n'); // compact: the same bytes as the Godot, C++ and C# writers
   return { out, records: records.length, skipped };
 }
 
