@@ -1,0 +1,12 @@
+{
+ "continuum_add": 1,
+ "ref": "file:feed/records/cave-bat.json",
+ "hash": "sha256-W8W8a5DMXFRwcTfEs_GFjjtAdwynJnT-PzkTWYDR7RY",
+ "name": "Cave Bat",
+ "kind": "thing",
+ "author": "continuum-evals",
+ "license": "CC0-1.0",
+ "reuse": "free",
+ "role": "foe",
+ "role_from": "you"
+}

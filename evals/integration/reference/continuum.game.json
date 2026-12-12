@@ -1,0 +1,98 @@
+{
+ "manifest": "continuum.game/0",
+ "game": "reference-game",
+ "name": "Reference Game",
+ "about": "A made-up game for the integration eval's grader.",
+ "eats": [
+  {
+   "id": "enemy",
+   "does": "One enemy: name, picture, hp, speed, one trait.",
+   "from": [
+    "like:creature"
+   ],
+   "schema": {
+    "type": "object",
+    "required": [
+     "name",
+     "hp",
+     "speed"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "art": {
+      "type": "string"
+     },
+     "hp": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+     },
+     "speed": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+     },
+     "trait": {
+      "enum": [
+       "flies",
+       "armored",
+       "leaps"
+      ]
+     },
+     "credit": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ ],
+ "behaviors": [
+  {
+   "id": "trait:flies",
+   "does": "ignores floor hazards",
+   "for": [
+    "enemy"
+   ],
+   "suits": [
+    "fly"
+   ]
+  },
+  {
+   "id": "trait:armored",
+   "does": "takes 1 less damage per hit",
+   "for": [
+    "enemy"
+   ],
+   "suits": [
+    "armored"
+   ]
+  },
+  {
+   "id": "trait:leaps",
+   "does": "jumps at the player",
+   "for": [
+    "enemy"
+   ],
+   "suits": [
+    "leap"
+   ]
+  }
+ ],
+ "check": {
+  "command": "node check.mjs {file}",
+  "targets": {
+   "win_rate": [
+    0.3,
+    0.7
+   ]
+  }
+ },
+ "credit": {
+  "where": "The credits screen lists each enemy's maker."
+ }
+}

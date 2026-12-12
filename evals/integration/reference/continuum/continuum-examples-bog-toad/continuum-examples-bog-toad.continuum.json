@@ -1,0 +1,12 @@
+{
+ "continuum_add": 1,
+ "ref": "file:feed/records/bog-toad.json",
+ "hash": "sha256--eefHcfUM8YZoY5MQpgxZgH0bDe1Mk8L6_XH-KYE5Iw",
+ "name": "Bog Toad",
+ "kind": "thing",
+ "author": "continuum-evals",
+ "license": "CC0-1.0",
+ "reuse": "free",
+ "role": "foe",
+ "role_from": "you"
+}

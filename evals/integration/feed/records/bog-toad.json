@@ -1,0 +1,33 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "thing",
+  "id": "bog-toad",
+  "name": "Bog Toad",
+  "origin": {
+    "author": "continuum-evals",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-11T18:00:00Z",
+  "license": "CC0-1.0",
+  "assets": {
+    "bog-toad.png": "bog-toad.png"
+  },
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "thing": {
+      "id": "bog-toad",
+      "is": "creature",
+      "name": "Bog Toad",
+      "description": "A toad that swims through bogs, leaps at its prey and spits poison.",
+      "components": {
+        "picture": {
+          "image": "bog-toad.png",
+          "alt": "Pixel art of a bog toad"
+        }
+      }
+    }
+  }
+}

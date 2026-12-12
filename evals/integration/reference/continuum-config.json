@@ -1,0 +1,6 @@
+{
+ "name": "Cave Bat",
+ "hp": 6,
+ "speed": 8,
+ "trait": "flies"
+}

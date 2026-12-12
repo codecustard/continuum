@@ -11,12 +11,27 @@ The manifest is not part of the record spec. Records stay descriptive: a ghost r
 | `manifest`, `game`, `name`, `about` | `"continuum.game/0"`, your game's slug (as in its records' `game`), a name, a line |
 | `play`, `known` | Records your game can open directly, and the link pattern for each (`{blob}`, `{ref}`); fixed links for particular refs |
 | `eats` | The configs you accept (a pack, a run, a level, a world): `id`, `does`, `from` (which record kinds, or `like:<noun>`, can feed it), `schema` (JSON Schema) or `schema_url`, `slots` (the parts a record can fill), `save` (where a config goes; private by default) |
-| `behaviors` | Your pieces: `id`, `does` (one line), `for` (which config and slot, e.g. `run.foe`), `params` (`[min, max]` or allowed values), `cost`, and `suits`: the **shared behavior words** it fits |
+| `behaviors` | Your pieces: `id`, `does` (one line, up to 140 characters), `for` (`<eats id>.<slot>`, e.g. `run.foe`, or just `<eats id>`), `params` (`[min, max]` or allowed values), `cost`, and `suits`: the **shared behavior words** it fits (an empty list is fine for structural pieces like a door) |
 | `budgets` | Limits a config keeps (stats per character, wave sizes) |
-| `check` | `command` (with `{file}`) and/or `url`, returning `{ok, problems: [{path, why}], metrics: {…}}`; `targets`: metric → `[min, max]` a good config lands in |
+| `check` | `command` (with `{file}`) and/or `url`, returning `{ok, problems: [{path, why}], metrics: {…}}`; `targets`: metric → `[min, max]` a good config lands in. See [Writing a check](#writing-a-check) |
 | `credit` | `where`: how your game shows credit |
 
-Validate it: `node packages/world/bin/validate.ts continuum.game.json`.
+`from` takes record kinds (`thing`, `world`, `pack`…) or `like:<noun>` with a [core noun](../packages/world/vocab/continuum.vocab.0.json) (`creature`, `npc`, `item`, `structure`…).
+
+Validate it: `node packages/world/bin/validate.ts continuum.game.json`. The same command checks a config's shape against your `eats` schema (`validate.ts my-config.json`, with `continuum.game.json` next to it or in the current folder, or `--manifest <file> [--eats <id>]`) and a feed with its hashes (`validate.ts feed.json`).
+
+## Writing a check
+
+The check is your game's own rules run on a config: a simulation, a few seeded battles, a level played by a bot, or (if your game has no simulation) the content loaded and run briefly. It is what makes composed content trustworthy, so it should fail on content that wouldn't play.
+
+- **Where it runs:** `command` runs in the folder that holds `continuum.game.json`, with `{file}` replaced by the config's path (absolute, or relative to that folder).
+- **What it prints:** the **last line of stdout** is one JSON object `{ok, problems: [{path, why}], metrics: {…}}`. Anything before it (engine banners, the game's own prints) is ignored. Exit 0 when `ok`, 1 when not. Don't pipe through `tail`: the exit code is lost.
+- **`ok` vs `targets`:** `ok` means the config is valid and plays (it loads, nothing breaks, a level can be finished). `targets` are where a *good* config's metrics land; a composer adjusts until they do. A config can be `ok` and still miss a target.
+- **Deterministic:** seed any randomness, so the same config gives the same metrics.
+- **Always answers:** put a time limit on it; a check that hangs blocks every composer.
+- **Configs are data** written by other people: read them, never run them.
+
+**Godot:** extend [`addons/continuum/check.gd`](../godot/addons/continuum/check.gd) and override `check(config) -> Dictionary` (await is fine). It waits until autoloads are in the tree (they aren't when a `--script` SceneTree starts), prints the result as the last line, exits 0/1, and times out (`timeout_s`, default 120). Command: `godot --headless --path . --script res://continuum/check.gd -- {file}`; add `--fixed-fps 60` to run physics faster than real time. Two things that catch Godot checks: nodes you add from code need `owner` set if the game finds them with `find_children()`, and a freshly added picture needs `godot --headless --import` once before `load()` works.
 
 ## Shared behavior words
 
@@ -39,7 +54,7 @@ Each word lists what suggests it: words in a record's name or description (ghost
     { "id": "trait:flies", "does": "ignores floor hazards", "for": ["enemy"], "suits": ["fly"] }
   ],
   "budgets": { "enemy.hp": [1, 40] },
-  "check": { "command": "godot --headless --script res://tests/check_enemy.gd -- {file}", "targets": { "win_rate": [0.3, 0.7] } },
+  "check": { "command": "godot --headless --path . --script res://tests/check_enemy.gd -- {file}", "targets": { "win_rate": [0.3, 0.7] } },
   "credit": { "where": "The credits screen lists each enemy's maker." }
 }
 ```

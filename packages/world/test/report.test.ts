@@ -44,3 +44,10 @@ test('checkAnyRecord uses the kind\'s own check, else the envelope', () => {
   assert.equal(checkAnyRecord({ ...lighthouse, body: { thing: {} } }).ok, false);
   assert.equal(checkAnyRecord({ schema: 'continuum.content/0' }).ok, false);
 });
+
+test('whatHappened: the credit line names origin.credit too', async () => {
+  const { whatHappened } = await import('../src/index.ts');
+  const rec = { schema: 'continuum.content/0', game: 'g', kind: 'thing', id: 'x', name: 'X', license: 'CC0-1.0', published: '2026-12-11T00:00:00Z',
+    origin: { author: 'Brett', parent: null, game: 'g', credit: [{ name: 'Kenney', role: 'art' }] }, body: {} };
+  assert.match(whatHappened(rec as any, {}), /Credit: Brett; also Kenney \(art\), an original/);
+});

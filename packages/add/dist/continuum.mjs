@@ -966,7 +966,7 @@ var behaviors_default = {
     burrow: { does: "digs under and pops up", from: ["burrow", "burrows", "digs", "digging", "mole", "worm", "gopher", "badger", "rat"] },
     charge: { does: "rushes forward and hits hard", from: ["charge", "charges", "bull", "boar", "rhino", "ram", "aurochs", "bison", "horn", "horns", "antler", "antlers", "tusk", "tusks", "cherry"] },
     explode: { does: "bursts when it falls", from: ["bomb", "bombs", "explode", "explodes", "explosive", "fuse", "firework", "fireworks", "volatile", "pop", "pops", "poprocks"] },
-    fast: { does: "moves quickly", from: ["fast", "swift", "quick", "speedy", "rapid", "nimble", "hare", "rabbit", "cheetah", "fox", "skittish", "size:tiny"] },
+    fast: { does: "moves quickly", from: ["fast", "quickly", "swift", "quick", "speedy", "rapid", "nimble", "hare", "rabbit", "cheetah", "fox", "skittish", "size:tiny"] },
     fly: { does: "moves through the air", from: ["fly", "flies", "flying", "wing", "wings", "winged", "bird", "bat", "owl", "hawk", "eagle", "crow", "raven", "moth", "butterfly", "bee", "wasp", "dragon", "balloon", "setting:sky"] },
     fragile: { does: "falls to a single good hit", from: ["fragile", "glass", "paper", "brittle", "delicate", "bubble", "egg", "ghost", "spirit", "wisp"] },
     freeze: { does: "freezes or chills what it hits", from: ["ice", "icy", "frost", "frozen", "snow", "yeti", "glacier", "cold", "shaved"] },
@@ -976,12 +976,12 @@ var behaviors_default = {
     lucky: { does: "sometimes lands a double hit", from: ["lucky", "luck", "clover", "dice", "coin", "gambler", "rabbit", "horseshoe", "star"] },
     phase: { does: "passes through things, hard to hit", from: ["ghost", "ghosts", "ghostly", "spirit", "spirits", "phantom", "spectre", "specter", "wraith", "wisp", "haunted", "ethereal", "shade", "shadow"] },
     poison: { does: "hurts over time", from: ["poison", "poisonous", "venom", "venomous", "toxic", "snake", "rattlesnake", "viper", "cobra", "spider", "scorpion", "slime", "toad", "mushroom"] },
-    ranged: { does: "attacks from a distance", from: ["bow", "archer", "arrow", "arrows", "sling", "slingshot", "spit", "spits", "throws", "thrower", "laser", "lasers", "beam", "cannon", "wand", "staff", "mage", "wizard", "candle"] },
+    ranged: { does: "attacks from a distance", from: ["bow", "archer", "shoot", "shoots", "sling", "slingshot", "spit", "spits", "throws", "thrower", "laser", "lasers", "beam", "cannon", "wand", "staff", "mage", "wizard", "candle"] },
     revive: { does: "gets back up after falling", from: ["undead", "skeleton", "bone", "bones", "zombie", "phoenix", "revive", "immortal", "lich", "mummy"] },
     ride: { does: "can be ridden", from: ["horse", "pony", "camel", "llama", "alpaca", "donkey", "mount", "steed", "saddle", "yak", "elephant"] },
     roar: { does: "frightens or rallies with a cry", from: ["roar", "roars", "lion", "bear", "tiger", "howl", "howls", "wolf", "trumpet", "horn", "shout"] },
     shield: { does: "blocks hits for others", from: ["shield", "shields", "wall", "guard", "guardian", "warden", "defender", "barrier", "bulwark", "wafer", "jawbreaker"] },
-    slow: { does: "moves slowly", from: ["slow", "sluggish", "lumbering", "snail", "sloth", "tortoise", "turtle", "sleeps", "sleeping", "size:huge"] },
+    slow: { does: "moves slowly", from: ["slow", "slowly", "sluggish", "lumbering", "snail", "sloth", "tortoise", "turtle", "sleeps", "sleeping", "size:huge"] },
     split: { does: "splits into smaller copies when it falls", from: ["slime", "jelly", "jellies", "gummy", "ooze", "blob", "amoeba", "swarm", "hydra"] },
     stomp: { does: "shakes the ground around it", from: ["stomp", "stomps", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
     summon: { does: "calls more of its kind", from: ["summon", "summons", "queen", "hive", "nest", "mother", "brood", "swarm", "colony", "necromancer", "pack", "herd"] },
@@ -1415,6 +1415,10 @@ if (cmd === "search") {
   else {
     if (!hits.length) console.log("nothing found");
     for (const r of hits) console.log(`${clean(r.name, 40).padEnd(40)} ${String(r.kind).padEnd(7)} ${clean(r.game, 20).padEnd(20)} ${String(r.reuse).padEnd(11)} ${clean(r.license ?? "no license", 14).padEnd(14)} ${r.ref}`);
+    if (o.usable) {
+      const asks = (await search(rest.join(" "), { ...o, usable: false, limit: 500 })).filter((r) => r.reuse === "ask");
+      if (asks.length) console.log(`(${asks.length} more need their owner's OK first, left out by --usable: ${asks.slice(0, 5).map((r) => clean(r.name, 30)).join(", ")}${asks.length > 5 ? ", \u2026" : ""})`);
+    }
   }
 } else if (cmd === "add") {
   const o = { as: flag("--as"), to: flag("--to"), ownerOk: flag("--owner-ok"), catalog: flag("--catalog") };

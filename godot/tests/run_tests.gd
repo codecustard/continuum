@@ -177,5 +177,22 @@ func _run() -> void:
 	for f in ["mob-a/record.json", "other.json", "notes.json", "feed.json"]:
 		DirAccess.remove_absolute(fd.path_join(f))
 
+	# check.gd: a game's check runs after autoloads, prints its result last, exits 0/1, and times out
+	var tmp := OS.get_user_data_dir()
+	var cfgs := {"good": "{\"hp\": 10}", "bad": "{\"hp\": 99}", "hang": "{\"hang\": true}", "list": "[1, 2]"}
+	for k2 in cfgs:
+		FileAccess.open(tmp.path_join("cfg-%s.json" % k2), FileAccess.WRITE).store_string(cfgs[k2])
+	for k2 in cfgs:
+		var out := []
+		var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/fixtures/check_sample.gd", "--", tmp.path_join("cfg-%s.json" % k2)], out, false)
+		var lines: PackedStringArray = str(out[0]).strip_edges().split("\n")
+		var last = JSON.parse_string(lines[lines.size() - 1])
+		check(last is Dictionary and last.has("ok") and last.has("problems") and last.has("metrics"), "check.gd %s: last line is the result: %s" % [k2, lines[lines.size() - 1]])
+		if last is Dictionary:
+			check(last.ok == (k2 == "good") and code == (0 if k2 == "good" else 1), "check.gd %s: ok %s, exit %d" % [k2, last.ok, code])
+			if k2 == "hang":
+				check(str(last.problems).contains("timed out"), "check.gd hang: times out")
+		DirAccess.remove_absolute(tmp.path_join("cfg-%s.json" % k2))
+
 	print("%d passed, %d failed" % [passed, failures])
 	quit(1 if failures > 0 else 0)

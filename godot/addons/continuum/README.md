@@ -12,6 +12,8 @@ Install: copy this folder to `res://addons/continuum/` and enable **Continuum** 
 
 Static helpers that work without enabling the plugin: `ContinuumRecords` (make_record, safe_text), `ContinuumLayout` (lay a world out on a grid), `ContinuumMeaning` (what a place or thing is, before you draw it), `ContinuumValidate` (world, thing, chunk, envelope checks).
 
+Make your game composable: `check.gd` is the base for your game manifest's headless `check` (override `check(config)`; it waits for autoloads, prints the result as the last line, exits 0/1, times out). See docs/games.md#writing-a-check.
+
 Game servers can also join a shared place (server mode): add a `ContinuumServerLink` node (connect, sign on its own thread, reconnect, signals for visitors), pure GDScript; see `godot/examples/shared_place_server.gd` and docs/godot.md. Server keys: Project > Tools > Continuum: new server key, or `ContinuumServer.new_key`.
 
 ## Updating from an older copy

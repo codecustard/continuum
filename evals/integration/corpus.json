@@ -1,0 +1,208 @@
+{
+  "about": "Real open-source games for the integration eval. Licenses read from the files in each repo at the pinned commit (store pages only as a second source). Local forks only: no PRs, issues or messages to their authors; nothing from them is published.",
+  "games": [
+    {
+      "id": "goblins-vs-fishfolk",
+      "name": "Goblins vs. Fishfolk",
+      "genre": "3D tower defense",
+      "repo": "https://codeberg.org/renevanderark/goblins-vs-fishfolk.git",
+      "commit": "d49255dec3bc0579a05d074bfa2f98a5187e010a",
+      "engine": "godot 4.4",
+      "needs": [
+        "blender (imports its .blend models)"
+      ],
+      "license": {
+        "code": "MIT",
+        "files": [
+          "LICENSE"
+        ],
+        "assets": "MIT (repo LICENSE; its itch page says assets CC0)",
+        "third_party": [
+          "music: Moon (bandlab), no license file",
+          "UI sounds: JDSherbert",
+          "sea turtle textures: Wikimedia Commons photo",
+          "fonts: GGBotnet (CC0)",
+          "range ring shader: thepathgame (godotshaders)"
+        ]
+      },
+      "author": "René van der Ark",
+      "export_ok": [
+        "3D models and scenes made by René (fish chibi, flying fish, giant turtle, towers, stages)"
+      ],
+      "export_not": [
+        "music",
+        "UI sounds",
+        "giant turtle textures unless credited with the photo's license"
+      ],
+      "content": "4 fishfolk foes (fish chibi, low-poly fish chibi, flying fish, giant turtle), 4 towers, 3 stages + tutorial"
+    },
+    {
+      "id": "godot-tiny-mmo",
+      "name": "godot-tiny-mmo (our fork)",
+      "genre": "MMO",
+      "repo": "https://github.com/codecustard/godot-tiny-mmo.git",
+      "commit": "f4ed04f20963c3285117e58b1149fa1117658d3c",
+      "engine": "godot 4.6",
+      "needs": [],
+      "license": {
+        "code": "MIT",
+        "files": [
+          "LICENSE"
+        ],
+        "assets": "Anokolisa's Dungeon Crawler pack, used with permission (README credits); no reuse license",
+        "third_party": [
+          "fonts: Atkinson Hyperlegible, Cinzel (OFL)"
+        ]
+      },
+      "author": "slayhorizon",
+      "export_ok": [
+        "stats, names and descriptions from its data (MIT)"
+      ],
+      "export_not": [
+        "any Anokolisa sprite or tile"
+      ],
+      "content": "mobs, classes, maps (data/config)"
+    },
+    {
+      "id": "godot-2d-platformer",
+      "name": "Godot 2D Platformer Starter Kit",
+      "genre": "2D platformer",
+      "repo": "https://github.com/brettchalupa/godot_2d_platformer.git",
+      "commit": "8a776826a6c6af92ff9ad3a4cfd29f344a49a47d",
+      "engine": "godot 4.0",
+      "needs": [],
+      "license": {
+        "code": "CC0-1.0",
+        "files": [
+          "README.md (Credits)"
+        ],
+        "assets": "Kenney 1-Bit Platformer Pack, CC0",
+        "third_party": []
+      },
+      "author": "Brett Chalupa",
+      "export_ok": [
+        "everything (CC0); credit Kenney for sprites"
+      ],
+      "export_not": [],
+      "content": "3 levels, player, gems, doors; no enemies"
+    },
+    {
+      "id": "godot-open-rpg",
+      "name": "Godot Open RPG (GDQuest)",
+      "genre": "RPG, turn-based combat",
+      "repo": "https://github.com/gdquest-demos/godot-open-rpg.git",
+      "commit": "d59f2f71bc046ac53239a4e590861269e7100a36",
+      "engine": "godot 4.7 (opens in 4.6)",
+      "needs": [],
+      "license": {
+        "code": "MIT",
+        "files": [
+          "LICENSE",
+          "CREDITS.md"
+        ],
+        "assets": "CC0 (Kenney Tiny Town/Dungeon, Zane Little music) per CREDITS.md",
+        "third_party": [
+          "Tiny Town animated characters: food_please (CC0, derived from Kenney + DawnLike)"
+        ]
+      },
+      "author": "GDQuest and contributors",
+      "export_ok": [
+        "battlers, field characters, maps; credit per CREDITS.md"
+      ],
+      "export_not": [],
+      "content": "battlers, combat actions, field map, cutscenes"
+    },
+    {
+      "id": "godot-roguelike",
+      "name": "Godot 4 Roguelike Tutorial (SelinaDev), part 13",
+      "genre": "roguelike",
+      "repo": "https://github.com/SelinaDev/Godot-Roguelike-Tutorial.git",
+      "commit": "25cf7f708f93c1ad334f40ddbca0b6d431471d41",
+      "subdir": "part_13",
+      "engine": "godot 4.1+",
+      "needs": [],
+      "license": {
+        "code": "MIT",
+        "files": [
+          "LICENSE",
+          "part_13/assets/images/kenney_1-bit-pack/License.txt"
+        ],
+        "assets": "Kenney 1-Bit Pack, CC0",
+        "third_party": []
+      },
+      "author": "Selina",
+      "export_ok": [
+        "monster and item definitions; Kenney tiles (CC0)"
+      ],
+      "export_not": [],
+      "content": "monster and item definitions as resources, generated dungeon"
+    },
+    {
+      "id": "stormwave",
+      "name": "Stormwave",
+      "genre": "wave FPS with base building",
+      "repo": "https://github.com/karozaj/stormwave.git",
+      "commit": "cc6e62753387e6045d5db51d40b732224d5e9965",
+      "engine": "godot 4.3",
+      "needs": [],
+      "license": {
+        "code": "MIT",
+        "files": [
+          "LICENSE",
+          "StormwaveCredits.csv"
+        ],
+        "assets": "own models MIT; third-party mostly CC0, some CC-BY 3.0/4.0, one CC BY-ND (FPS SFX), one Pixabay",
+        "third_party": [
+          "see StormwaveCredits.csv"
+        ]
+      },
+      "author": "Karol Zając",
+      "export_ok": [
+        "the 5 enemy types (own models), 4 levels; CC0/CC-BY textures with credit"
+      ],
+      "export_not": [
+        "CC BY-ND sounds",
+        "Pixabay sound"
+      ],
+      "content": "5 enemy types, 4 levels"
+    }
+  ],
+  "controls": [
+    {
+      "id": "pixel-hop",
+      "manifest": "maker/manifests/pixel-hop.game.json",
+      "check": "node maker/check/pixel-hop.ts {file}"
+    },
+    {
+      "id": "every-one-counts",
+      "manifest": "maker/manifests/every-one-counts.game.json",
+      "note": "draft manifest; its check runs on an offline copy, by hand"
+    }
+  ],
+  "skipped": [
+    {
+      "name": "YouTD 2",
+      "why": "assets CC BY-NC 4.0 and a remake of a Warcraft 3 map: provenance of its art unclear"
+    },
+    {
+      "name": "SlayHorizon 2D platformer demo",
+      "why": "Pixel Frog art: no redistribution"
+    },
+    {
+      "name": "Hypnagonia, Abyss",
+      "why": "Godot 3"
+    },
+    {
+      "name": "cheesefruit-grove",
+      "why": "needs C#/.NET Godot; 335 MB"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "reference",
+      "name": "Reference (made up)",
+      "author": "continuum-evals",
+      "about": "Stored outputs of a made-up game that does T1–T4 right (tools/make-reference.ts). CI: run.py --reference passes, --empty fails."
+    }
+  ]
+}

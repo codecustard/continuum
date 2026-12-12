@@ -1,0 +1,33 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "thing",
+  "id": "stone-golem",
+  "name": "Stone Golem",
+  "origin": {
+    "author": "continuum-evals",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-11T18:00:00Z",
+  "license": "CC0-1.0",
+  "assets": {
+    "stone-golem.png": "stone-golem.png"
+  },
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "thing": {
+      "id": "stone-golem",
+      "is": "creature",
+      "name": "Stone Golem",
+      "description": "A large, heavy golem of stacked rock that walks slowly and shrugs off arrows.",
+      "components": {
+        "picture": {
+          "image": "stone-golem.png",
+          "alt": "Pixel art of a stone golem"
+        }
+      }
+    }
+  }
+}

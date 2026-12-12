@@ -1,0 +1,33 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "thing",
+  "id": "frost-wisp",
+  "name": "Frost Wisp",
+  "origin": {
+    "author": "continuum-evals",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-11T18:00:00Z",
+  "license": "CC0-1.0",
+  "assets": {
+    "frost-wisp.png": "frost-wisp.png"
+  },
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "thing": {
+      "id": "frost-wisp",
+      "is": "creature",
+      "name": "Frost Wisp",
+      "description": "A pale ghostly light that drifts through walls and freezes what it touches.",
+      "components": {
+        "picture": {
+          "image": "frost-wisp.png",
+          "alt": "Pixel art of a frost wisp"
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateGameManifest, piecesFor, meaning } from '../src/index.ts';
+import { validateGameManifest, piecesFor, meaning, checkConfig, checkSchema } from '../src/index.ts';
 
 const eoc = JSON.parse(readFileSync(new URL('../../../maker/manifests/every-one-counts.game.json', import.meta.url), 'utf8'));
 const min = { manifest: 'continuum.game/0', game: 'g', name: 'G', eats: [{ id: 'pack', does: 'a crew', from: ['pack'] }], check: { command: 'x {file}' } };
@@ -31,4 +31,27 @@ test('piecesFor: a record\'s suggested words pick the game\'s pieces for a slot,
   const ghost = meaning({ is: 'creature', name: 'Ghost', description: 'A spirit.' });
   assert.deepEqual(piecesFor(eoc, ghost.suggests, 'pack.character').map((p) => p.id), ['perk:cap', 'perk:shades']);
   assert.deepEqual(piecesFor(eoc, [], 'run.foe'), []);
+});
+
+test('checkConfig: a config is checked against the eats schema it matches', () => {
+  const m = { ...min, eats: [
+    { id: 'enemy', does: 'one foe', from: ['thing'], schema: { type: 'object', required: ['name', 'hp'], additionalProperties: false,
+      properties: { name: { type: 'string', minLength: 1, maxLength: 20 }, hp: { type: 'integer', minimum: 1, maximum: 100 }, moves: { type: 'array', maxItems: 2, items: { enum: ['lunge', 'burst'] } }, id: { type: 'string', pattern: '^[a-z_]+$' } } } },
+    { id: 'level', does: 'a level', from: ['world'], schema: { type: 'object', required: ['rows'], properties: { rows: { type: 'array', minItems: 1, items: { type: 'string' } } } } },
+  ] };
+  assert.deepEqual(checkConfig(m, { name: 'Bat', hp: 10, moves: ['lunge'] }).eats, 'enemy');
+  assert.ok(checkConfig(m, { name: 'Bat', hp: 10 }).ok);
+  assert.ok(checkConfig(m, { rows: ['..#'] }).ok);
+  assert.equal(checkConfig(m, { rows: ['..#'] }).eats, 'level');
+  const bad = checkConfig(m, { name: '', hp: 0.5, moves: ['lunge', 'burst', 'x'], extra: 1, id: 'Bad Id' }, 'enemy');
+  assert.equal(bad.ok, false);
+  const paths = bad.errors.map((e) => e.path).sort();
+  assert.deepEqual(paths, ['$.extra', '$.hp', '$.id', '$.moves', '$.moves[2]', '$.name']);
+  // a list of configs where the game eats one is the mistake an agent made in the integration eval
+  const list = checkConfig(m, [{ name: 'Bat', hp: 10 }], 'enemy');
+  assert.equal(list.ok, false);
+  assert.match(list.errors[0].message, /must be object, got array/);
+  assert.equal(checkConfig(m, {}, 'boss').ok, false);
+  assert.equal(checkSchema({ type: 'number' }, 3).errors.length, 0); // integers are numbers
+  assert.ok(checkConfig({ ...min, eats: [{ id: 'x', does: 'x', from: ['thing'], schema: { type: 'object', oneOf: [] } }] }, {}).warnings.some((w) => /oneOf/.test(w.message)));
 });

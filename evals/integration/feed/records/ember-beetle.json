@@ -1,0 +1,33 @@
+{
+  "schema": "continuum.content/0",
+  "game": "continuum-examples",
+  "kind": "thing",
+  "id": "ember-beetle",
+  "name": "Ember Beetle",
+  "origin": {
+    "author": "continuum-evals",
+    "parent": null,
+    "game": "continuum-examples"
+  },
+  "published": "2026-12-11T18:00:00Z",
+  "license": "CC0-1.0",
+  "assets": {
+    "ember-beetle.png": "ember-beetle.png"
+  },
+  "body": {
+    "vocab": "continuum.vocab/0",
+    "rating": "everyone",
+    "thing": {
+      "id": "ember-beetle",
+      "is": "creature",
+      "name": "Ember Beetle",
+      "description": "An armored beetle with a glowing shell that leaves a burning trail.",
+      "components": {
+        "picture": {
+          "image": "ember-beetle.png",
+          "alt": "Pixel art of a ember beetle"
+        }
+      }
+    }
+  }
+}

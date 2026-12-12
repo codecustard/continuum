@@ -1,0 +1,24 @@
+{
+ "credits": [
+  {
+   "ref": "file:feed/records/cave-bat.json",
+   "hash": "sha256-W8W8a5DMXFRwcTfEs_GFjjtAdwynJnT-PzkTWYDR7RY",
+   "name": "Cave Bat",
+   "author": "continuum-evals",
+   "game": "continuum-examples",
+   "license": "CC0-1.0",
+   "reuse": "free",
+   "added": "2026-12-11T00:00:00Z"
+  },
+  {
+   "ref": "file:feed/records/bog-toad.json",
+   "hash": "sha256--eefHcfUM8YZoY5MQpgxZgH0bDe1Mk8L6_XH-KYE5Iw",
+   "name": "Bog Toad",
+   "author": "continuum-evals",
+   "game": "continuum-examples",
+   "license": "CC0-1.0",
+   "reuse": "free",
+   "added": "2026-12-11T00:00:00Z"
+  }
+ ]
+}
