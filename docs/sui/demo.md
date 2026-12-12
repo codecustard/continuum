@@ -15,7 +15,7 @@ A run made in **Every One Counts** is stored on Walrus, recorded on Sui as a `Co
 | Remix of the remix: *…, Speedrun* (made from the page with a wallet) | ContentRef `0xe96a136211ad81d8e19bab1858e763eda87ef564a67553128bc4d57660a01e80` |
 | Fourth link: *…, Speedrun, Goose Rush* (made while recording the clip) | ContentRef `0x879af74cdfbead905e6a95163d76cde9f028ae574608a22e0e0bdd5ca26a8397`, tx `A13fQLRyNxuzAbiCZAahhAHKvDvQghre8eCBKwGaumJd` |
 
-Explorer: `https://suiscan.xyz/testnet/object/<id>`. Records: `https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blob id>`. Walrus testnet keeps the blobs for 53 epochs (about 53 days, to mid-January 2027); store them again before then if the demo must stay up.
+Explorer: `https://suiscan.xyz/testnet/object/<id>`. Records: `https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blob id>`. Walrus testnet keeps the blobs for 53 epochs (to around Jan 31, 2027); store them again before then if the demo must stay up.
 
 The `content` package is separate from `continuum` on purpose: it's a demo of the content format, not part of the standard, and adding it to `continuum` would need an upgrade signed with the maintainer's wallet. It links to the published `continuum` package (`move/continuum/Published.toml`). Its UpgradeCap is held by the throwaway deploy key.
 

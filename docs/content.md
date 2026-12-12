@@ -306,7 +306,7 @@ How to keep a record readable:
 3. **Keep copies.** Games should cache the records they load (Every One Counts keeps one when it loads a record). Popular content then always has a copy to re-upload from.
 4. **Put very small records on Sui.** Sui objects don't expire, but storage costs more and objects have a size limit, so this only suits tiny records.
 
-The demo's blobs are on testnet, stored through a public publisher, and expire in mid-January 2027. That publisher keeps their `Blob` objects, so they can be re-uploaded but not extended. Production content should be stored as shared blobs (or owned by the game) from the start.
+The catalog's blobs are on testnet, stored through a public publisher, and expire around Jan 31, 2027 (epoch 659); we re-store them before then. That publisher keeps their `Blob` objects, so they can be re-uploaded but not extended. Production content should be stored as shared blobs (or owned by the game) from the start.
 
 ## Later (not built)
 

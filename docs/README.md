@@ -10,9 +10,9 @@ Read in this order:
 | [world.md](world.md) | Draft: worlds as data (`kind: world`): places, things, components (ECS across games), doors, links, chunks |
 | [roll.md](roll.md) | Draft: outcome tables and `continuum.roll/0` (same seed, same result, any engine) |
 | [takeout.md](takeout.md) | Draft: taking things home (`kind: takeout`) with credit |
-| [relay.md](relay.md) | Draft, optional: live play across engines, relay-picked seeds, witnesses |
+| [relay.md](relay.md) | Draft, optional: the relay, in two modes (peer: each client joins; server: a game's own server joins and speaks for its players), watch mode, relay-picked seeds, witnesses |
 | [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns, verbs, shared components) world records use |
-| [mmo.md](mmo.md) | Draft: add a shared place to your MMO (server mode): one room, visitors, keys, what your server sends |
+| [mmo.md](mmo.md) | Draft: how to add a shared place to your MMO (server mode): one room, visitors, your engine, try it locally |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [proposals/](proposals/README.md) | How the spec changes: proposal + reference change + conformance cases + a second implementation |

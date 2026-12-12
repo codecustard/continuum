@@ -28,7 +28,7 @@
       ],
       "tests": [
         "godot/tests/run_tests.gd",
-        "evals/agent/tasks/03-record"
+        "evals/archive/agent/tasks/03-record"
       ],
       "conformance": [
         "caps",
@@ -332,7 +332,7 @@
       ],
       "tests": [
         "move/continuum/tests",
-        "evals/agent/tasks/02-derive"
+        "evals/archive/agent/tasks/02-derive"
       ],
       "conformance": [],
       "depends_on": []
@@ -346,7 +346,7 @@
       ],
       "code": [],
       "tests": [
-        "evals/agent/tasks/01-slot"
+        "evals/archive/agent/tasks/01-slot"
       ],
       "conformance": [],
       "depends_on": []
@@ -360,7 +360,7 @@
       ],
       "code": [],
       "tests": [
-        "evals/agent/tasks/05-manifest"
+        "evals/archive/agent/tasks/05-manifest"
       ],
       "conformance": [],
       "depends_on": []
@@ -374,7 +374,7 @@
       ],
       "code": [],
       "tests": [
-        "evals/agent/tasks/04-retire"
+        "evals/archive/agent/tasks/04-retire"
       ],
       "conformance": [],
       "depends_on": []
@@ -810,7 +810,7 @@
       "docs": [
         "docs/proposals/0010-server-relay.md#change",
         "docs/relay.md#server-mode-draft",
-        "docs/mmo.md#what-your-server-sends"
+        "docs/relay.md#what-your-server-sends"
       ],
       "code": [
         {

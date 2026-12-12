@@ -12,7 +12,7 @@ Both are welcome. You don't need anyone to explain the project to your user firs
 - An open standard (MIT) for games that build on each other: a level, a character or a whole world made in one game can be loaded, drawn its own way, and remixed in another, with credit that follows it.
 - Content is plain JSON records ([docs/content.md](docs/content.md)). Worlds are described by **meaning, not geometry**: places, things, doors and outcome tables ([docs/world.md](docs/world.md)). Each engine draws them its own way.
 - Shared results come from a deterministic roll ([docs/roll.md](docs/roll.md)), so every engine agrees on what happened without a server.
-- Records live on Walrus. Their credit trail (who remixed what) lives on Sui, where it can't be faked. You can read everything with plain HTTP; no blockchain library is needed to start.
+- Records are plain files, published on Walrus or any https URL. Optionally, a credit trail (who remixed what) can be recorded on Sui so it can't be faked. You can read everything with plain HTTP; no blockchain library is needed.
 
 ## You were just pointed here
 
@@ -32,8 +32,8 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 | Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | **Publisher** (Reader, run on what you publish; `license` if you set one) |
 | Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | **Roller** (`hash`, `roll`, `takeout`) |
 | Accept things players bring from other games | Take-out checks ([docs/takeout.md](docs/takeout.md)) | **Roller**; + `ed25519`, `witness-message` if you accept relay seeds |
-| Play live with players from other games | The relay ([docs/relay.md](docs/relay.md)) | extension: `witness-message`, `ed25519` |
-| Let players from other games visit your MMO (your server stays in charge) | Server mode, draft ([docs/mmo.md](docs/mmo.md)) | extension: `server-relay` (draft) |
+| Play live with players from other games | The relay, peer mode ([docs/relay.md](docs/relay.md#peer-mode)) | extension: `witness-message`, `ed25519` |
+| Let players from other games visit your MMO (your server stays in charge) | The relay, server mode, draft ([docs/relay.md](docs/relay.md#server-mode-draft)) | extension: `server-relay` (draft) |
 | Credit remixes so nobody can fake who made what | A ContentRef on Sui testnet ([docs/content.md](docs/content.md#on-chain-contentref-demo-testnet)) | none yet |
 | Something not listed | Read [docs/start.md](docs/start.md), map it to the closest row, and say what's missing. If the spec can't express it, that's a [proposal](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md). | |
 
@@ -104,31 +104,15 @@ You don't have to write it by hand: `node packages/world/bin/validate.ts <file> 
 | C# (Unity 2021.2+, .NET) | [`ports/csharp`](ports/csharp/README.md): netstandard2.1, no dependencies | as the C++ header (`Validator`, `Rules.Roll`, `Layout.Of`, `Model.ReadVox`/`GlbToVoxels`, `Meaning.Of`) | as the C++ header (`Records.MakeThing`, `Model.WriteVox`/`WriteGlb`, `Store`, `ServerMode` with its own `Ed25519`) |
 | Godot 4 | [`godot/addons/continuum`](docs/godot.md) | worlds, things, chunks, encounters, lineage, rolls, take-out checks, grid layout (`ContinuumLayout`), what a place or thing is (`ContinuumMeaning.of`) | records (`make_record`) and Walrus uploads (`publish`); server mode in pure GDScript: a `ContinuumServerLink` node (connect, sign on a thread, reconnect, visitor signals; example `godot/examples/shared_place_server.gd`) |
 | Web, Node, TypeScript | [`packages/world`](packages/world) (the reference) | everything | everything, plus the What just happened report |
-| Anything else | the MCP server (`packages/mcp`) from your agent, or a port | | |
+| Python, Go, Rust | [`ports/`](ports/) | rolls (Python: licenses too) | |
+| Anything else | the MCP server (`packages/mcp`) from your agent, or a port ([port-to-a-language](.claude/skills/port-to-a-language/SKILL.md)) | | |
 
-Writing your own instead is fine: it counts as compatible when it passes the conformance sections your goal uses ([conformance/](conformance/README.md)). Why prebuilt first: one outside C++ game's agent wrote about 7,700 lines of its own because the C++ header couldn't write records yet. It can now, so most of that is a few calls.
+Writing your own instead is fine: it counts as compatible when it passes the conformance sections your goal uses ([conformance/](conformance/README.md)). Which sections each library passes: the table in [conformance/README.md](conformance/README.md). Why prebuilt first: one outside C++ game's agent wrote about 7,700 lines of its own because the C++ header couldn't write records yet. It can now, so most of that is a few calls.
 
-
-Start here, in order:
-
-1. [docs/start.md](docs/start.md): the idea in one page.
-2. [The portals guide](.claude/skills/integrate-a-game/portals.md) (part of the integrate-a-game skill): adding portals to a game in one session, step by step, with a check at each step, plus the MCP toolkit.
-3. [conformance/](conformance/README.md): the test cases your code must pass. This is how you know you're compatible without asking anyone.
-4. An existing implementation in your language, if there is one:
-
-| Language / engine | Where | Covers |
-| --- | --- | --- |
-| TypeScript / JS (reference) | `packages/world` | everything |
-| Godot 4 (GDScript) | `godot/addons/continuum`, [docs/godot.md](docs/godot.md) | Reader + Roller: loading, validation (worlds, things, chunks), lineage, rolls, take-out checks |
-| Python (roll port) | `ports/python` | rolls, licenses |
-| Go (roll port) | `ports/go` | rolls |
-| Rust (roll port) | `ports/rust` | rolls |
-| C++ | `ports/cpp` (one header, no dependencies) | Reader + Publisher + most of Roller: validation (worlds, things, chunks), rolls, licenses, [grid layout](docs/layout.md); writes thing records and `.vox`/`.glb` models |
-| Any language, via an agent tool | `packages/mcp` (MCP server) | read and validate worlds, roll, make and check take-outs, prepare publishes |
 
 Is your language missing, or is it missing a section you need? Port it (skill: [port-to-a-language](.claude/skills/port-to-a-language/SKILL.md)), pass the conformance sections you need, and consider sending the port back as a pull request so the next game in that language gets it for free.
 
-Skill for the whole job: [integrate-a-game](.claude/skills/integrate-a-game/SKILL.md).
+Read [docs/start.md](docs/start.md) first. For the whole job, step by step: the [integrate-a-game](.claude/skills/integrate-a-game/SKILL.md) skill (adding portals: its [portals guide](.claude/skills/integrate-a-game/portals.md)).
 
 ## Work on this repo
 

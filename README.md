@@ -4,7 +4,7 @@ Lets a game use what other games made: a sculpture, a level, a whole world. Each
 
 Site: https://codecustard.github.io/continuum/ · Hub (everything published): https://codecustard.github.io/continuum/hub/
 
-- **Records.** Everything shared is a small JSON record (`continuum.content/0`): which game, what kind, who made it, what it was made from, the license, and a body. Stored on Walrus; any game can fetch one by its id.
+- **Records.** Everything shared is a small JSON record (`continuum.content/0`): which game, what kind, who made it, what it was made from, the license, and a body. Published on Walrus or any https URL; any game can fetch one.
 - **Shared words.** A thing says what it `is` (`suikoi/koi`) and the core noun it's `like` (`creature`). An engine that knows koi draws a koi; one that doesn't draws a creature.
 - **Worlds.** Places joined by exits, things in them, doors in, outcome tables. What is there, not how it looks.
 - **Same outcomes everywhere.** A roll gives the same result in every engine for the same seed, so a take-out (something you caught and kept) can be checked by anyone.
@@ -20,13 +20,16 @@ Using an AI agent? Tell it: **"Add Continuum to this game: github.com/codecustar
 
 ## Implementations
 
-| Where | What |
-| --- | --- |
-| `packages/world` | TypeScript reference: validate, roll, take-outs, layout, CLI |
-| `ports/cpp` | One C++ header, Reader + Roller |
-| `godot/addons/continuum` | Godot 4 addon |
-| `ports/` | Roll ports in Python, Go, Rust |
-| `catalog/` | Every published record in one file |
+| Your game is in | Start from | What |
+| --- | --- | --- |
+| Web, Node, TypeScript | `packages/world` | The reference: everything (validate, roll, take-outs, layout, meaning, feeds, CLI) |
+| C++ | `ports/cpp` | One header, no dependencies: Reader, Roller, Publisher, server mode |
+| C# (Unity, .NET) | `ports/csharp` | The same as the C++ header, netstandard2.1, no dependencies |
+| Godot 4 | `godot/addons/continuum` | Addon: Reader, Roller, records and uploads, server mode, an editor dock |
+| Python, Go, Rust | `ports/` | Rolls |
+| Any, from an agent | `packages/mcp` | MCP server |
+
+Which conformance sections each passes: [`conformance/README.md`](conformance/README.md). Every published record: [`catalog/`](docs/catalog.md).
 
 ```sh
 npm test

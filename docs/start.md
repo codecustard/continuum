@@ -14,9 +14,9 @@ Continuum lets a game use what other games made: a sculpture, a level, a whole w
 
 The smallest thing that proves your game is connected.
 
-1. **Show one.** Load a published `thing` record (the [catalog](catalog.md) lists them; the Little lighthouse, a sculpture a player carved in the voxel game Hiili, is a good first one: [`catalog/records/ZSPuTDL3….json`](../catalog/records/ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac.json)), check it, and put it in your game: its `model` if you can draw glTF or voxels, otherwise your own piece for its `like`.
-2. **Share one.** Turn something a player made in your game into a `thing` record, check it with the validator (`node packages/world/bin/validate.ts record.json`, or with no clone `npx -y github:codecustard/continuum validate record.json`, says `ok`), and publish it to Walrus testnet. Publishing many (a game's creatures, say)? Put them in a [feed](feeds.md).
-3. **Look at it.** Open the [hub](https://codecustard.github.io/continuum/hub/): your object appears once it's in the catalog, and any other game can now show it.
+1. **Show one.** Load a published `thing` record (the [catalog](catalog.md) lists them; the Little lighthouse, a sculpture a player carved in the voxel game Hiili, is a good first one: [`catalog/records/ZSPuTDL3….json`](../catalog/records/ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac.json)), check it (`npx -y github:codecustard/continuum validate <file>`, or your library's validator: it should say `ok`), and put it in your game: its `model` if you can draw glTF or voxels, otherwise your own piece for its `like`.
+2. **Share one.** Turn something a player made in your game into a `thing` record, check it with the validator (`node packages/world/bin/validate.ts record.json`, or with no clone `npx -y github:codecustard/continuum validate record.json`, says `ok`), and publish it: to Walrus testnet (`node demo/scripts/put-blob.mjs record.json 53`, or the MCP `publish` tool, Walrus keeps it for the epochs you pay for: [content.md](content.md#keeping-content-alive)) or at any https URL you control.
+3. **Look at it.** Open its [record page](https://codecustard.github.io/continuum/hub/record.html) (paste the ref, or drop the file): it draws the record and checks it. **To get it listed** on the hub and in the catalog, list your records in a [feed](feeds.md) and register the feed once (`npx -y github:codecustard/continuum feed <folder>` writes it); after that, new records in the feed are picked up without a PR.
 
 Worlds come next: load one, lay it out ([layout.md](layout.md) for grid games), ask `meaning()` what each place is before you draw it ([meaning.md](meaning.md): a tunnel gets rock, not sky), and [check what you built](expect.md).
 
@@ -43,7 +43,7 @@ Three levels, tested by the [conformance kit](../conformance/README.md#levels-wh
 | **Roller** | agree on shared outcomes, accept take-outs | Reader + `hash`, `roll`, `takeout` |
 | **Publisher** | put your own records out | Reader, run on what you publish (+ `license`) |
 
-Implementations you can copy: TypeScript (`packages/world`, the reference), C++ (`ports/cpp`, one header), Godot (`godot/addons/continuum`). Using a coding agent? Point it at [AGENTS.md](../AGENTS.md).
+Implementations you can copy: TypeScript (`packages/world`, the reference), C++ (`ports/cpp`, one header), C# for Unity and .NET (`ports/csharp`), Godot (`godot/addons/continuum`). Which sections each passes: [conformance/README.md](../conformance/README.md). Using a coding agent? Point it at [AGENTS.md](../AGENTS.md).
 
 ## How big an integration should be
 
@@ -52,10 +52,11 @@ Plumbing (read, check, hash, roll, write records and model files, upload) lives 
 | Language | Library | Your mapping, roughly |
 | --- | --- | --- |
 | C++ | `ports/cpp/include/continuum.hpp` | **Share** a sculpture: your cells → `write_vox`/`write_glb`, `make_thing_record`, one HTTP PUT (~100–200 lines). **Show** a world: fetch, `validate_world`, `layout`, place your pieces from its `as` table (~200–300). |
+| C# (Unity, .NET) | `ports/csharp` | Same calls as the C++ header: `Records.MakeThing`, `Model.WriteVox`/`WriteGlb`, `Store`; `Validator`, `Layout.Of` (~100–300). |
 | Godot | `godot/addons/continuum` | `make_record` + `publish`; `load_ref` + your scenes for each `like` (~100–300). |
 | Web / Node | `packages/world` | `whatHappened` included; the [portals demo](../demo/portals) games are ~300–400 lines each, drawing included. |
 
-A real example, before the C++ header could write: one outside voxel MMO's agent wrote about 7,300 lines of Continuum code. About 1,700 were plumbing the header now covers (JSON, checks, hash, roll, licenses, writing `.vox`/`.glb` and thing records). About 1,700 more are plumbing the header doesn't have yet: reading `.vox` and glTF into voxels, reading encounters, fetching by ref, and publishing only what changed with `supersedes`. The rest, about 3,900, is that game's own mapping, and much of it is extra it chose to build (shaping unknown things from their words, terrain around a pond). A thin first integration needs none of that extra.
+A real example: before the C++ header could write records, one outside voxel MMO's agent wrote about 7,300 lines of Continuum code, about half of it plumbing. The header now covers that plumbing (checks, hash, roll, licenses, reading and writing `.vox`/`.glb`, thing records, encounters, fetching by ref, publishing only what changed with `supersedes`). What's left is the game's own mapping, and a thin first integration needs only a few hundred lines of it.
 
 ## Optional: credit on Sui
 
