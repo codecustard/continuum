@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { startRelay, type Relay } from '@continuum/relay';
+import { startGameServer } from '../../relay/src/game-server.ts';
+import { generateKeyPairSync } from 'node:crypto';
 import { createServer } from '../src/server.ts';
 
 const POND = fileURLToPath(new URL('../../world/fixtures/pond.world.json', import.meta.url));
@@ -30,7 +32,7 @@ const call = async (name: string, args: Record<string, unknown>) => {
 test('lists the tools', async () => {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['add', 'check_takeout', 'describe_vocab', 'fits', 'get_record', 'make_takeout', 'map_pieces', 'prepare_publish', 'publish', 'read_world', 'relay_probe', 'remix', 'roll', 'search_records', 'validate_world']);
+  assert.deepEqual(names, ['add', 'check_takeout', 'describe_vocab', 'fits', 'get_record', 'make_takeout', 'prepare_publish', 'publish', 'read_world', 'remix', 'roll', 'search_records', 'validate_world', 'watch_place']);
 });
 
 test('read_world: summary, labeled as data', async () => {
@@ -65,30 +67,31 @@ test('make_takeout then check_takeout', async () => {
   assert.equal(checked.json.witness.ok, false); // player-picked seed: no relay witness
 });
 
-test('map_pieces maps unknown words onto the caller\'s catalog', async () => {
-  const catalog = { lantern_prop: { core: 'light', tags: ['lantern', 'paper', 'glow'] }, fish_prop: { core: 'creature', tags: ['koi', 'fish'] }, box: { core: 'item', tags: [] } };
-  const r = await call('map_pieces', { ref: POND, catalog, knows: ['water', 'structure', 'seat', 'sign', 'plant', 'rock', 'path', 'npc'], game: 'agent-game', author: 'x' });
-  const pieces = Object.fromEntries(r.json.translations.map((t: any) => [t.body.derive.thing, t.body.piece]));
-  assert.equal(pieces['dock-lantern'], 'lantern_prop');
-  assert.equal(pieces['pond-koi'], 'fish_prop');
-});
-
-test('relay_probe sees who is there', async () => {
-  const ws = new WebSocket(`ws://127.0.0.1:${relay.port}`);
-  await new Promise((ok) => (ws.onopen = ok));
-  ws.send(JSON.stringify({ t: 'join', world: 'suikoi/world:the-pond', handle: 'someone', engine: 'portals-2d' }));
-  await new Promise((ok) => (ws.onmessage = ok));
-  ws.send(JSON.stringify({ t: 'move', place: 'dock', at: { x: 0.5, y: 0.5 } }));
-  await new Promise((r) => setTimeout(r, 50));
-  const r = await call('relay_probe', { relay: `ws://127.0.0.1:${relay.port}`, world: 'suikoi/world:the-pond' });
-  assert.deepEqual(r.json.players.map((p: any) => [p.handle, p.place]), [['someone', 'dock']]);
-  assert.equal(r.json.relayKey, relay.publicKey);
-  ws.close();
+test('watch_place sees who is in a shared place, read-only', async () => {
+  const k = generateKeyPairSync('ed25519');
+  const PLACE = 'suikoi/world:the-pond';
+  const shared = await startRelay({ port: 0, places: [{ schema: 'continuum.place/0', place: PLACE, servers: [{ name: 'birdpals', key: (k.publicKey.export({ format: 'jwk' }) as any).x }] }] });
+  const gs = await startGameServer({ name: 'birdpals', key: k, relayUrl: `ws://127.0.0.1:${shared.port}`, place: PLACE, visitors: ['wave'], world: JSON.parse(readFileSync(new URL('../../world/fixtures/pond.world.json', import.meta.url), 'utf8')) });
+  await gs.ready;
+  const ws = new WebSocket(`ws://127.0.0.1:${gs.local.port}`);
+  try {
+    await new Promise((ok) => (ws.onopen = ok));
+    ws.send(JSON.stringify({ t: 'join', world: PLACE, handle: 'pip', engine: 'cozy' }));
+    await new Promise((ok) => (ws.onmessage = ok));
+    ws.send(JSON.stringify({ t: 'move', place: 'dock', at: { x: 0.5, y: 0.5 } }));
+    let r: any;
+    for (let i = 0; i < 50; i++) { r = await call('watch_place', { relay: `ws://127.0.0.1:${shared.port}`, place: PLACE }); if (r.json?.players?.[0]?.place === 'dock') break; await new Promise((ok) => setTimeout(ok, 50)); }
+    assert.deepEqual(r.json.players.map((p: any) => [p.handle, p.place]), [['pip', 'dock']]);
+    assert.match(r.json.players[0].player, /@birdpals$/);
+    assert.deepEqual(r.json.servers, ['birdpals']);
+    assert.equal(r.json.relayKey, shared.publicKey);
+    assert.equal((await call('watch_place', { relay: `ws://127.0.0.1:${shared.port}`, place: 'other/world:nope' })).error, true);
+  } finally { ws.close(); await gs.close(); await shared.close(); }
 });
 
 test('bad refs fail cleanly', async () => {
   assert.equal((await call('read_world', { ref: '/nope/nothing.json' })).error, true);
-  assert.equal((await call('relay_probe', { relay: 'http://x', world: 'a/world:b' })).error, true);
+  assert.equal((await call('watch_place', { relay: 'http://x', place: 'a/world:b' })).error, true);
 });
 
 

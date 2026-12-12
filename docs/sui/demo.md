@@ -51,7 +51,7 @@ The `content` package is separate from `continuum` on purpose: it's a demo of th
 
 ## Clip
 
-**[demo/continuum-demo.mp4](../../demo/continuum-demo.mp4)** (60 s, 1280×720, no audio, captions on screen). Recorded in a headless browser against the live sites; nothing is staged:
+**[demo/archive/continuum-demo.mp4](../../demo/archive/continuum-demo.mp4)** (archived) (60 s, 1280×720, no audio, captions on screen). Recorded in a headless browser against the live sites; nothing is staged:
 
 | Time | On screen | Caption |
 | --- | --- | --- |

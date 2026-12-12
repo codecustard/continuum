@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roll, makeTakeout, checkTakeout, makeTranslation } from '../src/index.ts';
+import { roll, makeTakeout, checkTakeout } from '../src/index.ts';
 import { load, clone } from './helpers.ts';
 
 const pond = load('fixtures/pond.world.json');
@@ -41,15 +41,6 @@ test('world without a takeout entry: nothing leaves', () => {
   const w = clone(pond);
   w.body.takeout = [];
   assert.throws(() => makeTakeout(w, roll(w, 'pond-catch', catchSeed), { game: 'g', author: 'a' }));
-});
-
-test('translation record credits the world', () => {
-  const lantern = pond.body.places[0].things.find((t: any) => t.id === 'dock-lantern');
-  const x = makeTranslation(pond, 'dock-lantern', lantern, { piece: 'lamp', scale: 0.5, tint: '#ff9a3c', by: 'rules/0' }, { game: 'custard-3d', author: '0xccgg', now });
-  assert.equal(x.kind, 'translation');
-  assert.equal(x.body.derive.from, 'suikoi/world:the-pond');
-  assert.equal(x.body.derive.thing, 'dock-lantern');
-  assert.equal(x.origin.parent, 'suikoi/world:the-pond');
 });
 
 test('a take-out crediting the published pond (sui:<ContentRef>) checks when that ref is known', () => {

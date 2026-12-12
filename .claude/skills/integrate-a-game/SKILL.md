@@ -23,7 +23,7 @@ Goal: the user's game loads a Continuum world or record made by another game, sh
 - **Check:** the pond loads; every file in `packages/world/fixtures/invalid/` is rejected; `fixtures/valid/unknown-words.world.json` loads.
 
 ## 2. Draw it your way
-- Places are a graph; positions are normalized 0-1 "seen from above". Map things by `is` → saved translation → `like` (core noun) → a plain marker. Read the components you know (`size`, `suikoi/koi`, ...) and ignore the rest.
+- Places are a graph; positions are normalized 0-1 "seen from above". Map things by `is` → `like` (core noun) → a plain marker. Read the components you know (`size`, `suikoi/koi`, ...) and ignore the rest.
 - **Check:** all places of the pond render, exits connect, every thing shows as *something*.
 
 ## 3. Shared outcomes

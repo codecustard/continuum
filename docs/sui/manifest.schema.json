@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/codecustard/continuum/manifest/schema.json",
+  "$id": "https://github.com/codecustard/continuum/docs/sui/manifest.schema.json",
   "title": "Continuum game manifest v0",
   "description": "Describes a game package: what it makes, what it reads, what its slot fields mean, and the license for its art and data. Linked from the package's MVR metadata as continuum.manifest, with its SHA-256 as continuum.manifest_hash.",
   "type": "object",

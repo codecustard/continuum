@@ -31,7 +31,7 @@ let p = continuum::provenance::derive(MyGame {}, &koi, ctx);
 
 A source in a Kiosk: `kiosk::borrow_val`, then `derive`, then `kiosk::return_val`, all in one transaction. Readers check `p.is_verified()`, `p.source_is<T>()` and `p.deriver_package()`, then decide whether to trust that package.
 
-**Linking your manifest:** create your package's MVR record with your UpgradeCap, then set `continuum.manifest` (URL) and `continuum.manifest_hash` (sha256 hex) with `@mvr/metadata::package_info::set_metadata`. Format: [`manifest/schema.json`](../../manifest/schema.json).
+**Linking your manifest:** create your package's MVR record with your UpgradeCap, then set `continuum.manifest` (URL) and `continuum.manifest_hash` (sha256 hex) with `@mvr/metadata::package_info::set_metadata`. Format: [`manifest.schema.json`](manifest.schema.json).
 
 ```sh
 cd move/continuum && sui move build && sui move test

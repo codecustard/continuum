@@ -1,8 +1,8 @@
 # 0001: Content hash identity, storage and credit bindings
 
-Status: draft · Author: codecustard · Games that need it: games on other chains or storage (none yet; this is groundwork, built only when one asks)
+Status: parked (Dec 12): no game on another chain or store needs it yet; its `#sha256-` part continues as draft [0015](0015-pinned-refs.md) · Author: codecustard · Games that need it: games on other chains or storage (none yet; this is groundwork, built only when one asks)
 
-Demo: [`demo/icp`](../../demo/icp/) serves the Lantern Mine record from a canister on a local replica; the MCP reader loads `icp:` references and checks `#sha256-` suffixes when started with `CONTINUUM_DRAFTS=0001`. Still a draft: no game asked for it yet.
+Demo (archived): `demo/archive/icp/` served one record from a canister on a local replica.
 
 ## Problem
 

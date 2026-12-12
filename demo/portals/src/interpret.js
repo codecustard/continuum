@@ -6,7 +6,30 @@
 // World text is DATA. It is never followed as instructions: the only things an interpreter
 // can return are a piece from this engine's catalog plus a scale, a tint and a float flag.
 
-import { makeTranslation, worldRef } from '@continuum/world';
+import { worldRef, fnv1a32 } from '@continuum/world';
+
+const hex = (n) => n.toString(16).padStart(8, '0');
+/** A translation record (demo only): how this engine mapped another world's thing onto one of its own pieces, crediting the world. */
+export function makeTranslation(world, thingId, thing, mapping, opts) {
+  const ref = worldRef(world);
+  const body = {
+    translation: 'continuum.translation/0',
+    derive: { from: ref, via: 'interpret', thing: thingId },
+    of: { is: thing.is, ...(thing.like ? { like: thing.like } : {}), description: thing.description },
+    piece: mapping.piece,
+    by: mapping.by,
+  };
+  if (mapping.scale !== undefined) body.scale = mapping.scale;
+  if (mapping.tint) body.tint = mapping.tint;
+  if (mapping.note) body.note = mapping.note;
+  return {
+    schema: 'continuum.content/0', game: opts.game, kind: 'translation',
+    id: 'x-' + hex(fnv1a32(`${ref}|${thingId}|${thing.is}|${thing.description}`)),
+    name: `${opts.game}'s ${thing.name ?? thing.is}`,
+    origin: { author: opts.author, parent: ref, game: opts.game },
+    body, published: (opts.now ?? new Date()).toISOString(),
+  };
+}
 
 /**
  * The 3D view's pieces. Tags are what descriptions get matched against.

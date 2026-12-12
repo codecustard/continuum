@@ -1,5 +1,7 @@
 # Meaning tests: does your game draw what the record says?
 
+**Library data, not spec:** the word lists here are versioned with the libraries. What's spec and what's a guess: [what-is-it.md](what-is-it.md).
+
 A record says what a place or thing is: "a long low tunnel with rails", "a koi". A game can still draw it wrong: a tunnel under blue sky. Meaning tests catch that, the same way in every game.
 
 ## Use `meaning()` before you draw

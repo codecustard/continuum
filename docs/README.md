@@ -12,6 +12,7 @@ Read in this order:
 | [takeout.md](takeout.md) | Draft: taking things home (`kind: takeout`) with credit |
 | [relay.md](relay.md) | Draft, optional: the relay, in two modes (peer: each client joins; server: a game's own server joins and speaks for its players), watch mode, relay-picked seeds, witnesses |
 | [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns, verbs, shared components) world records use |
+| [what-is-it.md](what-is-it.md) | Which words about what a thing is are spec (`is`, `like`, place `like`) and which are library data (`meaning()` lists, behaviour words, `add` roles); the ladder; the three size scales |
 | [mmo.md](mmo.md) | Draft: how to add a shared place to your MMO (server mode): one room, visitors, your engine, try it locally |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |

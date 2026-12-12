@@ -1,6 +1,6 @@
 # 0013: A license per asset (`assets` entries may say their own license)
 
-Status: draft (text only; the reference change and cases come with acceptance) · Author: codecustard · Games that need it: Goblins vs. Fishfolk, the GDQuest Open RPG, the SelinaDev roguelike, the 2D Platformer Starter Kit (integration eval, Dec 11)
+Status: parked (Dec 12): asked for by eval runs, not by a game that publishes; back to draft when one does · Author: codecustard · Games that need it: Goblins vs. Fishfolk, the GDQuest Open RPG, the SelinaDev roguelike, the 2D Platformer Starter Kit (integration eval, Dec 11)
 
 ## Problem
 A record has one `license`. Real game content mixes them: the code and levels are MIT, the sprites are Kenney's CC0, a texture is a CC-BY 2.0 photo, the music is CC-BY. In the integration eval four of six agents hit this. They either left pieces out (the giant turtle went out untextured because its shell photo is CC-BY 2.0 and the record was MIT) or put the other licenses in free text in `origin.credit[].role` (40 characters), where no reader can act on them.

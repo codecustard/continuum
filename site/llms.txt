@@ -14,6 +14,7 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [Content records](https://raw.githubusercontent.com/codecustard/continuum/main/docs/content.md): the continuum.content/0 envelope, references, credit
 - [Worlds](https://raw.githubusercontent.com/codecustard/continuum/main/docs/world.md): places, things, components, doors, links, chunks
 - [Vocabulary](https://raw.githubusercontent.com/codecustard/continuum/main/docs/vocabulary.md): the shared nouns, verbs and components
+- [What is it?](https://raw.githubusercontent.com/codecustard/continuum/main/docs/what-is-it.md): which words are spec and which are library guesses; the size scales
 - [Rolls](https://raw.githubusercontent.com/codecustard/continuum/main/docs/roll.md): continuum.roll/0, deterministic outcomes
 - [Take-outs](https://raw.githubusercontent.com/codecustard/continuum/main/docs/takeout.md): taking things home from another world
 - [Feeds](https://raw.githubusercontent.com/codecustard/continuum/main/docs/feeds.md): get many records listed without a PR each

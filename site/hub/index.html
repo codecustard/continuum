@@ -120,7 +120,7 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
-  <nav aria-label="Main"><a href="../story/">Why Continuum</a><a href="#games">Games</a><a href="#worlds">Worlds</a><a href="#chars">Characters &amp; creatures</a><a href="#things">Things</a><a href="#runs">Runs</a><a href="#sets">Collections</a><a href="#dev">Developers</a><a href="record.html">Look up a record</a></nav>
+  <nav aria-label="Main"><a href="../story/">Why Continuum</a><a href="#games">Games</a><a href="#worlds">Worlds</a><a href="#chars">Characters &amp; creatures</a><a href="#things">Things</a><a href="#runs">Runs</a><a href="#dev">Developers</a><a href="record.html">Look up a record</a></nav>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A6159" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="position:absolute;left:-9999px">Search</span><input id="q" type="search" placeholder="Search worlds, things and games"></label>
   <a class="btn koi" href="#make">Make a world</a>
 </div></header>
@@ -170,11 +170,6 @@ select,.go input{min-height:40px;border:2px solid var(--line);border-radius:12px
 <section id="things" aria-labelledby="tH">
   <div class="head"><h2 id="tH">Taken home and shared</h2><p class="small">Catches carried out of a world, and things players made and shared.</p></div>
   <div class="take" id="take"></div>
-</section>
-
-<section id="sets" aria-labelledby="sH">
-  <div class="head"><h2 id="sH">Collections</h2><p class="small">Sets of characters and items on ICP and Sui. Check each one's license before you use it in a game.</p></div>
-  <div class="grid" id="setList"></div>
 </section>
 
 <section id="runs" aria-labelledby="rH">
@@ -555,101 +550,9 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
     });
   };
   document.body.addEventListener('click', (e) => { const u = e.target.closest('[data-use]'); if (u) { e.preventDefault(); e.stopPropagation(); useItem(recs[+u.dataset.use]); } }, true);
-  // ---- Collections (proposal 0008): sets indexed from ICP; art is shown from each canister, nothing is re-hosted ----
-  const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
-  const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  const b32e = (b) => { let bits = 0, v = 0, o = ''; for (const x of b) { v = ((v << 8) | x) & 0xffff; bits += 8; while (bits >= 5) { o += B32[(v >>> (bits - 5)) & 31]; bits -= 5; } } if (bits) o += B32[(v << (5 - bits)) & 31]; return o; };
-  const b32d = (s) => { const o = []; let bits = 0, v = 0; for (const ch of s) { v = ((v << 5) | B32.indexOf(ch)) & 0xffff; bits += 5; if (bits >= 8) { o.push((v >>> (bits - 8)) & 255); bits -= 8; } } return o; };
-  const tokenId = (can, i) => { const b = [10, 116, 105, 100, ...b32d(can.replace(/-/g, '')).slice(4), (i >>> 24) & 255, (i >>> 16) & 255, (i >>> 8) & 255, i & 255]; const c = crc32(b); return b32e([c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255, c & 255, ...b]).match(/.{1,5}/g).join('-'); };
-  const fillT = (t, s, i) => t.replace('{canister}', s.canister).replace('{tokenid}', tokenId(s.canister, i)).replace('{index}', i).replace('{n}', i + 1);
-  const CHAIN = { icp: 'ICP', sui: 'Sui' };
-  let SETS = [];
-  const setsP = fetch('collections.json').then((r) => r.json()).then((C) => { SETS = C.sets; }).catch(() => {});
-  // a set's terms: none of these makers has published a license we could find (Dec 11)
-  const SET_LICENSE = (s) => s.license ? `License: ${s.license}` : 'License: not stated by the maker. Ask before using in a public game.';
-  const drawSets = async () => {
-    await setsP;
-    const list = SETS.filter((s) => !q || [s.name, s.summary, s.artBy].join(' ').toLowerCase().includes(q));
-    $('#setList').innerHTML = list.map((s) => `
-      <article class="box w set">
-        <a class="mos" href="#set-${esc(s.id)}" aria-label="Browse ${esc(s.name)}">${s.items.slice(0, 4).map((x) => `<img loading="lazy" alt="" src="${esc(fillT(s.thumb, s, x.i))}">`).join('')}</a>
-        <div class="in"><h3>${esc(s.name)}</h3><p class="small">${s.count.toLocaleString()} items on ${esc(CHAIN[s.chain] ?? s.chain)} · art by ${esc(s.artBy)}</p>
-          <p class="blurb">${esc(s.summary)}</p>
-          <p class="small"><b>${esc(SET_LICENSE(s))}</b></p>
-          <div class="row"><a class="btn" href="#set-${esc(s.id)}">Browse</a></div></div></article>`).join('') || '<p class="empty">Nothing matches.</p>';
-  };
-  drawSets();
-  $('#q').addEventListener('input', drawSets);
-
-  const itemName = (s, i) => s.each.name.replace('{n}', i + 1);
-  const itemRef = (s, i) => `${s.chain}-${s.standard}:${s.canister}/${i}`;
-  const setPage = async (id) => {
-    await setsP;
-    const s = SETS.find((x) => x.id === id); if (!s) { location.hash = ''; return; }
-    $('#top').hidden = true; const gp = $('#gp'); gp.hidden = false; window.scrollTo(0, 0);
-    const keys = [...new Set(s.items.flatMap((x) => Object.keys(x.traits)))];
-    const pick = {};
-    gp.innerHTML = `<div class="gphead"><a class="back" href="#sets">← All collections</a><h1>${esc(s.name)}</h1><p class="lead">${esc(s.summary)}</p>
-      <p class="small"><b>${esc(SET_LICENSE(s))}</b></p>
-      <div class="facts"><span class="pill">${s.count.toLocaleString()} items</span><span class="pill">${esc(CHAIN[s.chain])} · ${esc(s.standard.toUpperCase())}</span><span class="pill">art by ${esc(s.artBy)}</span><a class="pill" href="${esc(s.source)}">source</a></div>
-      <div class="tr">${keys.map((k) => `<label>${esc(k)} <select data-k="${esc(k)}"><option value="">Any</option>${[...new Set(s.items.map((x) => x.traits[k]).filter(Boolean))].sort().map((v) => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('')}
-        <form class="go" id="go"><label for="goN" class="small">Any item</label><input id="goN" type="number" min="1" max="${s.count}" placeholder="# 1–${s.count}"><button class="btn line" style="min-height:40px">Open</button></form></div>
-      <p class="small" id="setN"></p></div><div class="items" id="items"></div>`;
-    const draw = () => {
-      const list = s.items.filter((x) => Object.entries(pick).every(([k, v]) => !v || x.traits[k] === v));
-      $('#setN').textContent = `Showing ${list.length} of ${s.items.length} picked across all ${s.count.toLocaleString()}${keys.length ? ' (traits read from the art)' : ''}. Open any other by its number.`;
-      $('#items').innerHTML = list.map((x) => `<button class="box item" data-i="${x.i}"><img loading="lazy" alt="" src="${esc(fillT(s.thumb, s, x.i))}"><span>${esc(itemName(s, x.i))}<small>${esc(Object.values(x.traits).filter((v) => v !== 'None' && !v.startsWith('#')).join(' · '))}</small></span></button>`).join('') || '<p class="empty">No item in the sample has that. Try Any.</p>';
-    };
-    gp.querySelectorAll('select').forEach((el) => { el.onchange = () => { pick[el.dataset.k] = el.value; draw(); }; });
-    $('#items').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) openItem(s, +b.dataset.i); };
-    $('#go').onsubmit = (e) => { e.preventDefault(); const n = Math.round(+$('#goN').value); if (n >= 1 && n <= s.count) openItem(s, n - 1); else toast(`Pick 1 to ${s.count}`); };
-    draw();
-  };
-  const hatOnly = async (s, i) => {
-    const svg = await (await fetch(fillT(s.art, s, i))).text();
-    const keep = new Set(s.wear);
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/<\?xml[^>]*>/, '').replace(/<image id="([A-Za-z]+)__[^>]*\/>/g, (m, p) => (keep.has(p) ? m : '')));
-  };
-  const openItem = (s, i) => {
-    const x = s.items.find((y) => y.i === i);
-    const name = itemName(s, i), ref = itemRef(s, i), art = fillT(s.art, s, i);
-    const traits = x ? Object.entries(x.traits) : [];
-    const wear = !!s.wear;
-    const what = [
-      `It's ${s.each.is} (closest core noun: ${s.each.like}). Draw it with the art below, or as your own ${s.each.like}.`,
-      ...(s.layers ? [`The art is layered (${Object.values(s.layers).filter((v, k, a) => a.indexOf(v) === k).join(', ')}): draw only the parts you need.`] : []),
-      ...(wear ? ['Wear it: keep the Hat and Emblem layers and put them on any character\'s head.'] : []),
-      'Credit the artist and link the source wherever you show it.',
-    ];
-    const prompt = `Bring ${name} into my game with Continuum (github.com/codecustard/continuum).\nRef: ${ref}\nArt: ${art}\nIt is ${s.each.is} (closest core noun: ${s.each.like})${wear ? ' that a character wears on its head; use only the layers ' + s.wear.join(' + ') : ''}.\nShow it in-game, credit "${s.artBy}", and link ${s.source}. Its license isn't stated by the maker: ask them before using it in a public game.`;
-    $('#dPic').innerHTML = `<img alt="${esc(name)}" src="${esc(art)}" style="background:#fff">`;
-    $('#dInfo').innerHTML = `<div class="use">
-      <h2 id="dName">${esc(name)}</h2>
-      <p class="small">from ${esc(s.name)} · on ${esc(CHAIN[s.chain])} · art by ${esc(s.artBy)}</p>
-      <p class="small"><b>${esc(SET_LICENSE(s))}</b></p>
-      ${traits.length ? `<dl>${traits.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-      <h3>Use it in your game</h3><ul>${what.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-      ${wear ? '<button class="btn dark" id="tryOn">Try it on a Motoko Ghost</button><div id="tryBox"></div>' : ''}
-      <label class="small" for="pr">Prompt for your coding agent</label><textarea id="pr" readonly>${esc(prompt)}</textarea>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn koi" id="cpP" style="border-radius:14px">Copy prompt</button><button class="btn line" id="cpR">Copy reference</button><a class="btn line" href="${esc(art)}">Open the art</a></div>
-      <dl><dt>Reference</dt><dd><code>${esc(ref)}</code></dd><dt>Canister</dt><dd><code>${esc(s.canister)}</code></dd><dt>Source</dt><dd><a href="${esc(s.source)}">${esc(s.source.replace(/^https?:\/\//, ''))}</a></dd></dl></div>`;
-    $('#cpP').onclick = () => copy(prompt);
-    $('#cpR').onclick = () => copy(ref);
-    if (wear) $('#tryOn').onclick = async () => {
-      const g = SETS.find((y) => y.id === 'motoko-ghosts'); const gi = g.items[Math.floor(Math.random() * g.items.length)].i;
-      $('#tryBox').innerHTML = '<p class="small">Fetching the hat layer…</p>';
-      try {
-        const hat = await hatOnly(s, i);
-        $('#tryBox').innerHTML = `<div class="try"><img alt="${esc(itemName(g, gi))}" src="${esc(fillT(g.art, g, gi))}"><img alt="wearing ${esc(name)}" src="${hat}" style="width:44%;height:44%;left:20%;top:0%"></div><p class="small">${esc(itemName(g, gi))} wearing ${esc(name)}: two sets, one character. Click again for another ghost.</p>`;
-      } catch { $('#tryBox').innerHTML = '<p class="small">Couldn\'t fetch the hat layer. Try again.</p>'; }
-    };
-    if (!$('#dlg').open) $('#dlg').showModal();
-  };
   const route = () => {
     const h = location.hash.slice(1);
     if (h.startsWith('game-')) gamePage(h.slice(5));
-    else if (h.startsWith('set-')) setPage(h.slice(4));
     else if (h === 'creatures') { $('#gp').hidden = true; $('#top').hidden = false; document.getElementById('chars').scrollIntoView(); }
     else { $('#gp').hidden = true; $('#top').hidden = false; if (h) document.getElementById(h)?.scrollIntoView(); }
   };

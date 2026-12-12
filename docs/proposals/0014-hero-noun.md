@@ -1,6 +1,6 @@
 # 0014: A core noun for a playable character (`hero`)
 
-Status: draft (text only; the reference change and cases come with acceptance) · Author: codecustard · Games that need it: the 2D Platformer Starter Kit, Goblins vs. Fishfolk, the SelinaDev roguelike (integration eval, Dec 11); Every One Counts packs
+Status: parked (Dec 12): asked for by eval runs, not by a game that publishes; back to draft when one does · Author: codecustard · Games that need it: the 2D Platformer Starter Kit, Goblins vs. Fishfolk, the SelinaDev roguelike (integration eval, Dec 11); Every One Counts packs
 
 ## Problem
 The core nouns have `creature` (an animal or monster) and `npc` (a character you can talk to), but nothing for a character people play as. In the integration eval three agents exporting a game's player character had to pick one and said so: the platformer's hero went out as a `creature`, the goblin and the roguelike's player as `npc`, which literally means non-player. Games that import them then draw a hero as wildlife, or as a shopkeeper.

@@ -18,7 +18,6 @@ import {
   type WorldRecord,
 } from '@continuum/world';
 // The rule-based interpreter lives with the demo engines; same code, reused here.
-import { ruleInterpreter, translateWorld } from '../../../demo/portals/src/interpret.js';
 
 export const DEFAULTS = {
   aggregator: process.env.WALRUS_AGGREGATOR ?? 'https://aggregator.walrus-testnet.walrus.space',
@@ -204,44 +203,25 @@ export function createServer() {
     } catch (e) { return fail((e as Error).message); }
   });
 
-  server.registerTool('map_pieces', {
-    description: 'DEMO ONLY (frozen; translation records are not a shared kind). For things in a world your engine doesn\'t know, pick one of YOUR pieces (rules, offline) and make translation records crediting the world. Give your catalog: piece → { core: <core noun>, tags: [words] }.',
-    inputSchema: {
-      ref: z.string(),
-      catalog: z.record(z.string(), z.object({ core: z.string(), tags: z.array(z.string()) })),
-      knows: z.array(z.string()).describe('Words your engine already draws natively (core nouns and any extension words)'),
-      game: z.string(),
-      author: z.string(),
-    },
+  server.registerTool('watch_place', {
+    description: 'See who is in a shared place on a relay, read-only: watches it (no key, never shown), reads the list of players there, and leaves. Watchers see every handle (docs/relay.md#watch). ' + DATA_NOTE,
+    inputSchema: { relay: z.string().describe('ws:// or wss:// URL'), place: z.string().describe('The shared place: a world ref, e.g. suikoi/world:the-pond') },
     annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async ({ ref, catalog, knows, game, author }) => {
-    try {
-      const { world } = await loadWorld(ref);
-      const known = new Set(knows);
-      const { translations } = await translateWorld(world, { knows: (w: string) => known.has(w), interpreter: ruleInterpreter(catalog), engine: game, author });
-      return json({ note: DATA_NOTE, translations: [...translations.values()] });
-    } catch (e) { return fail((e as Error).message); }
-  });
-
-  server.registerTool('relay_probe', {
-    description: 'See who is in a world on a relay (joins as an observer, reads the snapshot, leaves). Read-only.',
-    inputSchema: { relay: z.string().describe('ws:// or wss:// URL'), world: z.string().describe('World ref, e.g. suikoi/world:the-pond') },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async ({ relay, world }) => {
+  }, async ({ relay, place }) => {
     if (!/^wss?:\/\//.test(relay)) return fail('relay must be a ws:// or wss:// URL');
     try {
-      const snap = await new Promise<any>((ok, no) => {
+      const w = await new Promise<any>((ok, no) => {
         const ws = new WebSocket(relay);
         const timer = setTimeout(() => { ws.close(); no(new Error('relay did not answer')); }, 5000);
-        ws.onopen = () => ws.send(JSON.stringify({ t: 'join', world, handle: 'mcp-probe', engine: 'mcp' }));
+        ws.onopen = () => ws.send(JSON.stringify({ t: 'watch', place }));
         ws.onerror = () => { clearTimeout(timer); no(new Error(`can't reach ${relay}`)); };
         ws.onmessage = (ev) => {
-          const m = JSON.parse(String(ev.data));
-          if (m.t === 'welcome' || m.t === 'error') { clearTimeout(timer); ws.send(JSON.stringify({ t: 'leave' })); ws.close(); m.t === 'welcome' ? ok(m) : no(new Error(m.error)); }
+          let m: any; try { m = JSON.parse(String(ev.data)); } catch { return; }
+          if (m?.t === 'watching' || m?.t === 'error') { clearTimeout(timer); ws.close(); m.t === 'watching' ? ok(m) : no(new Error(String(m.error).slice(0, 200))); }
         };
       });
-      const players = snap.snapshot.players.filter((p: any) => p.id !== snap.id).map((p: any) => ({ handle: p.handle, engine: p.engine, place: p.place, at: p.at }));
-      return json({ note: DATA_NOTE, relayKey: snap.relayKey, players });
+      const players = (Array.isArray(w.players) ? w.players : []).slice(0, 500).map((p: any) => ({ player: String(p.player).slice(0, 120), handle: String(p.handle ?? '').slice(0, 32), place: p.place ?? null, at: p.at ?? null }));
+      return json({ note: DATA_NOTE, place: w.place, relayKey: w.relayKey, servers: (Array.isArray(w.servers) ? w.servers : []).slice(0, 64), players });
     } catch (e) { return fail((e as Error).message); }
   });
 
