@@ -11,7 +11,7 @@
 ## Pick a path-shaped place
 A dock, a street, a bridge or a shop counter reads well in a side-scroller, a top-down game and 3D alike. In a wide open field a side-scroller's players look stuck on a line. The pond's dock is the model.
 
-**Side views** (side-scrollers) only move along one axis. Send the other coordinate as the room's path line (0.5 unless your room says otherwise), not whatever the player arrived with: otherwise a top-down game shows every side-scroller visitor standing on the line of the door they came in by. Pixel Hop does this.
+**Side views** (side-scrollers) only move along one axis: `y` when the room's exits are only north/south (the pond's dock), else `x`. Send the other coordinate as the room's path line (0.5 unless your room says otherwise), not whatever the player arrived with: otherwise a top-down game shows every side-scroller visitor standing on the line of the door they came in by. Pixel Hop does this.
 
 ## Start small: one room
 1. The shared place is a **world**; `place` in your messages is a **room** of it. Load the world record on your server (see [integrate-a-game](../.claude/skills/integrate-a-game/SKILL.md) step 1) and open **one room** to visitors first; keep the others closed. Later you may open more, or all.

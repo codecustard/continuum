@@ -46,7 +46,7 @@ const tick = setInterval(() => {
   bots.forEach((b, i) => {
     // x walks the dock and back; unique-ish values let the scorer match a move to when it was sent
     const x = Math.round((0.1 + 0.8 * Math.abs(((k + i * 13) % 80) / 40 - 1)) * 1000) / 1000;
-    const at = { x, y: 0.5 };
+    const at = { x: 0.5, y: x }; // the dock runs north–south: Pixel Hop walks y and keeps x on the path line (sidescroll.js axisOf)
     b.send({ t: 'move', place: 'dock', at });
     appendFileSync(sent, JSON.stringify({ server: NAME, at, ms: Date.now() }) + '\n');
   });

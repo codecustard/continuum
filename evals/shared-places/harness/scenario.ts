@@ -84,10 +84,9 @@ const names = ['pixel-hop', ...cfg.games.map((g: any) => g.name)];
 const read = (f: string) => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }) : [];
 const serverOf = (p: string) => String(p ?? '').split('@')[1] ?? '?';
 const sent = read(join(run, 'out/pixel-hop.sent.jsonl'));
-const sentAt = new Map<string, number>();
-for (const s of sent) if (!sentAt.has(`${s.at.x}`)) sentAt.set(`${s.at.x}`, s.ms); // last send of that x before it arrives
-const sentList = sent.map((x: any) => ({ x: x.at.x, ms: x.ms }));
-const sentAtBefore = (e: any) => { let best = NaN; for (const q of sentList) if (q.x === e.at.x && q.ms <= e.ms) best = q.ms; return best; };
+
+const sentList = sent.map((x: any) => ({ v: x.at.y, ms: x.ms })); // Pixel Hop walks the dock along y
+const sentAtBefore = (e: any) => { let best = NaN; for (const q of sentList) if (q.v === e.at.y && q.ms <= e.ms) best = q.ms; return best; };
 const matrix: Record<string, Record<string, any>> = {};
 const observers: Record<string, any> = {};
 for (const o of names) {
@@ -113,7 +112,7 @@ for (const o of names) {
       seen_after_restart: after.some((e) => e.t === 'entered' || e.t === 'moved'),
       clean_leave: mine.length > 0 && ghosts.length === 0,
       ghosts,
-      side_view_line: s === 'pixel-hop' ? moves.length > 0 && moves.every((e) => Math.abs(e.at.y - 0.5) < 1e-6) : null,
+      side_view_line: s === 'pixel-hop' ? moves.length > 0 && moves.every((e) => Math.abs(e.at.x - 0.5) < 1e-6) : null,
       latency_ms_p50: lat.length ? lat.sort((a, b) => a - b)[Math.floor(lat.length / 2)] : null,
       seen_before_restart: before.length > 0,
     };

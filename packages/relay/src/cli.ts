@@ -42,14 +42,19 @@ export async function gameServerMain(argv: string[]) {
   await gs.ready;
   console.log(`game server ${gs.name}: players connect to ws://127.0.0.1:${gs.local.port}`);
   if (f.get('bots')) {
-    await runBots({ to: `ws://127.0.0.1:${gs.local.port}`, world: need('place'), room: f.get('room') ?? 'dock', players: Number(f.get('bots')), seconds: Number(f.get('seconds') ?? 30), side: f.has('side'), log: f.get('log'), engine: gs.name });
+    const room = f.get('room') ?? 'dock';
+    const world = f.get('world') ? JSON.parse(readFileSync(f.get('world')!, 'utf8')) : null;
+    const axis = (f.get('axis') as 'x' | 'y') ?? sideAxis(world?.body?.places?.find((p: any) => p?.id === room));
+    await runBots({ to: `ws://127.0.0.1:${gs.local.port}`, world: need('place'), room, players: Number(f.get('bots')), seconds: Number(f.get('seconds') ?? 30), side: f.has('side'), axis, log: f.get('log'), engine: gs.name });
     await gs.close();
     process.exit(0);
   }
   return gs;
 }
 
-export type BotOptions = { to: string; world: string; room?: string; players?: number; seconds?: number; side?: boolean; log?: string; engine?: string; verbs?: string[] };
+export type BotOptions = { to: string; world: string; room?: string; players?: number; seconds?: number; side?: boolean; axis?: 'x' | 'y'; log?: string; engine?: string; verbs?: string[] };
+/** The axis a side view walks in a room: y when its exits are only north/south (a dock running N–S), else x. */
+export const sideAxis = (place: any): 'x' | 'y' => { const d = (place?.exits ?? []).map((e: any) => e?.dir); return d.some((x: any) => x === 'n' || x === 's') && !d.some((x: any) => x === 'e' || x === 'w') ? 'y' : 'x'; };
 /** Bot players on a game server's player port (the reference game server's protocol, docs/mmo.md#test-players):
  *  they join, walk the room back and forth, wave once, and leave; one more stays a few seconds to see the others go.
  *  Every visitor event it sees is appended to `log` as one JSON line {t, player, handle, place, at, verb, ms}. */
@@ -80,9 +85,10 @@ export async function runBots(o: BotOptions) {
     const tick = setInterval(() => {
       k++;
       walkers.forEach((b, i) => {
-        const x = Math.round((0.1 + 0.8 * Math.abs(((k + i * 13) % 80) / 40 - 1)) * 1000) / 1000;
-        // side views only move along x and send the room's path line as y (docs/mmo.md)
-        b.send({ t: 'move', place: room, at: { x, y: o.side ? 0.5 : Math.round((0.3 + 0.4 * ((k * 7 + i * 3) % 10) / 10) * 1000) / 1000 } });
+        const along = Math.round((0.1 + 0.8 * Math.abs(((k + i * 13) % 80) / 40 - 1)) * 1000) / 1000;
+        const across = o.side ? 0.5 : Math.round((0.3 + 0.4 * ((k * 7 + i * 3) % 10) / 10) * 1000) / 1000;
+        // side views only move along the room's axis and send its path line (0.5) across it (docs/mmo.md)
+        b.send({ t: 'move', place: room, at: (o.axis ?? 'x') === 'y' ? { x: across, y: along } : { x: along, y: across } });
       });
       if (k === Math.max(2, Math.min(40, Math.floor(seconds * 2)))) for (const v of o.verbs ?? ['wave']) walkers[0]?.send({ t: 'act', verb: v, target: null });
       if (Date.now() - t0 > seconds * 1000) { clearInterval(tick); done(); }
@@ -93,9 +99,9 @@ export async function runBots(o: BotOptions) {
   eye.ws.close();
 }
 
-/** bots --to ws://127.0.0.1:PORT --world <world ref> [--room dock] [--players 2] [--seconds 30] [--side] [--log out.jsonl] [--engine name] */
+/** bots --to ws://127.0.0.1:PORT --world <world ref> [--room dock] [--players 2] [--seconds 30] [--side [--axis x|y]] [--log out.jsonl] [--engine name] */
 export async function botsMain(argv: string[]) {
   const f = flags(argv);
   if (!f.get('to') || !f.get('world')) { console.error('usage: bots --to ws://127.0.0.1:PORT --world <world ref> [--room dock] [--players 2] [--seconds 30] [--side] [--log out.jsonl]'); process.exit(2); }
-  await runBots({ to: f.get('to')!, world: f.get('world')!, room: f.get('room'), players: Number(f.get('players') ?? 2), seconds: Number(f.get('seconds') ?? 30), side: f.has('side'), log: f.get('log'), engine: f.get('engine'), verbs: f.get('verbs')?.split(',') });
+  await runBots({ to: f.get('to')!, world: f.get('world')!, room: f.get('room'), players: Number(f.get('players') ?? 2), seconds: Number(f.get('seconds') ?? 30), side: f.has('side'), axis: f.get('axis') as 'x' | 'y' | undefined, log: f.get('log'), engine: f.get('engine'), verbs: f.get('verbs')?.split(',') });
 }
