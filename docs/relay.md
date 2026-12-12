@@ -59,7 +59,7 @@ A witness proves which relay picked a seed, not that the relay is honest. Propos
 Proposal: [0010](proposals/0010-server-relay.md). In the reference relay behind `places` (`--places places.json`), with a reference game server (`packages/relay/bin/game-server.ts`). Clip: [`demo/portals/two-servers.mp4`](../demo/portals/two-servers.mp4). Step-by-step for your own server, in any engine: [mmo.md](mmo.md).
 
 ### How it works
-- A **shared relay** runs one place: a world, named by its ref (e.g. `suikoi/world:the-pond`). It holds a list of the servers allowed in: `{ "schema": "continuum.place/0", "place": …, "servers": [{ "name": "birdpals", "key": "<public key>" }] }` (example: [`packages/relay/examples/places.json`](../packages/relay/examples/places.json)).
+- A **shared relay** runs one place: a world, named by its ref (e.g. `suikoi/world:the-pond`). It holds a list of the servers allowed in: `{ "schema": "continuum.place/0", "place": …, "servers": [{ "name": "birdpals", "key": "<public key>" }] }` (example: [`packages/relay/examples/places.json`](../packages/relay/examples/places.json)). Optional `"watch": false` turns [watching](#watch) off for that place.
 - **Your server** keeps one connection to it (a WebSocket; see [Transport](#transport)) and signs everything it sends. Your clients never talk to the shared relay.
 - Players are addressed `id@server` (`pip@pixel-hop`). An item from a shared roll belongs to the player's **home server**, which stores it its own way.
 - Each server says which verbs it accepts from visitors. Visitors can always be seen (enter, exit, move); any other action only if its verb is on your list. Everything else is dropped, never an error.
@@ -114,5 +114,12 @@ The relay speaks WebSocket text frames (one JSON message per frame). A server ne
 
 ## Watch
 
-Watching needs no key and no server. Any connection sends `{"t": "watch", "place": "<world ref>"}` and gets `watching` (like `welcome`), then `entered`/`moved`/`exited` and `wave`s. It sends nothing else and is never shown. A single-player or client-only game can do this straight from the client. Try it: `npx -y github:codecustard/continuum watch --relay ws://127.0.0.1:8787 --place suikoi/world:the-pond` prints one JSON line per event. Godot: `link.start_watch(url, place_ref)`. Relay operators can turn it off (`--no-watch`) and cap it (`--max-watchers`).
+Watching needs no key and no server. Any connection sends `{"t": "watch", "place": "<world ref>"}` and gets `watching` (like `welcome`), then `entered`/`moved`/`exited` and `wave`s. It sends nothing else and is never shown. A single-player or client-only game can do this straight from the client. Try it: `npx -y github:codecustard/continuum watch --relay ws://127.0.0.1:8787 --place suikoi/world:the-pond` prints one JSON line per event. Godot: `link.start_watch(url, place_ref)`. MCP: `watch_place`.
+
+**Watchers are anonymous and see every handle.** Nobody in the place can tell who is watching or how many. A watcher sees each player's address (`id@server`), handle, look and position, and every wave: treat that as public. A game whose players shouldn't be seen by strangers keeps watching off for its place.
+
+Turning it off and capping it:
+- **For one place:** its place list says `"watch": false`. Watch requests get `watching is off for this place`.
+- **For the whole relay:** `--no-watch` (`watch: false`).
+- **Caps:** at most 64 watchers per place (`--max-watchers`) and 4 per network address across all places (`--max-watchers-per-address`). Behind a proxy all watchers share its address: raise the cap or cap them in the proxy.
 

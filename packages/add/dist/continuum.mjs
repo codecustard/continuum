@@ -6055,10 +6055,10 @@ async function startRelay(opts = {}) {
     }
   }, beatMs) : void 0;
   beat?.unref?.();
-  wss.on("connection", (ws) => {
+  wss.on("connection", (ws, req) => {
     alive.set(ws, true);
     ws.on("pong", () => alive.set(ws, true));
-    const c = { ws, player: null, world: null, tokens: LIMITS2.msgsPerSecond, last: Date.now(), muted: /* @__PURE__ */ new Set() };
+    const c = { ws, player: null, world: null, tokens: LIMITS2.msgsPerSecond, last: Date.now(), muted: /* @__PURE__ */ new Set(), addr: req?.socket?.remoteAddress ?? "" };
     const fail2 = (why) => send(c, { t: "error", error: why });
     if (placeLists.size) {
       c.nonce = randomBytes(16).toString("base64url");
@@ -6091,8 +6091,12 @@ async function startRelay(opts = {}) {
         if (c.player) return fail2("a player connection cannot watch");
         const place = typeof m.place === "string" ? m.place : "";
         if (!placeLists.has(place)) return fail2("wrong-place");
+        if (placeLists.get(place).watch === false) return fail2("watching is off for this place");
         const set = watchers.get(place) ?? /* @__PURE__ */ new Set();
         if (set.size >= (opts.maxWatchers ?? 64)) return fail2("too many watchers");
+        let fromHere = 0;
+        for (const ws2 of watchers.values()) for (const w of ws2) if (w.addr === c.addr) fromHere++;
+        if (fromHere >= (opts.maxWatchersPerAddress ?? 4)) return fail2("too many watchers from your address");
         set.add(c);
         watchers.set(place, set);
         c.watch = place;
@@ -6137,8 +6141,8 @@ async function startRelay(opts = {}) {
           if (!verb) return fail2("act needs a verb");
           const target = typeof m.target === "string" && ID.test(m.target) ? m.target : null;
           const out = { t: "acted", id, verb, target, place: c.player.place };
-          const req = typeof m.req === "string" ? m.req.slice(0, 32) : void 0;
-          if (opts.bridge?.acted?.(c.world, c.player, { verb, target, seed: m.seed, result: m.result, req })) return;
+          const req2 = typeof m.req === "string" ? m.req.slice(0, 32) : void 0;
+          if (opts.bridge?.acted?.(c.world, c.player, { verb, target, seed: m.seed, result: m.result, req: req2 })) return;
           if (m.seed === "relay") {
             const seed2 = "r-" + randomBytes(8).toString("hex");
             const at = (/* @__PURE__ */ new Date()).toISOString();
@@ -6470,7 +6474,7 @@ var log = (s) => console.log((/* @__PURE__ */ new Date()).toISOString().slice(11
 async function relayMain(argv) {
   const f = flags(argv);
   const places = f.get("places") ? [JSON.parse(readFileSync4(f.get("places"), "utf8"))].flat() : void 0;
-  const relay = await startRelay({ port: Number(f.get("port") ?? process.env.PORT ?? 8787), staticDir: f.get("static"), places, logDropped: f.has("log-dropped"), watch: !f.has("no-watch"), maxWatchers: f.get("max-watchers") ? Number(f.get("max-watchers")) : void 0, allowLegacyJoin: f.has("allow-legacy-join"), modToken: process.env.RELAY_MOD_TOKEN, log });
+  const relay = await startRelay({ port: Number(f.get("port") ?? process.env.PORT ?? 8787), staticDir: f.get("static"), places, logDropped: f.has("log-dropped"), watch: !f.has("no-watch"), maxWatchers: f.get("max-watchers") ? Number(f.get("max-watchers")) : void 0, maxWatchersPerAddress: f.get("max-watchers-per-address") ? Number(f.get("max-watchers-per-address")) : void 0, allowLegacyJoin: f.has("allow-legacy-join"), modToken: process.env.RELAY_MOD_TOKEN, log });
   console.log(`relay on ws://127.0.0.1:${relay.port}${places ? `  (shared places: ${places.map((p) => p.place).join(", ")})` : ""}`);
   return relay;
 }

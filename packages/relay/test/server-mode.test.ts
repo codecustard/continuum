@@ -262,3 +262,33 @@ test('watch: a keyless connection sees visitors read-only, sends nothing, is nev
     w.ws.close();
   } finally { await off.close(); }
 });
+
+test('watch limits: a per-address cap across places, and a place list can turn watching off', async () => {
+  const ka = generateKeyPairSync('ed25519');
+  const OTHER = 'pixel-hop/world:the-street';
+  const list = [
+    { schema: 'continuum.place/0' as const, place: PLACE, servers: [{ name: 'birdpals', key: pub(ka) }] },
+    { schema: 'continuum.place/0' as const, place: OTHER, servers: [{ name: 'birdpals', key: pub(ka) }] },
+    { schema: 'continuum.place/0' as const, place: 'quiet/world:den', servers: [{ name: 'birdpals', key: pub(ka) }], watch: false },
+  ];
+  const shared = await startRelay({ places: list, maxWatchersPerAddress: 2 });
+  const open: ReturnType<typeof client>[] = [];
+  try {
+    for (const p of [PLACE, OTHER]) {
+      const w = client(shared.port); await w.open; open.push(w);
+      w.send({ t: 'watch', place: p });
+      assert.ok(await w.until((m) => m.t === 'watching'), `watching ${p}`);
+    }
+    const third = client(shared.port); await third.open; open.push(third);
+    third.send({ t: 'watch', place: PLACE });
+    assert.ok(await third.until((m) => m.t === 'error' && m.error === 'too many watchers from your address'), 'the cap counts every place');
+    open[0].ws.close();
+    await new Promise((r) => setTimeout(r, 100));
+    const again = client(shared.port); await again.open; open.push(again);
+    again.send({ t: 'watch', place: PLACE });
+    assert.ok(await again.until((m) => m.t === 'watching'), 'a closed watcher frees its slot');
+    const den = client(shared.port); await den.open; open.push(den);
+    den.send({ t: 'watch', place: 'quiet/world:den' });
+    assert.ok(await den.until((m) => m.t === 'error' && m.error === 'watching is off for this place'));
+  } finally { for (const w of open) w.ws.close(); await shared.close(); }
+});

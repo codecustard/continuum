@@ -11,11 +11,11 @@ const flags = (argv: string[]) => {
 };
 const log = (s: string) => console.log(new Date().toISOString().slice(11, 19), s);
 
-/** relay [--port 8787] [--places places.json] [--static dir] [--log-dropped] [--no-watch] [--max-watchers 64] [--allow-legacy-join] */
+/** relay [--port 8787] [--places places.json] [--static dir] [--log-dropped] [--no-watch] [--max-watchers 64] [--max-watchers-per-address 4] [--allow-legacy-join] */
 export async function relayMain(argv: string[]) {
   const f = flags(argv);
   const places = f.get('places') ? [JSON.parse(readFileSync(f.get('places')!, 'utf8'))].flat() : undefined;
-  const relay = await startRelay({ port: Number(f.get('port') ?? process.env.PORT ?? 8787), staticDir: f.get('static'), places, logDropped: f.has('log-dropped'), watch: !f.has('no-watch'), maxWatchers: f.get('max-watchers') ? Number(f.get('max-watchers')) : undefined, allowLegacyJoin: f.has('allow-legacy-join'), modToken: process.env.RELAY_MOD_TOKEN, log });
+  const relay = await startRelay({ port: Number(f.get('port') ?? process.env.PORT ?? 8787), staticDir: f.get('static'), places, logDropped: f.has('log-dropped'), watch: !f.has('no-watch'), maxWatchers: f.get('max-watchers') ? Number(f.get('max-watchers')) : undefined, maxWatchersPerAddress: f.get('max-watchers-per-address') ? Number(f.get('max-watchers-per-address')) : undefined, allowLegacyJoin: f.has('allow-legacy-join'), modToken: process.env.RELAY_MOD_TOKEN, log });
   console.log(`relay on ws://127.0.0.1:${relay.port}${places ? `  (shared places: ${places.map((p: any) => p.place).join(', ')})` : ''}`);
   return relay;
 }

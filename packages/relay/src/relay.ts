@@ -29,7 +29,7 @@ export type Pos = { x: number; y: number; z?: number };
 export type Look = { shape?: string; colors?: string[]; description?: string };
 export type Player = { id: string; handle: string; engine: string; look: Look; place: string | null; at: Pos | null };
 
-type Conn = { ws: WebSocket; player: Player | null; world: string | null; tokens: number; last: number; muted: Set<string>; srv?: Srv; queue?: Promise<void>; nonce?: string; watch?: string; watchVerbs?: string[] };
+type Conn = { ws: WebSocket; player: Player | null; world: string | null; tokens: number; last: number; muted: Set<string>; srv?: Srv; queue?: Promise<void>; nonce?: string; watch?: string; watchVerbs?: string[]; addr?: string };
 /** A game server in a shared place (server mode, draft 0010). Its players are keyed by their local id. */
 type Srv = { name: string; place: string; lastN: number; rules: string[]; joined: boolean; players: Map<string, Player> };
 /** What a local relay tells a bridge (the reference game server) about its own clients. */
@@ -104,6 +104,9 @@ export type RelayOptions = {
   watch?: boolean;
   /** Most watchers per place (default 64). */
   maxWatchers?: number;
+  /** Most watchers from one network address, across all places (default 4). Behind a proxy every watcher shares
+   *  the proxy's address: raise it, or put the cap in the proxy. */
+  maxWatchersPerAddress?: number;
   /** For a game server's own local relay: told about its clients, so it can carry them to a shared place. */
   bridge?: Bridge;
 };
@@ -282,10 +285,10 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
     }
   }, beatMs) : undefined;
   beat?.unref?.();
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
     alive.set(ws, true);
     ws.on('pong', () => alive.set(ws, true));
-    const c: Conn = { ws, player: null, world: null, tokens: LIMITS.msgsPerSecond, last: Date.now(), muted: new Set() };
+    const c: Conn = { ws, player: null, world: null, tokens: LIMITS.msgsPerSecond, last: Date.now(), muted: new Set(), addr: req?.socket?.remoteAddress ?? '' };
     const fail = (why: string) => send(c, { t: 'error', error: why });
     // server mode: every connection gets a nonce; a server's join signs it, so a captured join is useless elsewhere
     if (placeLists.size) { c.nonce = randomBytes(16).toString('base64url'); send(c, { t: 'hello', nonce: c.nonce }); }
@@ -320,8 +323,12 @@ export async function startRelay(opts: RelayOptions = {}): Promise<Relay> {
         if (c.player) return fail('a player connection cannot watch');
         const place = typeof m.place === 'string' ? m.place : '';
         if (!placeLists.has(place)) return fail('wrong-place');
+        if (placeLists.get(place)!.watch === false) return fail('watching is off for this place');
         const set = watchers.get(place) ?? new Set<Conn>();
         if (set.size >= (opts.maxWatchers ?? 64)) return fail('too many watchers');
+        let fromHere = 0;
+        for (const ws of watchers.values()) for (const w of ws) if (w.addr === c.addr) fromHere++;
+        if (fromHere >= (opts.maxWatchersPerAddress ?? 4)) return fail('too many watchers from your address');
         set.add(c); watchers.set(place, set); c.watch = place;
         c.watchVerbs = m.verbs === undefined ? ['wave'] : visitorRules(m.verbs);
         const here = [...(places.get(place) ?? [])].filter((o) => o.srv?.joined).flatMap((o) => [...o.srv!.players.values()].map((p) => playerOut(o.srv!, p)));
