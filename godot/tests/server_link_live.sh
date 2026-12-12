@@ -21,4 +21,9 @@ sleep 1
 gd=$!
 for _ in $(seq 1 300); do [ -f "$dir/restart" ] && break; sleep 0.1; done
 kill "$pid"; sleep 1; pid=$(relay)
+# then the relay freezes without closing anything (a stuck host), and comes back
+for _ in $(seq 1 400); do [ -f "$dir/restart-freeze" ] && break; sleep 0.1; done
+kill -STOP "$pid"
+for _ in $(seq 1 400); do [ -f "$dir/restart-thaw" ] && break; sleep 0.1; done
+kill -CONT "$pid"
 wait "$gd"

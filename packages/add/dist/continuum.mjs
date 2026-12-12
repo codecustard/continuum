@@ -5470,7 +5470,26 @@ async function startRelay(opts = {}) {
         return;
     }
   }
+  const alive = /* @__PURE__ */ new WeakMap();
+  const beatMs = opts.heartbeatMs ?? 1e4;
+  const beat = beatMs > 0 ? setInterval(() => {
+    for (const ws of wss.clients) {
+      if (alive.get(ws) === false) {
+        log2(`no answer to ping: dropping a connection`);
+        ws.terminate();
+        continue;
+      }
+      alive.set(ws, false);
+      try {
+        ws.ping();
+      } catch {
+      }
+    }
+  }, beatMs) : void 0;
+  beat?.unref?.();
   wss.on("connection", (ws) => {
+    alive.set(ws, true);
+    ws.on("pong", () => alive.set(ws, true));
     const c = { ws, player: null, world: null, tokens: LIMITS2.msgsPerSecond, last: Date.now(), muted: /* @__PURE__ */ new Set() };
     const fail2 = (why) => send(c, { t: "error", error: why });
     ws.on("message", (raw, isBinary) => {
@@ -5644,6 +5663,7 @@ async function startRelay(opts = {}) {
     },
     visitors,
     close: () => new Promise((ok) => {
+      if (beat) clearInterval(beat);
       for (const client of wss.clients) client.terminate();
       wss.close(() => server.close(() => ok()));
     })

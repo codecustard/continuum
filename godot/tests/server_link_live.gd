@@ -11,7 +11,7 @@ var args := {}
 var t := 0.0
 var phase := "start"
 var fails := 0
-var seen := {"a_welcome": 0, "b_welcome": 0, "b_entered": 0, "b_moved": 0, "b_last_at": {}, "b_waves": 0, "b_jumps": 0, "errors": [], "a_home": 0, "a_closed": -2}
+var seen := {"a_welcome": 0, "b_welcome": 0, "b_entered": 0, "b_moved": 0, "b_last_at": {}, "b_waves": 0, "b_jumps": 0, "errors": [], "a_home": 0, "a_closed": -2, "a_lost": 0, "b_lost": 0, "b_exited_lost": 0}
 
 
 func check(ok: bool, what: String) -> void:
@@ -27,6 +27,7 @@ func _initialize() -> void:
 	for l in [a, b]:
 		l.reconnect_min = 0.5
 		l.move_min_step = 0.0
+		l.heartbeat = 1.0   # a frozen relay is noticed in about two seconds
 		root.add_child(l)
 	a.welcome.connect(func(_m): seen.a_welcome += 1)
 	b.welcome.connect(func(_m): seen.b_welcome += 1)
@@ -36,7 +37,9 @@ func _initialize() -> void:
 	a.acted.connect(_a_acted)
 	a.relay_error.connect(func(m): seen.errors.append(m.error))
 	b.relay_error.connect(func(m): seen.errors.append(m.error))
-	a.disconnected.connect(func(c): seen.a_closed = c)
+	a.disconnected.connect(func(c): seen.a_closed = c; seen.a_lost += 1)
+	b.disconnected.connect(func(_c): seen.b_lost += 1)
+	b.exited.connect(func(m): seen.b_exited_lost += 1 if m.get("lost", false) else 0)
 	var place: String = args.get("place", "suikoi/world:the-pond")
 	check(a.start(args.relay, place, "gd-a", ContinuumServer.read_key_file(args["key-a"]), ["wave", "jump"]), "link a starts")
 	check(b.start(args.relay, place, "gd-b", ContinuumServer.read_key_file(args["key-b"]), ["wave"]), "link b starts (visitors may only wave)")
@@ -97,6 +100,21 @@ func _process(delta: float) -> bool:
 			if seen.a_welcome >= 2 and seen.b_welcome >= 2 and seen.b_entered >= 2 or t > 20.0:
 				check(seen.a_welcome == 2 and seen.b_welcome == 2, "both links reconnected after the relay restarted")
 				check(seen.b_entered >= 2, "a's player was sent again after the reconnect")
+				seen.a_lost = 0
+				seen.b_lost = 0
+				FileAccess.open(args.marker + "-freeze", FileAccess.WRITE).store_string("freeze")
+				phase = "freeze"
+				t = 0.0
+		"freeze":   # the relay is stopped (SIGSTOP): it never closes, it just stops answering
+			if seen.a_lost >= 1 and seen.b_lost >= 1 and seen.b_exited_lost >= 1 or t > 15.0:
+				check(seen.a_lost == 1 and seen.b_lost == 1, "both links noticed the frozen relay, and said so once (%d, %d)" % [seen.a_lost, seen.b_lost])
+				check(seen.b_exited_lost >= 1, "b's visitor from a left when the line was lost (no frozen visitor)")
+				FileAccess.open(args.marker + "-thaw", FileAccess.WRITE).store_string("thaw")
+				phase = "thaw"
+				t = 0.0
+		"thaw":
+			if seen.a_welcome >= 3 and seen.b_welcome >= 3 or t > 25.0:
+				check(seen.a_welcome == 3 and seen.b_welcome == 3, "both links came back after the relay thawed (%d, %d)" % [seen.a_welcome, seen.b_welcome])
 				seen.a_closed = -2
 				a.stop()
 				phase = "stop"
@@ -108,7 +126,7 @@ func _process(delta: float) -> bool:
 				b.stop()
 				print("%d failed" % fails)
 				quit(1 if fails else 0)
-	if t > 30.0:
+	if t > 40.0:
 		check(false, "timed out in phase " + phase)
 		quit(1)
 	return false
