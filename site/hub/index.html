@@ -113,6 +113,28 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0;font-s
 select,.go input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 15px 'Inter Tight';padding:4px 10px}
 .go{display:flex;gap:8px;align-items:center}.go input{width:110px}
 .dlg .pic{align-self:start}.try{position:relative;aspect-ratio:1;background:#fff;border-radius:12px;overflow:hidden}.try img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+
+.logo .sub{font-weight:500;color:var(--soft)}
+header .search{max-width:440px}
+.intro{display:grid;gap:14px;padding-top:24px}.intro h1{font-size:clamp(36px,5vw,52px);letter-spacing:-.035em}.intro .lead{font-size:18px;color:var(--soft);max-width:60ch}
+.intro .chips{margin-top:14px}
+.cols{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;margin-top:-16px}
+.pieces{flex:999 1 620px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.side{flex:1 1 290px;display:flex;flex-direction:column;gap:16px}
+.pc{display:flex;flex-direction:column;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.pc .th{position:relative;height:150px;border:0;padding:0;cursor:pointer;display:grid;place-items:center;overflow:hidden;width:100%}
+.pc .th svg{max-width:100%;max-height:150px}.pc .th img{width:100%;height:100%;object-fit:cover}
+.pc .tag{position:absolute;top:10px;left:10px;background:#ffffffee;color:#1B2230;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.pc .in{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}.pc h3{font-size:17px}
+.pc .blurb{font-size:14px;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.pc .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--soft)}
+.pc .ft button{border:0;background:none;font:600 14px 'Inter Tight';color:var(--koi);cursor:pointer;min-height:44px;padding:0 4px}
+.panel{background:var(--card);border-radius:16px;padding:22px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:10px}.panel h2{font-size:18px}.panel p{font-size:14px;color:var(--soft)}
+.panel.dark{background:var(--forest);color:#E6EAF0;box-shadow:none}.panel.dark p{color:#B8C1CF}
+.panel.line{background:transparent}.panel a{font-weight:600;font-size:14px}
+.cmd{min-height:0;padding:14px!important;font-size:12.5px!important}
+.glist{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}.glist li{display:flex;justify-content:space-between;gap:10px}.glist a{color:var(--ink);text-decoration:none}.glist a:hover{color:var(--koi)}.glist span{color:var(--soft)}
+.side .make{flex:none;border-radius:16px;padding:22px}
 @media(max-width:820px){.two,.dlg{grid-template-columns:1fr}}
 @media(max-width:600px){header nav{order:3}.wrap{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -120,13 +142,36 @@ select,.go input{min-height:44px;border:1px solid var(--line);border-radius:10px
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="13" r="7" fill="none" stroke="#D9481F" stroke-width="2.2"/></svg>Continuum</a>
-  <nav aria-label="Main"><a href="../story/">Why Continuum</a><a href="#games">Games</a><a href="#worlds">Worlds</a><a href="#chars">Characters &amp; creatures</a><a href="#things">Things</a><a href="#runs">Runs</a><a href="#dev">Developers</a><a href="record.html">Look up a record</a></nav>
+  <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="13" r="7" fill="none" stroke="#D9481F" stroke-width="2.2"/></svg>Continuum <span class="sub">Hub</span></a>
   <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="position:absolute;left:-9999px">Search</span><input id="q" type="search" placeholder="Search worlds, things and games"></label>
-  <a class="btn koi" href="#make">Make a world</a>
+  <nav aria-label="Main"><a href="#make">Make a world</a><a href="#dev">Add your game</a><a href="record.html">Look up a record</a><a href="../">About</a></nav>
 </div></header>
 
 <main class="wrap" id="top">
+<section class="intro" aria-labelledby="hubH">
+  <h1 id="hubH">Pieces from every game.</h1>
+  <p class="lead">Worlds, creatures, runs and packs that games have published. Open one to see it drawn, check its license, and bring it into your own game.</p>
+  <div class="chips" role="group" aria-label="Show" id="kinds"></div>
+</section>
+<div class="cols">
+  <div class="pieces" id="all" aria-live="polite"></div>
+  <aside class="side">
+    <section class="panel dark" aria-labelledby="useH"><h2 id="useH">Use a piece in your game</h2><p>Checks the license, pins the version, saves art and credit.</p><pre class="cmd">npx -y github:codecustard/continuum \
+  add &lt;ref&gt; --as foe</pre><p class="small" style="color:#A3ADBD">Open any piece for its exact command.</p></section>
+    <section class="panel" aria-labelledby="gamesH"><h2 id="gamesH">Games here</h2><ul class="glist" id="glist"></ul><div class="chips" id="readers" style="margin-top:12px"></div></section>
+      <section class="make" id="make" aria-labelledby="mk">
+    <h2 id="mk" style="font-size:19px">Make a world</h2>
+    <p>Describe a place. Your agent builds it, checks it, and any game here can load it, each drawn its own way.</p>
+    <label for="desc">Describe your place</label>
+    <textarea id="desc">A frozen harbor with fishing holes in the ice and a lighthouse that hums at night</textarea>
+    <button class="btn koi" id="build">Copy the prompt for your agent</button>
+    <div class="out" id="buildOut" role="status"></div>
+    <p class="small" style="color:#A3ADBD">Works with any coding agent. It follows the make-a-world skill, validates the record and can publish it.</p>
+  </section>
+    <section class="panel line" aria-labelledby="pubH"><h2 id="pubH">Publish yours</h2><p>List your records in a feed once; new ones show up here on their own.</p><a href="https://github.com/codecustard/continuum/blob/main/docs/feeds.md">How feeds work</a></section>
+  </aside>
+</div>
+<div id="legacy" hidden>
 <section class="feat" aria-labelledby="featName">
   <div class="box">
     <svg viewBox="0 0 760 300" role="img" aria-label="The Lantern Mine: a timber mine entrance in a hillside, lanterns, an ore cart on rails">
@@ -139,21 +184,12 @@ select,.go input{min-height:44px;border:1px solid var(--line);border-radius:10px
     </svg>
     <div class="in" id="feat"></div>
   </div>
-  <aside class="make" id="make" aria-labelledby="mk">
-    <h2 id="mk">Make a world</h2>
-    <p>Describe a place. Your agent builds it, checks it, and any game here can load it, each drawn its own way.</p>
-    <label for="desc">Describe your place</label>
-    <textarea id="desc">A frozen harbor with fishing holes in the ice and a lighthouse that hums at night</textarea>
-    <button class="btn koi" id="build" style="border-radius:14px">Copy the prompt for your agent</button>
-    <div class="out" id="buildOut" role="status"></div>
-    <p class="small" style="color:#CFE0D6">Works with any coding agent. It follows the make-a-world skill, validates the record and can publish it.</p>
-  </aside>
+
 </section>
 
 <section id="games" aria-labelledby="gH">
   <div class="head"><h2 id="gH">Games</h2><p class="small">Newest first. A game gets a page here as soon as it publishes its first record.</p></div>
   <div class="grid gcards" id="gameCards"></div>
-  <div class="chips" id="readers" style="margin-top:14px"></div>
 </section>
 
 <section id="chars" aria-labelledby="cH" hidden>
@@ -180,6 +216,7 @@ select,.go input{min-height:44px;border:1px solid var(--line);border-radius:10px
 
 
 
+</div>
 <section id="dev" class="dev" aria-labelledby="dH">
   <div class="two">
     <div style="display:grid;gap:14px;align-content:start">
@@ -384,6 +421,35 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   $('#crFilters').onchange = (e) => { const f = e.target.closest('[data-cf]'); if (f) { cf[f.dataset.cf] = f.value; drawChars(); } };
   document.addEventListener('click', (e) => { const c = e.target.closest('[data-crew]'); if (c) showCrew(c.dataset.crew); const u = e.target.closest('[data-useset]'); if (u) useSet(u.dataset.useset); });
   drawChars();
+
+  // one grid of every piece, by kind (the old per-kind sections stay in #legacy for their game pages and dialogs)
+  const KINDS = [['all', 'All'], ['world', 'Worlds'], ['thing', 'Things'], ['creature', 'Creatures'], ['run', 'Runs'], ['pack', 'Packs'], ['takeout', 'Take-outs']];
+  const TAG = { world: 'World', thing: 'Thing', creature: 'Creature', run: 'Run', pack: 'Pack', takeout: 'Take-out' };
+  const TINT = { world: '#DCE6DE', thing: '#DCE3EE', creature: '#F3E2D3', run: '#F6E3B4', pack: '#F6D5DE', takeout: '#CFE3EE' };
+  const kindOf = (r) => isCreature(r) ? 'creature' : r.kind;
+  const seenAll = new Set();
+  const pieces = recs.map((r, i) => ({ r, i })).filter(({ r }) => TAG[kindOf(r)] && r.latest !== false && !r.chunk_of && !(r.game === 'hiili' && r.name === 'Little lighthouse'))
+    .filter(({ r }) => { const k = kindOf(r) + '|' + r.game + '|' + r.name; return seenAll.has(k) ? false : (seenAll.add(k), true); });
+  let kind = 'all';
+  const thumb = (r) => {
+    if (r.kind === 'pack' && r.pack) return `<div class="crew" style="width:100%;height:100%">${crewPics(r, 4)}</div>`;
+    if (r.kind === 'run' && r.run?.foes?.length) return `<div class="foeart" style="justify-content:center;padding:10px">${r.run.foes.slice(0, 6).map((x) => `<img alt="" src="${esc(x.art)}" loading="lazy">`).join('')}</div>`;
+    return pic(r);
+  };
+  const drawKinds = () => { $('#kinds').innerHTML = KINDS.filter(([k]) => k === 'all' || pieces.some(({ r }) => kindOf(r) === k)).map(([k, l]) => `<button class="chip" aria-pressed="${k === kind}" data-kind="${k}">${l}</button>`).join(''); };
+  const drawAll = () => {
+    const list = pieces.filter(({ r }) => (kind === 'all' || kindOf(r) === kind) && match(r));
+    $('#all').innerHTML = list.map(({ r, i }) => `<article class="pc">
+      <button class="th" data-open="${i}" style="background:${TINT[kindOf(r)]}" aria-label="Open ${esc(r.name)}">${thumb(r)}<span class="tag">${TAG[kindOf(r)]}</span></button>
+      <div class="in"><h3>${esc(r.name)}</h3><p class="small">${esc(GAME[r.game] ?? r.game)}${GI[r.game]?.outside ? ' · outside game' : ''}</p>
+        <p class="blurb">${esc(r.summary ?? r.thing?.description ?? r.pack?.blurb ?? (r.run ? 'Boss: ' + r.run.boss : ''))}</p>
+        <div class="ft"><span>${esc(r.license ?? 'No license: ask first')}</span><button data-open="${i}">Open</button></div></div></article>`).join('') || '<p class="empty">Nothing matches. Try another word.</p>';
+  };
+  $('#kinds').onclick = (e) => { const k = e.target.closest('[data-kind]'); if (k) { kind = k.dataset.kind; drawKinds(); drawAll(); } };
+  $('#q').addEventListener('input', drawAll);
+  const total = (g) => Object.values(g.counts ?? {}).reduce((a, b) => a + b, 0);
+  $('#glist').innerHTML = (H.games ?? []).slice().sort((a, b) => total(b) - total(a)).map((g) => `<li><a href="#game-${esc(g.game)}">${esc(g.name)}</a><span>${total(g)}</span></li>`).join('');
+  drawKinds(); drawAll();
 
   const byRef = new Map(recs.map((r) => [r.ref, r]).concat(recs.filter((r) => r.walrus).map((r) => [r.walrus, r])));
   const open = (i) => {
