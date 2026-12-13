@@ -6,7 +6,7 @@ Status: **parked: no game needs it yet** (2026-12-03). The hub's Collections sec
 Continuum has single records (worlds, things, runs) and a flat catalog. Three things are missing:
 
 1. **No way to say "these belong together."** A pack of hats, a cast of characters or a curated shelf on the hub is just a list someone keeps in their head or in a website's code.
-2. **Existing chain collections are invisible.** Sets like Motoko Ghosts (10,000 items on ICP) already have art, owners and communities, but nothing in Continuum can point at one of them, say what it is in shared words, or tell a game where its art lives.
+2. **Existing chain collections are invisible.** Sets of thousands of items on Sui or ICP already have art, owners and communities, but nothing in Continuum can point at one of them, say what it is in shared words, or tell a game where its art lives.
 3. **No place to say who made a set.** Credit and a link back to the source should travel with every item.
 
 ## Change
@@ -42,25 +42,25 @@ Instead of listing 10,000 refs, a collection record can describe a set that alre
 {
   "kind": "collection",
   "game": "continuum-hub",
-  "id": "motoko-ghosts",
+  "id": "lantern-moths",
   "license": null,
   "body": {
-    "name": "Motoko Ghosts",
-    "summary": "10,000 ghosts, the Motoko language mascot. Art by Jon Ball (Poked Studio).",
+    "name": "Lantern Moths",
+    "summary": "5,000 glowing moths. Art by an example artist.",
     "wraps": {
       "chain": "icp",
       "standard": "ext",
-      "canister": "oeee4-qaaaa-aaaak-qaaeq-cai",
-      "count": 10000,
+      "canister": "<canister-id>",
+      "count": 5000,
       "art": "https://{canister}.raw.icp0.io/?tokenid={tokenid}",
       "artType": "image/svg+xml"
     },
-    "each": { "is": "motoko-ghosts/ghost", "like": "creature", "name": "Motoko Ghost #{n}" },
+    "each": { "is": "lantern-moths/moth", "like": "creature", "name": "Lantern Moth #{n}" },
     "layers": {
-      "item-back": "back item", "body-back": "body", "body-front": "body",
+      "wings-back": "wings", "body": "body", "glow": "glow",
       "eyes": "eyes", "item-front": "held item"
     },
-    "rights": { "holder": "Motoko DAO", "contact": "https://linktr.ee/motoko0_0" }
+    "rights": { "holder": "Example Studio", "contact": "https://example.com/lantern-moths" }
   }
 }
 ```
@@ -86,16 +86,16 @@ Most collections change rarely, so versioned records (section 1) are enough. For
 
 Neither is built until a game asks for a live list.
 
-## Worked examples (checked Dec 2, 2026)
-All three are older ICP sets on the EXT standard (all four canisters answer `extensions() = ["@ext/common", "@ext/nonfungible"]`). None stores metadata on chain (`getTokens` metadata is empty), so traits come from the art itself. None lists a license.
+## Worked examples (made up)
+Three invented sets, showing what each shape gives a game. Real sets usually store no metadata on chain and list no license, so traits come from the art and `license` stays `null`.
 
-| Set | Canister | Items | Art | What a game gets | Art by |
-|---|---|---|---|---|---|
-| Motoko Ghosts | `oeee4-qaaaa-aaaak-qaaeq-cai` | 10,000 | layered SVG (back item, body, eyes, held item) | a ghost character; held items as separate things via `layers` | Jon Ball (Poked Studio), commissioned by DFINITY; governed by the Motoko DAO |
-| Party Hats | `gq5kt-4iaaa-aaaal-qdhuq-cai` | 10,000 | SVG with named layers (`Background__White_Bg`, `Glow__Blue_Gl`, `Phat__Yellow_Ph`, `Border__Grey_B`, `Emblem__Half_Heart_Em`) | a hat any character can wear: draw only the `Phat` + `Emblem` layers, `is: party-hats/hat`, `like: item` | Runnico, for the Party project |
-| PokedBots | `bzsui-sqaaa-aaaah-qce2a-cai` (gen 1) · `jv55j-riaaa-aaaal-abvnq-cai` (Mutant Army, gen 2) | 10,000 · 500 | gen 1: SVG pointing at an image in an asset canister; gen 2: 2480×3508 renders from Blender | a robot character; gen 2 comes from 3D models, so a `model` component is possible if the artist publishes them | Jon Ball (Poked Studio) |
+| Set | Chain, standard | Items | Art | What a game gets |
+|---|---|---|---|---|
+| Lantern Moths | ICP, EXT | 5,000 | layered SVG (wings, body, glow, eyes, held item) | a moth creature; held items as separate things via `layers` |
+| Paper Hats | ICP, ICRC-7 | 2,000 | SVG with named layers (`Background__Sky`, `Hat__Red`, `Badge__Star`) | a hat any character can wear: draw only the `Hat` + `Badge` layers, `is: paper-hats/hat`, `like: item` |
+| Tin Bots | Sui objects | 800 | PNG renders of 3D models | a robot character; a `model` component is possible if the artist publishes the models |
 
-Party Hats show the point of `layers`: the trait names are the layer ids, so the record can say "the hat is the `Phat__*` layer" and any game can put that hat on its own character, a Motoko Ghost included.
+Paper Hats show the point of `layers`: the trait names are the layer ids, so the record can say "the hat is the `Hat__*` layer" and any game can put that hat on its own character, a Lantern Moth included.
 
 ## Compatibility
 - Old records read the same; `collection` is a new kind, so engines that don't know it skip it (they already skip unknown kinds).

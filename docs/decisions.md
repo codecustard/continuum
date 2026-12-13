@@ -52,7 +52,7 @@ After an architecture audit (private), the fix-now list. Each step went through 
 
 ## 2026-12-02
 
-- **Collections on the hub** (Motoko Ghosts, Party Hats, PokedBots, from ICP canisters; art shown from the chain's gateway). Kept as a hub feature after 0008 was parked.
+- **Collections on the hub** (three existing ICP sets; art shown from the chain's gateway). Kept as a hub feature after 0008 was parked; removed Dec 12.
 - **Game pages on the hub:** each game's records listed live from Sui ContentRef events plus the catalog, with a "use in my game" panel and a ready-made agent prompt.
 - **The hub is public** (`site/hub/`): worlds, things taken home, runs, games, and a developer section.
 - **Improve loop** (`evals/loop/`, skill `run-the-loop`): fresh agents do outside-style tasks with only the repo; hidden checks grade them; their friction reports drive fixes. Run on request, not nightly.
