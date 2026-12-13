@@ -10,52 +10,52 @@
 <title>Why Continuum: Games That Add Up</title>
 <meta name="claude:search" content="A long-form essay page about games that build on each other: how a 2021 mind map called Playerspace became Continuum, an open standard for sharing game objects with credit. Read it top to bottom; it shows the original 2021 mind-map screenshots and two diagrams comparing game links to web backlinks, YouTube collabs and Twitch raids. Green and white, rounded headings, like a blog post or manifesto.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Same look as the hub: forest #17302A, meadow #EEF4E8, pond blue #2E8BC0, koi orange #F2643A; Fredoka titles, Nunito text.
+/* Same look as the hub: cool paper #F4F5F7, ink navy #1B2230, koi orange #D9481F; Inter Tight, IBM Plex Mono for code.
    One long read: a narrow column, the 2021 screenshots as framed exhibits, the two diagrams redrawn in the hub palette. */
 :root{color-scheme:light dark;
- --bg:light-dark(#EEF4E8,#0F1C17);--card:light-dark(#FFFFFF,#18291F);--ink:light-dark(#17302A,#E7F2E4);--soft:light-dark(#4A6159,#A2B8A8);
- --line:light-dark(#C9D8BF,#2C4436);--pill:light-dark(#E2EED8,#22382B);--forest:#17302A;--blue:#2E8BC0;--koi:#F2643A;
- --tint:light-dark(#FDE7DE,#3A2219)}
+ --bg:light-dark(#F4F5F7,#10141C);--card:light-dark(#FFFFFF,#171D29);--ink:light-dark(#1B2230,#E6EAF0);--soft:light-dark(#4A5465,#A3ADBD);
+ --line:light-dark(#E1E4EA,#262E3C);--pill:light-dark(#EEF0F4,#202837);--forest:#141A26;--blue:#1B2230;--koi:#D9481F;
+ --tint:light-dark(#FBE6DE,#33211C)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:Fredoka,system-ui,sans-serif;line-height:1.12;text-wrap:balance;margin:0}
-h1{font-size:clamp(34px,5.4vw,52px);font-weight:700}
-h2{font-size:clamp(24px,3.2vw,30px);font-weight:600;margin-top:56px;margin-bottom:14px}
-a{color:light-dark(#1C5F8C,#7cc0ee)}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 'Inter Tight',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Inter Tight',system-ui,sans-serif;line-height:1.1;letter-spacing:-.025em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,52px);font-weight:700;letter-spacing:-.035em}
+h2{font-size:clamp(24px,3.2vw,30px);font-weight:700;margin-top:56px;margin-bottom:14px}
+a{color:light-dark(#B83A15,#FF8A63)}
 a:focus-visible{outline:3px solid var(--koi);outline-offset:2px}
-header{background:var(--forest);color:#F4F8EF;position:sticky;top:0;z-index:5}
+header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 header .wrap{max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
-.logo{display:flex;align-items:center;gap:10px;font:700 24px Fredoka;color:#F4F8EF;text-decoration:none}
-header nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}header nav a{color:#F4F8EF;text-decoration:none}
-header nav a[aria-current]{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--koi);text-decoration-thickness:3px}
+.logo{display:flex;align-items:center;gap:10px;font:700 19px 'Inter Tight';color:var(--ink);text-decoration:none}
+header nav{display:flex;flex-wrap:wrap;gap:4px 22px;font-weight:500}header nav a{color:var(--soft);text-decoration:none}header nav a:hover{color:var(--ink)}
+header nav a[aria-current]{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--koi);text-decoration-thickness:2px;color:var(--ink)}
 article{max-width:720px;margin:0 auto;padding:48px 24px 80px}
-.lede{font:600 clamp(22px,3vw,27px)/1.35 Fredoka,system-ui,sans-serif;margin:22px 0 8px}
-.by{color:var(--soft);font-weight:700;font-size:15px;margin:10px 0 28px}
+.lede{font:600 clamp(21px,2.8vw,25px)/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:-.015em;margin:22px 0 8px}
+.by{color:var(--soft);font-weight:500;font-size:15px;margin:10px 0 28px}
 p{margin:0 0 18px}
 ul,ol{padding-left:24px;margin:0 0 20px}li{margin-bottom:10px}
-strong{font-weight:800}
+strong{font-weight:700}
 figure{margin:28px 0 30px}
 figure.shot{margin-inline:-8px}
-figure.shot img{display:block;width:100%;height:auto;border-radius:14px;border:2px solid var(--line);background:#FAFAF7}
-figure.diagram{background:var(--card);border-radius:20px;padding:18px 18px 8px;box-shadow:0 2px 0 var(--line)}
+figure.shot img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#FAFAF7}
+figure.diagram{background:var(--card);border-radius:16px;padding:18px 18px 8px;box-shadow:inset 0 0 0 1px var(--line)}
 figure svg{display:block;width:100%;height:auto}
 figcaption{color:var(--soft);font-size:15px;margin-top:10px;font-style:italic}
 .wide{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:16px;margin:8px 0 24px;background:var(--card);border-radius:14px;overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:8px 0 24px;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font:600 16px Fredoka,system-ui,sans-serif}
-td:first-child{font-weight:800}
+th{font:600 15px 'Inter Tight',system-ui,sans-serif;color:var(--soft)}
+td:first-child{font-weight:600}
 th:last-child,td:last-child{background:var(--tint)}
-.end{margin-top:40px;padding:24px 26px;background:var(--forest);color:#F4F8EF;border-radius:22px}
-.end p{margin:0 0 12px}.end a{color:#9fd6f7}
+.end{margin-top:40px;padding:26px 28px;background:var(--forest);color:#E6EAF0;border-radius:16px}
+.end p{margin:0 0 12px}.end a{color:#FF8A63}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:999px;font:800 16px Nunito;text-decoration:none;background:var(--koi);color:#1B0F0A}
-.btn.ghost{background:transparent;color:#F4F8EF;border:2px solid #F4F8EF}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:10px;font:600 15px 'Inter Tight';text-decoration:none;background:var(--koi);color:#fff}
+.btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px #3A4558}
 /* diagram colours */
-.d-edge{stroke:light-dark(#8AA595,#5F7C6C)}.d-fill-edge{fill:light-dark(#8AA595,#5F7C6C)}
-.d-box{fill:none;stroke:light-dark(#8AA595,#5F7C6C);stroke-width:1.25}
+.d-edge{stroke:light-dark(#9AA3B2,#5B6578)}.d-fill-edge{fill:light-dark(#9AA3B2,#5B6578)}
+.d-box{fill:none;stroke:light-dark(#9AA3B2,#5B6578);stroke-width:1.25}
 .d-hot{fill:var(--tint);stroke:var(--koi);stroke-width:2}
 .d-ink{fill:var(--ink)}.d-soft{fill:var(--soft)}
 @media(max-width:600px){figure.diagram svg{min-width:600px}body{font-size:17px}header .wrap{padding:10px 16px}article{padding:32px 16px 64px}figure.shot{margin-inline:0}}
@@ -64,7 +64,7 @@ th:last-child,td:last-child{background:var(--tint)}
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="../"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#2E8BC0"/><path d="M6 20c5-5 17-5 22 0" stroke="#F4F8EF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="12" r="3" fill="#F2643A"/></svg>Continuum</a>
+  <a class="logo" href="../"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="13" r="7" fill="none" stroke="#D9481F" stroke-width="2.2"/></svg>Continuum</a>
   <nav aria-label="Main"><a href="./" aria-current="page">Why Continuum</a><a href="../hub/">Hub</a><a href="../portals/">Demo</a><a href="https://github.com/codecustard/continuum">GitHub</a></nav>
 </div></header>
 
@@ -114,9 +114,9 @@ th:last-child,td:last-child{background:var(--tint)}
 <h2>Every medium that grew had links. Games only link out.</h2>
 <p>The web, YouTube and Twitch each found a way for independent creators to send audiences to each other. That link is why they snowball. Games have socials, but those are word of mouth: Discord, trailers and streams point at a game from outside it. A backlink lives inside the page, a collab inside the video, a raid inside the stream. Games have no link inside the medium itself.</p>
 <figure class="diagram wide">
-<svg viewBox="0 0 760 392" role="img" aria-label="Games get the link that the web, YouTube and Twitch already have" font-size="13" font-family="Nunito, system-ui, sans-serif">
+<svg viewBox="0 0 760 392" role="img" aria-label="Games get the link that the web, YouTube and Twitch already have" font-size="13" font-family="'Inter Tight', system-ui, sans-serif">
 <defs><marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill-edge"/></marker></defs>
-<text x="24" y="34" font-size="16" font-weight="700" class="d-ink" font-family="Fredoka, system-ui, sans-serif">Games get the link that the web, YouTube and Twitch already have</text>
+<text x="24" y="34" font-size="16" font-weight="700" class="d-ink" font-family="'Inter Tight', system-ui, sans-serif">Games get the link that the web, YouTube and Twitch already have</text>
 <text x="24" y="80" font-size="12" class="d-soft">What you make</text><text x="264" y="80" font-size="12" class="d-soft">The link</text><text x="520" y="80" font-size="12" class="d-soft">What flows back</text>
 <g>
 <rect x="24" y="96" width="200" height="56" rx="8" class="d-box"/><rect x="264" y="96" width="216" height="56" rx="8" class="d-box"/><rect x="520" y="96" width="216" height="56" rx="8" class="d-box"/>
@@ -165,9 +165,9 @@ th:last-child,td:last-child{background:var(--tint)}
 </ol>
 <p>No shared economy, no required art style, no trust rules. Each game renders objects its own way, as the 2021 Playerspace file did: a shooter can load a platformer level and draw it in 3D. Each game decides how much to trust what comes in.</p>
 <figure class="diagram wide">
-<svg viewBox="0 0 760 324" role="img" aria-label="Every game that uses an object links back to where it came from" font-size="13" font-family="Nunito, system-ui, sans-serif">
+<svg viewBox="0 0 760 324" role="img" aria-label="Every game that uses an object links back to where it came from" font-size="13" font-family="'Inter Tight', system-ui, sans-serif">
 <defs><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-fill-edge"/></marker></defs>
-<text x="24" y="34" font-size="16" font-weight="700" class="d-ink" font-family="Fredoka, system-ui, sans-serif">Every game that uses an object links back to where it came from</text>
+<text x="24" y="34" font-size="16" font-weight="700" class="d-ink" font-family="'Inter Tight', system-ui, sans-serif">Every game that uses an object links back to where it came from</text>
 <g fill="none" class="d-edge" stroke-width="1.25"><path d="M470 112L262 140" marker-end="url(#arB)"/><path d="M470 192L262 160" marker-end="url(#arB)"/><path d="M470 272L262 180" marker-end="url(#arB)"/></g>
 <text x="365" y="76" text-anchor="middle" font-size="12" class="d-soft">each use = a link back</text>
 <rect x="40" y="124" width="220" height="72" rx="8" class="d-hot"/>
