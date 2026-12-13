@@ -1,0 +1,11 @@
+{
+  "about": "Made-up example data for examples/sources/lantern-shop.source.json: a pretend game's published item list.",
+  "items": [
+    { "key": "paper-lantern", "label": "Paper lantern", "kind": "light", "weight": "120 g", "price": 4, "note": "Folds flat." },
+    { "key": "brass-lantern", "label": "Brass lantern", "kind": "light", "weight": "900 g", "price": 18 },
+    { "key": "oil-flask", "label": "Oil flask", "kind": "supply", "weight": "300 g", "price": 2 },
+    { "key": "wick-bundle", "label": "Bundle of wicks", "kind": "supply", "weight": "40 g", "price": 1 },
+    { "key": "shop-sign", "label": "Hanging shop sign", "kind": "fixture", "weight": "2500 g", "price": 0 },
+    { "key": "old-lantern", "label": "Old lantern", "kind": "light", "weight": "800 g", "copy-from": "brass-lantern" }
+  ]
+}

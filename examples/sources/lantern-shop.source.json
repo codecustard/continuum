@@ -1,0 +1,29 @@
+{
+  "source": "continuum.source/0",
+  "game": "lantern-shop",
+  "name": "Lantern Shop (example)",
+  "author": "continuum-examples",
+  "license": "CC0-1.0",
+  "rating": "everyone",
+  "credit": [
+    { "name": "Lantern Shop example data (made up for this repo), CC0-1.0", "role": "game data", "link": "https://github.com/codecustard/continuum" }
+  ],
+  "things": [
+    {
+      "id": "items",
+      "fetch": { "url": "https://raw.githubusercontent.com/codecustard/continuum/main/examples/sources/lantern-shop.data.json", "items": "items" },
+      "where": { "copy-from": "!" },
+      "feed": { "from": "kind", "map": { "light": "lights", "fixture": "fixtures" }, "default": "supplies" },
+      "id_from": "{key|slug}",
+      "name": "$label",
+      "is": "lantern-shop/{kind|slug}",
+      "like": { "from": "kind", "map": { "light": "light", "fixture": "sign" }, "default": "item" },
+      "description": { "cases": [
+        { "when": "note", "value": "A {kind} from the Lantern Shop. Weighs {weight}. {note}" },
+        { "value": "A {kind} from the Lantern Shop. Weighs {weight}." }
+      ] },
+      "components": { "lantern-shop/stats": { "weight_g": "$weight|number", "price": "$price" } },
+      "link": "https://raw.githubusercontent.com/codecustard/continuum/main/examples/sources/lantern-shop.data.json"
+    }
+  ]
+}
