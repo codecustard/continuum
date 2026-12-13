@@ -51,13 +51,25 @@ pre .c{color:#8b8f99}pre .k{color:#ff9d8f}pre .s{color:#b9e0a5}
 nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;padding:12px max(5vw,16px)}
 .mark{display:flex;align-items:center;gap:10px;font:700 19px "Inter Tight",sans-serif;text-decoration:none;margin-right:auto}
-.mark svg{width:26px;height:26px}
+.mark svg{width:26px;height:26px;flex:none}
 nav a.l{text-decoration:none;color:var(--muted);font-weight:500;padding:10px 2px}
 nav a.l:hover{color:var(--ink)}
 
 /* hero */
 .hero{padding-bottom:clamp(24px,3vw,40px)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 56px;align-items:end}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 56px;align-items:center}
+.hero{padding-top:clamp(40px,6vw,88px)}
+.eyebrow{font-size:14px;color:var(--muted);margin:0 0 18px}.hero .lede{margin-top:22px;max-width:52ch}.hero h1{max-width:12ch}
+.one{display:grid;gap:14px}
+.rec{background:var(--band);border-radius:16px;padding:20px 22px}.rec pre{background:none;padding:0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.rec .rh{display:flex;justify-content:space-between;color:#7F8A9C;font-size:12px;margin-bottom:8px}
+.three-up{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.three-up figure{margin:0;background:var(--soft);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.three-up figure>div{height:110px;border-radius:8px;display:grid;place-items:center}.three-up svg{max-width:100%}
+.three-up figcaption{font-size:13px;color:var(--muted);margin-top:8px}.cap{font-size:13.5px;color:var(--muted);margin:0}
+.strip{border-block:1px solid var(--line);background:var(--soft);margin-bottom:clamp(32px,5vw,64px)}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;padding:20px max(5vw,16px);font-size:15px;color:var(--muted)}
+.strip b{color:var(--ink)}.strip a{color:var(--hi);font-weight:600;text-decoration:none}
 .lede{font-size:clamp(17px,1.6vw,20px);color:var(--muted);margin:0}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
@@ -167,16 +179,32 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 </div></nav>
 
 <header class="band hero" id="top"><div class="wrap">
-  <h1>Games that build on each other.</h1>
   <div>
-    <p class="lede">Continuum is a small open format for game pieces: characters, items, places, whole worlds. Any game can show another game's pieces its own way, make new things from them, and credit where they came from. No permission or partnership needed.</p>
+    <p class="eyebrow">Open format · Draft v0 · MIT</p>
+    <h1>Games that build on each other.</h1>
+    <p class="lede">A small open format for game pieces: characters, items, places, whole worlds. Any game can show another game's pieces its own way, make new things from them, and credit where they came from. No permission or partnership needed.</p>
     <div class="ctas">
       <a class="btn p" href="https://github.com/codecustard/continuum/blob/main/docs/start.md">Start in one page</a>
-      <a class="btn" href="demo/">See the demo</a>
+      <a class="btn" href="hub/">Browse the hub</a>
     </div>
-    <p class="status"><b>Draft v0.</b> 18 published pieces from 7 games, three demo games drawing the same pond, readers in TypeScript, C++ and Godot. MIT licensed.</p>
+  </div>
+  <div class="one">
+    <div class="rec"><div class="rh"><span>suikoi · thing</span><span>CC-BY-4.0</span></div>
+<pre>{
+  <span class="k">"is"</span>: "suikoi/koi",
+  <span class="k">"like"</span>: "creature",
+  <span class="k">"name"</span>: "Showa",
+  <span class="k">"description"</span>: "Black, red and white."
+}</pre></div>
+    <div class="three-up">
+      <figure><div style="background:#BFE3F2"><svg width="80" height="40" viewBox="0 0 16 8" shape-rendering="crispEdges" role="img" aria-label="The koi as pixel art"><rect x="2" y="2" width="9" height="4" fill="#F4F1EC"/><rect x="4" y="2" width="3" height="2" fill="#D9481F"/><rect x="8" y="4" width="2" height="2" fill="#1B2230"/><rect x="11" y="1" width="2" height="2" fill="#D9481F"/><rect x="11" y="5" width="2" height="2" fill="#D9481F"/><rect x="3" y="3" width="1" height="1" fill="#1B2230"/></svg></div><figcaption>Side-scroller</figcaption></figure>
+      <figure><div style="background:#2E6E5C"><svg width="90" height="60" viewBox="0 0 90 60" role="img" aria-label="The koi from above"><ellipse cx="42" cy="30" rx="26" ry="11" fill="#F4F1EC"/><ellipse cx="34" cy="27" rx="8" ry="5" fill="#D9481F"/><ellipse cx="50" cy="33" rx="6" ry="4" fill="#1B2230"/><path d="M66 30 L82 20 L78 30 L82 40 Z" fill="#D9481F"/></svg></div><figcaption>Top-down pond</figcaption></figure>
+      <figure><div style="background:#1B2230"><svg width="90" height="70" viewBox="0 0 90 70" role="img" aria-label="The koi in 3D"><path d="M10 42 L45 24 L80 42 L45 60 Z" fill="#2B3546"/><ellipse cx="44" cy="38" rx="20" ry="9" fill="#F4F1EC"/><ellipse cx="38" cy="34" rx="7" ry="4" fill="#D9481F"/><ellipse cx="52" cy="40" rx="5" ry="3" fill="#141A26"/><path d="M62 38 L74 30 L72 38 L74 46 Z" fill="#D9481F"/></svg></div><figcaption>3D</figcaption></figure>
+    </div>
+    <p class="cap">One record, three games, three looks. Each game decides how a koi is drawn.</p>
   </div>
 </div></header>
+<div class="strip"><div class="wrap"><span><b>18</b> published pieces</span><span><b>7</b> games</span><span>Libraries in TypeScript, C++, C# and Godot</span><a href="demo/">Watch the demo</a></div></div>
 
 <section class="band vids" aria-label="Videos"><div class="wrap">
   <figure class="vid">
