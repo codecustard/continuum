@@ -28,6 +28,7 @@ Your user said something like **"Add Continuum to my game"** and gave you this r
 | Get their records listed in the catalog and hub without a PR per record | A feed next to their records, registered once ([docs/feeds.md](docs/feeds.md)): `npx … feed <folder>`, `write-feed.ts`, `ContinuumRecords.write_feed`, `continuum::write_feed` | none (each record validated when pulled) |
 | Bring records into THEIR game in one step (license check, pinned ref, art, credit, mapping stub) | `continuum add <ref> --as foe` (`packages/add`, also `npx -y github:codecustard/continuum`), MCP `add`, skill [use-continuum-records](.claude/skills/use-continuum-records/SKILL.md), Godot dock | none |
 | Make THEIR game composable, or compose content for a game (packs, runs, worlds from other games' records) | A game manifest `continuum.game.json` ([docs/games.md](docs/games.md)), checked with `bin/validate.ts`; skill [compose-for-a-game](.claude/skills/compose-for-a-game/SKILL.md) | none |
+| Read a game that publishes no records (its public API or data files) as records | A `continuum.source/0` mapping run by `packages/source` ([README](packages/source/README.md)); skill [add-an-open-data-source](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-an-open-data-source/SKILL.md) | none |
 | Make a world (no game needed) | [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md) skill | none (the skill runs the validator for you) |
 | Put their own stuff out (objects, levels, characters) for other games | Make `continuum.content/0` records, publish to Walrus ([docs/content.md](docs/content.md)) | **Publisher** (Reader, run on what you publish; `license` if you set one) |
 | Share outcomes (loot, catches, drops) every game agrees on | `continuum.roll/0` ([docs/roll.md](docs/roll.md)) | **Roller** (`hash`, `roll`, `takeout`) |
@@ -88,6 +89,7 @@ You don't have to write it by hand: `node packages/world/bin/validate.ts <file> 
 - [port-to-a-language](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/port-to-a-language/SKILL.md)
 - [propose-a-spec-change](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md)
 - [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
+- [add-an-open-data-source](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-an-open-data-source/SKILL.md)
 - [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
 - [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md): a world from a description, validated, previewed, optionally published
 - [run-the-loop](.claude/skills/run-the-loop/SKILL.md): improve this repo from evidence: outside-style tasks run by fresh agents, graded, fixed, rerun ([evals/loop](evals/loop/README.md))
