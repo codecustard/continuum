@@ -3,7 +3,7 @@ extends RefCounted
 ## What a place or thing says it is, read the same way as packages/world `meaning()` and the C++/C# ports
 ## (conformance section `meaning`). Use it before you draw: a tunnel gets rock, a room gets walls.
 ##   var m := ContinuumMeaning.of(place, world)   # world is optional (adds night words from its name)
-##   match m.setting: "underground", "indoor", "outdoor", "water", "sky", "unknown" (draw your default)
+##   match m.setting: "underground", "indoor", "outdoor", "water", "sky", "space", "unknown" (draw your default)
 ## Returns {setting, lit (true/false/null), night, props: [sorted words], like (or null), size_class (or null), suggests: [behavior words]}.
 ## Rules: docs/world.md#what-a-place-or-thing-is. Word lists: meaning_data.gd (generated). Presentation only.
 

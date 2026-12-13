@@ -199,9 +199,9 @@ function buildPlace() {
   S = SIZE_M[place.size] ?? 24;
   // ground and sky follow what the place says it is (meaning() via backdrop.js)
   const bd = backdropOf(place, session.world), setting = bd.stage, night = bd.night;
-  scene.background = new THREE.Color({ underground: '#1c1714', indoors: '#d9c3a0', underwater: '#0b4f8a' }[setting] ?? (night ? '#16224a' : '#9fc6d9'));
+  scene.background = new THREE.Color({ underground: '#1c1714', indoors: '#d9c3a0', underwater: '#0b4f8a', space: '#05070f' }[setting] ?? (night ? '#16224a' : '#9fc6d9'));
   scene.fog.color.copy(scene.background);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.6, S * 1.6), mat({ underground: '#5a4a3f', indoors: '#b9794a', underwater: '#e3c98f' }[setting] ?? (place.id === 'pond' ? '#6f9f60' : '#7fae6a')));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.6, S * 1.6), mat({ underground: '#5a4a3f', indoors: '#b9794a', underwater: '#e3c98f', space: '#2b3546' }[setting] ?? (place.id === 'pond' ? '#6f9f60' : '#7fae6a')));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.name = 'ground';

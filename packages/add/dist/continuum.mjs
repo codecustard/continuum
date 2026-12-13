@@ -4916,19 +4916,21 @@ var meaning_default = {
     indoor: ["room", "rooms", "hall", "hallway", "corridor", "chamber", "shop", "store", "house", "inn", "tavern", "kitchen", "library", "attic", "interior", "stair", "stairs", "staircase", "stairwell", "office", "classroom", "bedroom", "cabin", "temple", "church", "museum", "lobby", "barn", "greenhouse", "workshop", "bakery", "lighthouse", "tower", "castle"],
     water: ["pond", "lake", "sea", "ocean", "river", "stream", "lagoon", "reef", "seabed", "seafloor", "waterhole", "pool", "bay", "sunken", "depths", "water"],
     sky: ["sky", "skies", "cloud", "clouds", "airship"],
+    space: ["space", "orbit", "nebula", "nebulae", "asteroid", "asteroids", "galaxy", "galaxies", "cosmos", "starfield", "spaceship", "starship", "spacestation", "starbase", "wormhole", "void"],
     outdoor: ["entrance", "outside", "hillside", "meadow", "field", "fields", "forest", "woods", "wood", "garden", "street", "square", "beach", "shore", "clearing", "savanna", "grassland", "grass", "dock", "pier", "path", "trail", "hill", "hills", "lane", "alley", "court", "courtyard", "market", "park", "yard", "plaza", "road", "gate", "mountain", "valley", "desert", "island", "jungle", "swamp", "lawn", "orchard", "farm", "camp", "rooftop", "bridge", "town", "village", "city", "harbor", "harbour"]
   },
   adjectives: {
     underground: ["underground", "subterranean"],
     water: ["underwater", "submerged"],
     sky: ["floating", "airborne", "skyborne"],
+    space: ["interstellar", "orbital", "spaceborne", "cosmic"],
     indoor: ["indoor", "indoors"],
     outdoor: ["outdoor", "outdoors"]
   },
   containers: ["inside", "within", "beneath", "below", "under", "underneath", "in"],
   articles: ["a", "an", "the"],
   enclosure: { indoor: 1, underground: 2 },
-  tie_order: ["underground", "water", "indoor", "outdoor"],
+  tie_order: ["underground", "water", "indoor", "space", "outdoor"],
   light: ["lantern", "lanterns", "lamp", "lamps", "torch", "torches", "candle", "candles", "fire", "fireplace", "campfire", "bonfire", "hearth", "glow", "glowing", "lit", "sunlit", "sunny", "sunlight", "daylight", "bright", "neon", "lights"],
   dark: ["dark", "darkness", "unlit", "pitch", "gloom", "gloomy", "shadowy", "lightless"],
   night: ["night", "nighttime", "midnight", "moonlit", "starlit", "starry", "dusk"],

@@ -181,6 +181,7 @@ const BACK = {
   underground: { top: '#1c1714', bottom: '#3b2f28', rock: '#4a3c33', rock2: '#2e2520', floor: '#5a4a3f', floor2: '#463931', edge: '#6e5d50' },
   indoors: { top: '#e8d5b5', bottom: '#d6bf98', beam: '#8a5a34', floor: '#b9794a', floor2: '#9a5f36', edge: '#7d4b2a' },
   underwater: { top: '#0b4f8a', bottom: '#1d7fc4', floor: '#e3c98f', floor2: '#cdb177', edge: '#f2dca6' },
+  space: { top: '#05070f', bottom: '#141c33', floor: '#2b3546', floor2: '#3a4558', edge: '#5b6578' },
 };
 function drawBackground(camX, t) {
   const st = level.setting;
@@ -221,6 +222,14 @@ function drawBackground(camX, t) {
       if (i % 2) { rect(bx + 34, 40, 24, 30, level.night ? '#1b2a4a' : '#9fd3ff'); rect(bx + 45, 40, 2, 30, b.beam); rect(bx + 34, 54, 24, 2, b.beam); } // windows
     }
     rect(0, 12, LW, 6, b.beam); rect(0, FLOOR - 16, LW, 2, b.beam); // ceiling beam, wainscot
+    return;
+  }
+  if (st === 'space') { // a deck under open space: stars and a far planet
+    const b = BACK.space;
+    const grd = g.createLinearGradient(0, 0, 0, FLOOR); grd.addColorStop(0, b.top); grd.addColorStop(1, b.bottom);
+    g.fillStyle = grd; g.fillRect(0, 0, LW, LH);
+    for (let i = 0; i < 70; i++) rect(((i * 61 - camX * 0.05) % LW + LW) % LW, (i * 29) % (FLOOR - 20), 1, 1, i % 6 ? '#cfd8ff' : '#fff');
+    g.fillStyle = '#3b4a7a'; g.beginPath(); g.arc(px(LW - 60 - (camX * 0.02) % 40), 40, 18, 0, Math.PI * 2); g.fill();
     return;
   }
   if (st === 'underwater') {

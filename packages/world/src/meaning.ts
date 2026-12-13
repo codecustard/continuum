@@ -6,7 +6,7 @@ import data from '../vocab/meaning.json' with { type: 'json' };
 import vocab0 from '../vocab/continuum.vocab.0.json' with { type: 'json' };
 import behaviors from '../vocab/behaviors.json' with { type: 'json' };
 
-export type Setting = 'underground' | 'indoor' | 'outdoor' | 'water' | 'sky' | 'unknown';
+export type Setting = 'underground' | 'indoor' | 'outdoor' | 'water' | 'sky' | 'space' | 'unknown';
 export type SizeClass = 'tiny' | 'small' | 'medium' | 'large' | 'huge';
 export interface Meaning {
   setting: Setting;

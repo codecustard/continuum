@@ -312,7 +312,8 @@ function draw(time) {
   // the ground follows what the place says it is (meaning() via backdrop.js): grass outdoors, rock underground, planks indoors
   const bd = backdropOf(place, session.world), setting = bd.stage;
   const outdoors = setting === 'outdoors';
-  ctx.fillStyle = { underground: '#8f8378', indoors: '#e2c9a0', underwater: '#9cc9e6' }[setting] ?? PAPER; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = { underground: '#8f8378', indoors: '#e2c9a0', underwater: '#9cc9e6', space: '#0b1020' }[setting] ?? PAPER; ctx.fillRect(0, 0, W, H);
+  if (setting === 'space') for (let i = 0; i < 120; i++) { ctx.fillStyle = i % 7 ? 'rgba(207,216,255,.55)' : '#fff'; ctx.fillRect((i * 97) % W, (i * 53 + (i % 7) * 31) % H, i % 11 ? 1.5 : 2.5, i % 11 ? 1.5 : 2.5); }
   if (setting === 'indoors') { ctx.fillStyle = 'rgba(125,75,42,.25)'; for (let y = 0; y < H; y += 28) ctx.fillRect(0, y, W, 2); }
   for (let i = 0; i < 70; i++) {
     const gx = (i * 97) % W, gy = (i * 53 + (i % 7) * 31) % H;

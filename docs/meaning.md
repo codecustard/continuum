@@ -21,7 +21,7 @@ Every library has one helper. It reads a place or a thing and returns what it un
 
 | Field | Values | Use it for |
 | --- | --- | --- |
-| `setting` | `underground`, `indoor`, `outdoor`, `water`, `sky`, `unknown` | the backdrop: rock, walls, sky, water. `unknown`: draw your default |
+| `setting` | `underground`, `indoor`, `outdoor`, `water`, `sky`, `space`, `unknown` | the backdrop: rock, walls, sky, water, stars. `unknown`: draw your default |
 | `lit` | `true`, `false`, `null` | light or dark. `null`: can't tell |
 | `night` | `true`, `false` | stars, a dark sky |
 | `props` | sorted list from `crates`, `crystals`, `doors`, `lanterns`, `rails`, `trees`, `underwater`, `water`, `windows` | details the words name, which you can add to the scene |
@@ -37,9 +37,9 @@ Words: the name and description are lowercased (ASCII), and anything other than 
 
 `setting`, first match wins:
 1. A place's `like` if it is a core place noun (0012).
-2. A setting adjective in the name, then the description: `underground`, `underwater`, `floating`… ("Underwater tunnel" is water).
+2. A setting adjective in the name, then the description: `underground`, `underwater`, `floating`, `orbital`… ("Underwater tunnel" is water).
 3. The last setting word in the name (the head noun): "Mine entrance" is outdoor, "The sea cave" is underground. If the name or description says the place is in something more enclosed ("a clearing **inside a cave**", "a garden **inside the old house**"), that wins: indoor beats outdoor, underground beats both.
-4. With no setting word in the name: that same "inside" phrase, else the setting with the most words in the description ("sky" counts as outdoor here: "under a blue sky" is still outdoors). Ties go underground, water, indoor, outdoor.
+4. With no setting word in the name: that same "inside" phrase, else the setting with the most words in the description ("sky" counts as outdoor here: "under a blue sky" is still outdoors). Ties go underground, water, indoor, space, outdoor. Space words: space, orbit, nebula, asteroid, galaxy, starship, wormhole, void… (a place with no core `like` for space reads as space from its words).
 5. Otherwise `unknown`.
 
 `lit`: a light word anywhere (lantern, torch, sunny…) means `true`; else a dark word or night means `false`; else underground means `false`, `unknown` means `null`, anything else `true`. `night`: night words in the place, or in the world's name ("The Night Market"). `size_class`: the place's `size`, else a thing's `size` component (metres: under 0.1 tiny, 0.5 small, 2 medium, 10 large), else from size words and the usual size. The usual size is that of the first noun with one (`size_by_noun`: a golem, troll or dragon is large; a rat, bat or slime is small), else a default for its `like` (creatures small, structures large). A size word as the last word is the size ("a Giant"). Before another word it is an adjective: its size, kept within one step of the usual size ("giant rat" medium, "large golem" large, "tiny dragon" medium). With no size word, the usual size. `suggests`: every behavior word one of whose `from` entries matches a word of the note (name, description, its things), or `like:`, `size:`, `setting:`, `prop:` of the note.
