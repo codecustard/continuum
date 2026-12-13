@@ -888,6 +888,59 @@
      "fly"
     ]
    }
+  },
+ {
+  "name": "space: a star system named only by id, read from its description",
+  "input": {
+   "item": {
+    "id": "s",
+    "name": "System 30009612",
+    "description": "A star system in deep space with 3 player-built gates."
+   }
+  },
+  "expect": {
+   "setting": "space",
+   "lit": true
   }
+ },
+ {
+  "name": "space: an adjective (orbital)",
+  "input": {
+   "item": {
+    "id": "o",
+    "name": "Orbital yard",
+    "description": "Cranes and docking arms around a quiet hub."
+   }
+  },
+  "expect": {
+   "setting": "space"
+  }
+ },
+ {
+  "name": "space: a head noun (asteroid belt)",
+  "input": {
+   "item": {
+    "id": "a",
+    "name": "Asteroid belt",
+    "description": "Tumbling rocks lit by a distant sun."
+   }
+  },
+  "expect": {
+   "setting": "space"
+  }
+ },
+ {
+  "name": "space beats outdoor on a tie in the description",
+  "input": {
+   "item": {
+    "id": "t",
+    "name": "Lookout",
+    "description": "A path ends where the void begins."
+   }
+  },
+  "expect": {
+   "setting": "space"
+  }
+ }
  ]
 }
