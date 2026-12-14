@@ -20,10 +20,6 @@
           "note": "A pack plays this week's run."
         }
       ],
-      "known": {
-        "walrus:WDVKtfrM7nuUQyeaH6jbetdSNVmsTXvtZrKSLV3peJk": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants",
-        "walrus:Ym4H26o5r6D6XHTbA9DJhfxOsI6zZSxrUj5V0hbm-rc": "https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants"
-      },
       "config": {
         "what": "pack: A crew of 6-200 playable characters: each a name, art, one ability, one perk and three stats adding up to 37. run: A run: a boss, 6 waves of foes (the last has the boss), a relic pool of 3 or more, and its own foes and relics as data. relic: An item the crowd picks between waves: a name, an icon and effects. Goes into a run (relics + pool).",
         "check": "POST the config JSON (no sign-in, nothing saved). Pack: rules + bots play squads of it vs Custards. Run: rules + bots play it over 8 week seeds vs the launch week (boss win share 0.403). Relic: rules + the launch week with it in the pool. The URL uses 4 seeds.",

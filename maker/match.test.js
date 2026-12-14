@@ -27,10 +27,11 @@ test('worlds play in Pixel Hop, by their own ref', () => {
   }
 });
 
-test('Sugar vs. Ants (run and pack) go to its own Every One Counts link, with its art', () => {
+test('Sugar vs. Ants (run and pack) load in Every One Counts by their own blob (no fixed links since EOC dropped `known`)', () => {
   for (const kind of ['run', 'pack']) {
-    const l = links(byName('Sugar vs. Ants', kind));
-    assert.deepEqual(l.map((x) => x.url), ['https://ones.suikoi.life/?pack=draft:sugar-vs-ants&run=sugar-vs-ants'], kind);
+    const c = byName('Sugar vs. Ants', kind);
+    const l = links(c);
+    assert.deepEqual(l.map((x) => x.url), [`https://ones.suikoi.life/?walrus=${c.walrus.slice(7)}`], kind);
   }
 });
 
