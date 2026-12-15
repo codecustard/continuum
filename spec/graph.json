@@ -983,6 +983,44 @@
         "world",
         "place-like"
       ]
+    },
+    {
+      "id": "link-portals",
+      "name": "Link portals",
+      "summary": "A portal that sends the player's browser to another game's URL with a few query parameters (the browser-jam convention, read unchanged) plus `carry`, a record ref the receiver fetches, checks and shows with its credit. No relay. Relay portals are `relay`.",
+      "docs": [
+        "docs/link-portals.md#the-parameters",
+        "docs/link-portals.md#arriving",
+        "docs/link-portals.md#carrying-a-record",
+        "docs/link-portals.md#safety"
+      ],
+      "code": [
+        {
+          "file": "packages/link-portal/src/index.ts",
+          "symbol": "readPortal"
+        },
+        {
+          "file": "packages/link-portal/src/index.ts",
+          "symbol": "returnUrl"
+        },
+        {
+          "file": "packages/link-portal/src/index.ts",
+          "symbol": "exitUrl"
+        },
+        {
+          "file": "packages/link-portal/src/index.ts",
+          "symbol": "loadCarry"
+        }
+      ],
+      "tests": [
+        "packages/link-portal/test/link-portal.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "content-record",
+        "store",
+        "credit"
+      ]
     }
   ],
   "implementations": [

@@ -1,0 +1,12 @@
+{
+  "name": "@continuum/link-portal",
+  "version": "0.0.1",
+  "description": "Link portals for browser games: read and write portal parameters (compatible with the Vibe Jam convention) and load a carried Continuum record safely.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "test": "node --test \"test/*.test.ts\"" },
+  "dependencies": { "@continuum/world": "*" }
+}

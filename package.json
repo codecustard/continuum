@@ -8,6 +8,7 @@
     "packages/mcp",
     "packages/add",
     "packages/source",
+    "packages/link-portal",
     "demo/portals"
   ],
   "engines": {

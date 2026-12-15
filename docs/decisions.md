@@ -5,6 +5,7 @@ Newest first. One line of why each.
 ## 2026-12-14
 
 - **Meaning first, then games, then ownership.** An item only matters to a second game once that game knows what it is, so shared meaning (vocabulary, kinds, `meaning()`) and games that take things in come first. Ownership goes on top later, only for things where scarcity is the point. Sharing and remixing with credit needs no ownership.
+- **Two kinds of portal.** A *link portal* sends the player's browser to another game's URL with a few parameters (compatible with browser-jam portals, plus `carry`, a record the receiver fetches and checks); a *relay portal* brings another world and its players to you over the relay. Drop-in script: `packages/link-portal` ([link-portals.md](link-portals.md)).
 - **The chain stays optional.** Games read records from Walrus or a URL and the catalog; Sui holds only credit and lineage. Reading costs no gas, and the hub's live Sui query is fine at today's size. A static snapshot of the Sui list waits until the hub hits rate limits or an outside game wants to list records itself.
 
 ## 2026-12-12

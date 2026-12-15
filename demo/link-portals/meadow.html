@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meadow</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>The meadow</h1>
+<canvas width="640" height="380"></canvas>
+<div id="arrival" aria-live="polite"></div>
+<footer>Arrived through a link portal? You spawn out of a return portal; walk into it to go back with every parameter returned.</footer>
+<script type="module">
+import { startGame } from './game.js';
+window.game = startGame({
+  title: 'Meadow',
+  exits: [{ x: 580, y: 190, label: 'Link portal: Pond', to: 'pond.html' }],
+  ground(g, W, H) {
+    g.fillStyle = '#3f7d3a'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff18';
+    for (let i = 0; i < 60; i++) g.fillRect((i * 97) % W, (i * 53) % H, 3, 7);
+  },
+});
+</script></body></html>
