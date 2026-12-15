@@ -1021,6 +1021,48 @@
         "store",
         "credit"
       ]
+    },
+    {
+      "id": "crossover",
+      "name": "Crossover: passes and signed bring-backs (draft 0016)",
+      "summary": "Each game keeps its own save; only records travel. A player is name@game, vouched for by the game key in its manifest: a signed pass on link portals (anonymous guest if it doesn't check out), and take-outs signed by the world's game.",
+      "docs": [
+        "docs/proposals/0016-crossover.md#change",
+        "docs/link-portals.md#who-sent-you-the-pass",
+        "docs/takeout.md#signed-by-the-worlds-game",
+        "docs/games.md#what-goes-in-it"
+      ],
+      "code": [
+        {
+          "file": "packages/world/src/crossover.ts",
+          "symbol": "makePass"
+        },
+        {
+          "file": "packages/world/src/crossover.ts",
+          "symbol": "verifyPass"
+        },
+        {
+          "file": "packages/world/src/crossover.ts",
+          "symbol": "signTakeout"
+        },
+        {
+          "file": "packages/world/src/crossover.ts",
+          "symbol": "verifyTakeoutSigner"
+        },
+        {
+          "file": "packages/world/src/game.ts",
+          "symbol": "validateGameManifest"
+        }
+      ],
+      "tests": [
+        "packages/world/test/crossover.test.ts"
+      ],
+      "conformance": [],
+      "depends_on": [
+        "link-portals",
+        "takeout",
+        "server-relay"
+      ]
     }
   ],
   "implementations": [

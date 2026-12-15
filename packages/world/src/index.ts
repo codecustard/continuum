@@ -13,3 +13,4 @@ export * from './meaning.ts';
 export * from './feed.ts';
 export * from './game.ts';
 export * from './store.ts';
+export * from './crossover.ts';

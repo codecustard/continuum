@@ -26,6 +26,7 @@ Link portals read the portal parameters that browser game jams already use (the 
 | `speed_x`, `speed_y`, `speed_z` | Velocity, metres per second | Clamped to −100–100 |
 | `rotation_x`, `rotation_y`, `rotation_z` | Rotation, radians | Clamped to −2π–2π |
 | `carry` | **Continuum:** a record the player brings | See [Carrying a record](#carrying-a-record) |
+| `pass` | **Continuum (draft [0016](proposals/0016-crossover.md)):** who sent you, signed by your home game | base64url, at most 1024 characters; checked with `verifyPass`. Never sent back on return |
 
 Other parameters ride along so the way back can return them all: up to 16, names of letters, digits and `_`, values cut to 128 characters. Don't act on them.
 
@@ -60,6 +61,18 @@ The receiving game must never trust the URL alone:
 4. If anything fails, the player arrives empty-handed. Never an error screen.
 
 A carried record proves only that the record exists and is valid. It doesn't prove the player owns it or won it: treat it as "they're showing you this". What your game does with it (show it, let them keep a copy, ignore it) is up to you and the record's license.
+
+## Who sent you: the pass
+
+`username` is whatever the URL says. To greet a visitor as `pip@pond` for real, the pond's server signs a **pass** for the trip (draft [0016](proposals/0016-crossover.md)): who, from which game, to which game, what they carry, valid for at most 120 seconds, usable once. The receiver checks it against the pond's game key (named in its [game manifest](games.md)). Anything that doesn't check out means an anonymous guest, never an error. A pass proves who sent you, not what you own.
+
+```js
+import { verifyPass, NonceCache, manifestUrl } from './link-portal.js';
+const seen = new NonceCache();
+const who = await verifyPass(arrived.pass, { self: ['meadow', location.origin], seen, allow: ['pond'],
+  manifestFor: async (game) => (await fetch(manifestUrl(arrived.ref))).json() });
+// who.ok ? greet who.who : treat as a guest
+```
 
 ## Safety
 

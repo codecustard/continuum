@@ -4,6 +4,10 @@
 
 Reference: `makeTakeout`, `checkTakeout`, `verifyTakeoutWitness` in [`packages/world/src/records.ts`](../packages/world/src/records.ts).
 
+## Signed by the world's game
+
+Draft [0016](proposals/0016-crossover.md): the world's game may sign a take-out with its game key, `body.derive.signed = { "game": "pond", "sig": "…" }`, next to any relay witness. A home game checks it with `verifyTakeoutSigner` against that game's manifest `key` and decides what the thing means in its own game. Don't trust an unsigned bring-back; older take-outs stay valid records without it. Reference: `signTakeout`, `verifyTakeoutSigner` in [`packages/world/src/crossover.ts`](../packages/world/src/crossover.ts).
+
 ## What a world allows
 
 A world lists what visitors may take out. Nothing else leaves.

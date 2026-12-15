@@ -15,6 +15,7 @@ The manifest is not part of the record spec. Records stay descriptive: a ghost r
 | `budgets` | Limits a config keeps (stats per character, wave sizes) |
 | `check` | `command` (with `{file}`) and/or `url`, returning `{ok, problems: [{path, why}], metrics: {…}}`; `targets`: metric → `[min, max]` a good config lands in. See [Writing a check](#writing-a-check) |
 | `credit` | `where`: how your game shows credit |
+| `key` | Optional (draft [0016](proposals/0016-crossover.md)): your game's Ed25519 public key, raw base64url (as `--keygen` prints). Other games check your players' passes and your signed take-outs against it. Keep the private half on your server |
 
 `from` takes record kinds (`thing`, `world`, `pack`…) or `like:<noun>` with a [core noun](../packages/world/vocab/continuum.vocab.0.json) (`creature`, `npc`, `item`, `structure`…).
 

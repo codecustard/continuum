@@ -5,7 +5,10 @@ import { refRequest, suiBlob, recordAnswer, checkAnyRecord, SAFE_REF, LIMITS, ty
 
 /** Every parameter a link portal reads. Order is the order they're written back. */
 export const PORTAL_PARAMS = ['portal', 'ref', 'username', 'color', 'speed', 'avatar_url', 'team', 'hp',
-  'speed_x', 'speed_y', 'speed_z', 'rotation_x', 'rotation_y', 'rotation_z', 'carry'] as const;
+  'speed_x', 'speed_y', 'speed_z', 'rotation_x', 'rotation_y', 'rotation_z', 'carry', 'pass'] as const;
+
+// who sent you (draft 0016): make passes on your server; check them here
+export { makePass, verifyPass, NonceCache, manifestUrl, isGameKey, PASS_LIMITS } from '../../world/src/index.ts';
 
 export interface PortalState {
   /** true when the player arrived through a link portal (`portal=true`). */
@@ -25,6 +28,8 @@ export interface PortalState {
   rotation_x?: number; rotation_y?: number; rotation_z?: number;
   /** A record ref (walrus:, sui:, https://) the player brought. Untrusted until loadCarry() checks it. */
   carry?: string;
+  /** A pass signed by the player's home game (draft 0016). Untrusted until verifyPass() checks it. Never sent back. */
+  pass?: string;
   /** Other parameters, kept (sanitized) only so they can be sent back on return. Never act on them. */
   extra: Record<string, string>;
 }
@@ -90,6 +95,7 @@ export function readPortal(search: string | URLSearchParams): PortalState {
   for (const k of ['speed_x', 'speed_y', 'speed_z'] as const) set(k, num(g(k), -100, 100));
   for (const k of ['rotation_x', 'rotation_y', 'rotation_z'] as const) set(k, num(g(k), -Math.PI * 2, Math.PI * 2));
   set('carry', safeCarry(g('carry')));
+  { const p = g('pass'); if (p && p.length <= 1024 && /^[A-Za-z0-9_-]+$/.test(p)) s.pass = p; }
   // unknown params ride along (sanitized) so the way back can return them all
   for (const [k, v] of q) {
     if ((PORTAL_PARAMS as readonly string[]).includes(k) || k in s.extra) continue;
@@ -126,7 +132,8 @@ export function returnUrl(state: PortalState, self?: string): string | null {
   if (!state.portal || !state.ref) return null;
   const target = safeUrl(state.ref);
   if (!target) return null;
-  return withParams(target, params(state, safeUrl(self)));
+  const { pass: _spent, ...rest } = state; // a pass is for one trip
+  return withParams(target, params(rest, safeUrl(self)));
 }
 
 /** An outgoing link portal: `target` with `portal=true`, `ref=self` and the player's state. */

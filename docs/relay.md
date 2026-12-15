@@ -56,7 +56,7 @@ A witness proves which relay picked a seed, not that the relay is honest. Propos
 
 ## Server mode (draft)
 
-Proposal: [0010](proposals/0010-server-relay.md). In the reference relay behind `places` (`--places places.json`), with a reference game server (`packages/relay/bin/game-server.ts`). Clip: [`demo/portals/two-servers.mp4`](../demo/portals/two-servers.mp4). Step-by-step for your own server, in any engine: [mmo.md](mmo.md).
+A player in server mode is `id@server`: the same `name@game` identity a link-portal pass carries, and the server's key can be the game key in its manifest ([0016](proposals/0016-crossover.md)). Proposal: [0010](proposals/0010-server-relay.md). In the reference relay behind `places` (`--places places.json`), with a reference game server (`packages/relay/bin/game-server.ts`). Clip: [`demo/portals/two-servers.mp4`](../demo/portals/two-servers.mp4). Step-by-step for your own server, in any engine: [mmo.md](mmo.md).
 
 ### How it works
 - A **shared relay** runs one place: a world, named by its ref (e.g. `suikoi/world:the-pond`). It holds a list of the servers allowed in: `{ "schema": "continuum.place/0", "place": …, "servers": [{ "name": "birdpals", "key": "<public key>" }] }` (example: [`packages/relay/examples/places.json`](../packages/relay/examples/places.json)). Optional `"watch": false` turns [watching](#watch) off for that place.
