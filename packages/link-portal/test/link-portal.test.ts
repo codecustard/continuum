@@ -100,3 +100,12 @@ test('loadCarry: a matching pin passes', async () => {
   const r = await loadCarry(`walrus:${BLOB}#${pin}`, { fetch: fakeFetch({ [AGG + BLOB]: { body: pond } }) });
   assert.equal(r.ok, true);
 });
+
+test('pass: kept if it looks like base64url, never sent back on return', () => {
+  const s = readPortal('?portal=true&ref=https://a.example/&pass=eyJ2IjoiY29udGludXVtLnBhc3MvMCJ9');
+  assert.equal(s.pass, 'eyJ2IjoiY29udGludXVtLnBhc3MvMCJ9');
+  assert.equal(new URL(returnUrl(s, 'https://b.example/')!).searchParams.get('pass'), null);
+  assert.equal(readPortal('?pass=' + 'a'.repeat(2000)).pass, undefined);
+  assert.equal(readPortal('?pass=<script>').pass, undefined);
+  assert.equal(new URL(exitUrl('https://b.example/', { pass: 'abc_-' })).searchParams.get('pass'), 'abc_-');
+});

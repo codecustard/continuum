@@ -30,6 +30,7 @@ export function validateGameManifest(m: any): { ok: boolean; errors: Issue[]; wa
       if (p?.when !== undefined && (typeof p.when !== 'object' || Array.isArray(p.when))) err(`$.play[${i}].when`, 'an object');
     });
   }
+  if (m.key !== undefined && (typeof m.key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(m.key))) err('$.key', 'the game key: a raw Ed25519 public key, base64url (43 characters), as --keygen prints (draft 0016)');
   if (m.known !== undefined && (typeof m.known !== 'object' || Object.values(m.known).some((u) => typeof u !== 'string' || !HTTPS.test(u as string)))) err('$.known', 'ref -> https URL');
   const eats = new Set<string>();
   if (!Array.isArray(m.eats) || !m.eats.length || m.eats.length > 32) err('$.eats', 'a list of 1 to 32');

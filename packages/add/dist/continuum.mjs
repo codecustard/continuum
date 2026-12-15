@@ -5214,6 +5214,7 @@ function validateGameManifest(m) {
       if (p?.when !== void 0 && (typeof p.when !== "object" || Array.isArray(p.when))) err2(`$.play[${i}].when`, "an object");
     });
   }
+  if (m.key !== void 0 && (typeof m.key !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(m.key))) err2("$.key", "the game key: a raw Ed25519 public key, base64url (43 characters), as --keygen prints (draft 0016)");
   if (m.known !== void 0 && (typeof m.known !== "object" || Object.values(m.known).some((u) => typeof u !== "string" || !HTTPS.test(u)))) err2("$.known", "ref -> https URL");
   const eats = /* @__PURE__ */ new Set();
   if (!Array.isArray(m.eats) || !m.eats.length || m.eats.length > 32) err2("$.eats", "a list of 1 to 32");
@@ -5402,6 +5403,10 @@ function suiBlob(answer) {
   if (typeof blob !== "string" || !BLOB2.test(blob)) return { ok: false, error: "not a ContentRef with a blob_id" };
   return { ok: true, ref: `walrus:${blob}` };
 }
+
+// packages/world/src/crossover.ts
+var enc2 = new TextEncoder();
+var dec = new TextDecoder();
 
 // packages/add/src/png.ts
 import { deflateSync } from "node:zlib";

@@ -14,6 +14,9 @@ Plain-word definitions. The first table is records and worlds (what most games u
 | **Door** | Where a visitor enters a world; may link to a door in another world (a relay portal). |
 | **Link portal** | Walking into it sends the player's browser to another game's URL with a few query parameters (name, colour, speed, a carried record). No relay, no server, no live players. See [link-portals.md](link-portals.md). |
 | **Relay portal** | You stay in your own game; another world and its players come to you over the relay. See [relay.md](relay.md). |
+| **Pass** | Draft 0016: a short claim signed by a player's home game (`pip@pond` is going to the meadow, carrying this, for the next 120 seconds, once). Bad or missing pass = anonymous guest. Proves who sent you, not what you own. See [proposals/0016-crossover.md](proposals/0016-crossover.md). |
+| **Game key** | A game's Ed25519 public key, named as `key` in its game manifest; it vouches for its players (`name@game`) and signs take-outs from its worlds. |
+| **Guest save** | What a game keeps for a visitor, keyed by a verified `name@game`. The receiving game's own data; without a verified pass, keep nothing. |
 | **Carry** | The `carry` link-portal parameter: a record ref the player brings. The receiver fetches and checks it and shows it with its credit; it proves the record exists, not that the player owns it. |
 | **Chunk** | More places for a big world, in a separate record loaded on demand. |
 | **Roll** | `continuum.roll/0`: the same seed gives the same outcome from a world's table in every engine. See [roll.md](roll.md). |

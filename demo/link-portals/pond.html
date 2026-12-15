@@ -10,8 +10,9 @@
 <script type="module">
 import { startGame } from './game.js';
 window.game = startGame({
+  game: 'pond',
   title: 'Pond',
-  exits: [{ x: 580, y: 190, label: 'Link portal: Meadow', to: 'meadow.html' }],
+  exits: [{ x: 580, y: 190, label: 'Link portal: Meadow', to: 'meadow.html', game: 'meadow' }],
   ground(g, W, H, t) {
     g.fillStyle = '#123a5a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffffff22';
     for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(80 + i * 70, 60 + (i % 3) * 110 + Math.sin(t / 900 + i) * 6, 26, 6, 0, 0, Math.PI * 2); g.stroke(); }
