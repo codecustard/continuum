@@ -1,5 +1,7 @@
 # Portals demo: three games, one pond
 
+These are **relay portals**: you stay in your game and the world and its players come to you. For **link portals** (the browser goes to another game's page), see [link-portals.md](link-portals.md) and `demo/link-portals`.
+
 **The 30-second version:** [`demo/portals/portals-pitch.mp4`](../demo/portals/portals-pitch.mp4) (37 s, 1280×720). Three games side by side, each drawing the same pond its own way. Everyone sees the same people and actions: Pip walks, jumps and casts in Pixel Hop and the other two show it their way. Only Pip gets the catch card; the others see Pip catch the koi and carry it, credited "caught in Pixel Hop" and drawn in their own style (its variety travels as the `suikoi/koi` component). Actions go over the relay as `act` with verbs `jump`, `cast`, `reel` and `fish` (`demo/portals/src/actions.js`). Open <http://127.0.0.1:8787/> for the same guided path, playable. Developer knobs (seed fields, relay status, world ids, chunks, the "put on testnet" wallet button) only with `?dev` on any view, or `/dev.html` for the old side-by-side page.
 
 **Status: local prototype.** Runs entirely on your machine: no chain, no Walrus, no accounts, no network beyond `npm install`. The smallest proof from the portals idea, minus the publishing steps.

@@ -19,7 +19,8 @@ Agents: start with AGENTS.md. If your user just asked you to "add Continuum to m
 - [Take-outs](https://raw.githubusercontent.com/codecustard/continuum/main/docs/takeout.md): taking things home from another world
 - [Feeds](https://raw.githubusercontent.com/codecustard/continuum/main/docs/feeds.md): get many records listed without a PR each
 - [Game manifests](https://raw.githubusercontent.com/codecustard/continuum/main/docs/games.md): say what your game eats, so others can compose content for it
-- [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): live play, peer and server mode, signed fair seeds (optional)
+- [Relay](https://raw.githubusercontent.com/codecustard/continuum/main/docs/relay.md): relay portals: live play, peer and server mode, signed fair seeds (optional)
+- [Link portals](https://raw.githubusercontent.com/codecustard/continuum/main/docs/link-portals.md): send a player's browser to another game's URL with their look and one carried record; drop-in script `packages/link-portal/dist/link-portal.js`
 - [Optional: Sui](https://raw.githubusercontent.com/codecustard/continuum/main/docs/sui/standard.md): verified credit on Sui testnet
 
 ## Grid games

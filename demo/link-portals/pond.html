@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pond</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>The pond</h1>
+<div id="pick">Colour</div>
+<label><input type="checkbox" id="carry"> Carry the koi (a Continuum record)</label>
+<canvas width="640" height="380"></canvas>
+<div id="arrival" aria-live="polite"></div>
+<footer>A link portal sends your browser to another game with a few URL parameters (compatible with the Vibe Jam portal convention), plus <code>carry</code>: a record the other game fetches and checks. See docs/link-portals.md.</footer>
+<script type="module">
+import { startGame } from './game.js';
+window.game = startGame({
+  title: 'Pond',
+  exits: [{ x: 580, y: 190, label: 'Link portal: Meadow', to: 'meadow.html' }],
+  ground(g, W, H, t) {
+    g.fillStyle = '#123a5a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffffff22';
+    for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(80 + i * 70, 60 + (i % 3) * 110 + Math.sin(t / 900 + i) * 6, 26, 6, 0, 0, Math.PI * 2); g.stroke(); }
+  },
+});
+</script></body></html>

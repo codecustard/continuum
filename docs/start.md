@@ -33,6 +33,10 @@ Found a creature, character, thing or world on the [hub](https://codecustard.git
 | Your coding agent | "Use the use-continuum-records skill ([SKILL.md](../.claude/skills/use-continuum-records/SKILL.md)) to add 3 creatures as enemies." The MCP server has the same `add` tool. The hub's "Use in my game" button copies this prompt or the command. |
 | The Godot editor | Enable the addon: the **Continuum** dock searches, shows license and credit, and adds with the same command |
 
+## Send players to another browser game
+
+A **link portal** sends the player's browser to another game's URL with their name, colour and, optionally, one record they carry; the other game checks the record before showing it with its credit. No server. Drop-in script and the parameters: [link-portals.md](link-portals.md). For a place where players from different games meet live, use a **relay portal** ([relay.md](relay.md)).
+
 ## What your game must pass
 
 Three levels, tested by the [conformance kit](../conformance/README.md#levels-what-your-game-must-pass). Pick the one your goal needs.

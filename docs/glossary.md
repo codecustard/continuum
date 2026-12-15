@@ -11,7 +11,10 @@ Plain-word definitions. The first table is records and worlds (what most games u
 | **Place** | One area of a world, with a size (small, medium, large). |
 | **Thing** | Something in a place, or a record of kind `thing` on its own: what it `is` (a word), what it's `like` (a core noun), a description, optional components. |
 | **Component** | Plain data on a thing: shared ones (`size`, `holdable`, `owner`, `model`) or a game's own (`suikoi/koi`). Engines read what they know and ignore the rest. |
-| **Door** | Where a visitor enters a world; may link to a door in another world (a portal). |
+| **Door** | Where a visitor enters a world; may link to a door in another world (a relay portal). |
+| **Link portal** | Walking into it sends the player's browser to another game's URL with a few query parameters (name, colour, speed, a carried record). No relay, no server, no live players. See [link-portals.md](link-portals.md). |
+| **Relay portal** | You stay in your own game; another world and its players come to you over the relay. See [relay.md](relay.md). |
+| **Carry** | The `carry` link-portal parameter: a record ref the player brings. The receiver fetches and checks it and shows it with its credit; it proves the record exists, not that the player owns it. |
 | **Chunk** | More places for a big world, in a separate record loaded on demand. |
 | **Roll** | `continuum.roll/0`: the same seed gives the same outcome from a world's table in every engine. See [roll.md](roll.md). |
 | **Take-out** | A record of something a visitor took home from a world (a catch), with the roll that made it, so any game can check it. See [takeout.md](takeout.md). |

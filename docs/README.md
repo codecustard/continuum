@@ -14,6 +14,7 @@ Read in this order:
 | [vocabulary.md](vocabulary.md) | Draft: the small shared vocabulary (nouns, verbs, shared components) world records use |
 | [what-is-it.md](what-is-it.md) | Which words about what a thing is are spec (`is`, `like`, place `like`) and which are library data (`meaning()` lists, behaviour words, `add` roles); the ladder; the three size scales |
 | [mmo.md](mmo.md) | Draft: how to add a shared place to your MMO (server mode): one room, visitors, your engine, try it locally |
+| [link-portals.md](link-portals.md) | Link portals: send a player's browser to another game's URL with their look and one carried record (compatible with browser-jam portals); no server |
 | [portals-demo.md](portals-demo.md) | Local demo: one world, a 2D and a 3D engine, a relay, same catch, souvenirs |
 | [godot.md](godot.md) | Godot 4 addon: load records from Sui/Walrus, walk lineage, find remixes, roll tables, publish |
 | [proposals/](proposals/README.md) | How the spec changes: proposal + reference change + conformance cases + a second implementation |

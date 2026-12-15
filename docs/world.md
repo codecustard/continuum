@@ -144,7 +144,7 @@ Where visitors from other worlds arrive and leave. A portal (a link) attaches to
 
 ### Links (portals)
 
-A door can lead somewhere: `link` names another world and a door there.
+A door can lead somewhere: `link` names another world and a door there. The game loads that world itself (a relay portal when others are there too); to send the player's browser to a different game's page instead, see [link portals](link-portals.md).
 
 ```json
 { "id": "savanna-gate", "place": "path", "at": { "x": 0.9, "y": 0.5 },
