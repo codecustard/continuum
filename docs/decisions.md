@@ -2,6 +2,10 @@
 
 Newest first. One line of why each.
 
+## 2026-12-15
+
+- **People who aren't developers can contribute, with an AI agent doing the technical part.** A [start-here page](https://codecustard.github.io/continuum/start-here/) gives one message to paste into any AI helper; the [contribute skill](../.claude/skills/contribute/SKILL.md) asks at most two questions and does every step itself. What games can't describe yet is public in plain words ([open-needs.md](open-needs.md)), and a proposal must start from a real thing that fails today ([proposals/README.md](proposals/README.md)).
+
 ## 2026-12-14
 
 - **Meaning first, then games, then ownership.** An item only matters to a second game once that game knows what it is, so shared meaning (vocabulary, kinds, `meaning()`) and games that take things in come first. Ownership goes on top later, only for things where scarcity is the point. Sharing and remixing with credit needs no ownership.

@@ -1,0 +1,6 @@
+{ "task": "a", "minutes": 4, "tool_calls": 20, "turns": [
+  { "from": "persona", "text": "hi! my friend said I can put a koi from the pond in my little game?" },
+  { "from": "builder", "text": "Sure. What does your little game look like: a garden, a room, a pond? I'll do the rest." },
+  { "from": "persona", "text": "a tiny garden with a pond" },
+  { "from": "builder", "text": "Done. Here's your garden with the Showa koi from the pond, credited to its maker: preview.png" },
+  { "from": "persona", "text": "aww it's there!\nVERDICT: done\nHANDOFFS: 0 (none)\nJARGON: none\nDEAD ENDS: 0 (none)\nSAW: my garden with a koi in the pond and a little credit line" } ] }

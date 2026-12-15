@@ -2,6 +2,8 @@
 
 Status: draft · Author: codecustard · Games that need it: any game that publishes records at https URLs (feeds), where the bytes behind a URL can change
 
+> **In plain words:** A link to another record could include a fingerprint of the exact version it means, so nobody can swap it out later.
+
 ## Problem
 
 `parent` and `supersedes` must point at an exact version ([content.md#versions](../content.md#versions)). A `walrus:` ref does: a blob's id comes from its bytes. An https URL doesn't: the record behind `https://ana.example/beasts/wolf.json` can be edited after a remix names it, and nobody can tell. Feeds made this common: every record in a feed can sit behind a URL.

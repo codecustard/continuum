@@ -2,6 +2,8 @@
 
 Status: **draft** (proposal and the reference: `packages/world/src/crossover.ts`, used by `packages/link-portal` and its demo) · Author: codecustard · Games that need it: any two games joined by a [link portal](../link-portals.md) or a relay portal that want to greet a visitor by name, or let them bring something home
 
+> **In plain words:** A player could carry who they are from one game to another, and bring home what they won, without a shared account.
+
 ## Problem
 
 A [link portal](../link-portals.md) can say `username=pip`, but anyone can type that. The receiving game can't tell whether this pip is the one from the pond, so it can't keep a save for them, greet them by their home name, or trust what they bring back. A visitor's catch from another world is a valid record, but nothing says that world's game made it.

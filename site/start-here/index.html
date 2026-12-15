@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="You don't need to code to make things for games here. Pick a way to help, copy one message, and paste it to any AI helper.">
+<meta property="og:title" content="Not a developer? Start here">
+<meta property="og:description" content="Make a creature, a place or a remix for games, with any AI helper. No code.">
+<meta property="og:image" content="https://codecustard.github.io/continuum/og.png">
+<title>Not a developer? Start here · Continuum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friend explaining over coffee. No technical words on this page.
+   IDEA: five ways to help, each a card with one message to copy into any AI helper. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#F4F5F7,#10141C);--card:light-dark(#FFFFFF,#171D29);--ink:light-dark(#1B2230,#E6EAF0);--soft:light-dark(#4A5465,#A3ADBD);
+ --line:light-dark(#E1E4EA,#262E3C);--pill:light-dark(#EEF0F4,#202837);--koi:#D9481F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Inter Tight',system-ui,sans-serif}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700}h2{font-size:clamp(22px,3vw,28px)}h3{font-size:20px;font-weight:650}
+p{margin:0;max-width:62ch}a{color:light-dark(#B83A15,#FF8A63)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:18px;padding-block:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none}
+header nav{margin-left:auto;display:flex;gap:16px;font-size:15px}header nav a{color:var(--soft);text-decoration:none}header nav a:hover{color:var(--ink)}
+main{padding-block:36px 64px;display:flex;flex-direction:column;gap:34px}
+.intro{display:flex;flex-direction:column;gap:14px}
+.lead{font-size:19px;color:var(--soft)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;counter-reset:s}
+.how div{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:14px 16px;counter-increment:s}
+.how div::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--koi);color:#fff;font-weight:700;font-size:14px;margin-right:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:16px}
+.card{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:20px;display:flex;flex-direction:column;gap:12px}
+.card .ico{font-size:30px;line-height:1}
+.card p{color:var(--soft)}
+.prompt{overflow-wrap:anywhere;background:var(--pill);border-radius:10px;padding:12px 14px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;margin-top:auto}
+.copy{align-self:flex-start;font:600 15px 'Inter Tight';border:0;border-radius:10px;padding:10px 16px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
+.copy:hover{background:var(--koi);color:#fff}
+:focus-visible{outline:3px solid var(--koi);outline-offset:2px}
+.needs{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:20px;display:flex;flex-direction:column;gap:10px}
+.needs ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.needs .n{color:var(--soft);font-size:14px}
+.small{font-size:15px;color:var(--soft)}
+@media (max-width:420px){header nav{margin-left:0}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="../"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17" cy="13" r="7" fill="none" stroke="#D9481F" stroke-width="2.2"/></svg>Continuum</a>
+  <nav aria-label="Main"><a href="../hub/">See what people made</a><a href="../">About</a></nav>
+</div></header>
+
+<main class="wrap">
+<section class="intro" aria-labelledby="h">
+  <h1 id="h">Not a developer? Start here.</h1>
+  <p class="lead">You don't need to code to make things for games here. Pick a way to help below, copy its message, and paste it to any AI helper (the chat app you already use). It will ask you a couple of questions and do all the technical parts.</p>
+  <div class="how" aria-label="How it works">
+    <div>Pick one of the cards below.</div>
+    <div>Copy its message and paste it to your AI helper.</div>
+    <div>Answer its questions about what you'd like.</div>
+    <div>It shows you what you made, with your name on it.</div>
+  </div>
+</section>
+
+<section aria-labelledby="ways"><h2 id="ways" style="margin-bottom:14px">Ways to help</h2>
+<div class="cards" id="cards"></div>
+</section>
+
+<section class="needs" aria-labelledby="nh" id="needs">
+  <h2 id="nh">Ideas games can't show yet</h2>
+  <p>Some things people tried to make don't fit yet. If you want one of these too, or something new, your example helps it happen.</p>
+  <ul id="needList"><li class="n">Loading…</li></ul>
+</section>
+
+<p class="small">Everything you make carries the name you choose (a nickname is fine). You decide whether others may reuse it. Your helper will ask before putting anything online, and what's online is public.</p>
+</main>
+
+<script>
+const SKILL = 'https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/contribute/SKILL.md';
+const REPO = 'https://github.com/codecustard/continuum';
+const tail = `I'm not a developer. Please read the "contribute" guide first: ${SKILL} (it's part of ${REPO}). Ask me questions about what I'd like; don't ask me to code, run anything or install anything. Do the technical steps yourself, show me a picture or a link of the result, and put my name on it as the author (ask me which name).`;
+const cards = [
+  { ico: '🐟', title: 'Make a creature or item', text: 'Turn an idea, or a drawing you made, into a creature, character or item that games can show.', ask: 'I want to make a creature or item for games, from my idea (or my drawing, which I\'ll attach).' },
+  { ico: '🏡', title: 'Make a small place', text: 'Describe a little place, like a cozy café or a forest clearing, and people can walk around it in different games.', ask: 'I want to make a small place that people can walk around in.' },
+  { ico: '🎨', title: 'Remix something', text: 'Pick something you like on the hub and make your own version of it. The original maker gets credit.', ask: 'I want to make my own version of something I saw at https://codecustard.github.io/continuum/hub/ (I\'ll tell you which one).' },
+  { ico: '🎮', title: 'Try a game and tell us', text: 'Play one of the games, then tell your helper what confused you. Your words go straight to the people making it.', ask: 'I tried one of the games from https://codecustard.github.io/continuum/hub/ and want to report what confused me. Help me write it up in my own words.' },
+  { ico: '💡', title: 'Suggest something games can\'t show yet', text: 'Want something that doesn\'t fit, like a talking vending machine? Your example is how new things get added for every game.', ask: 'I want something in my game that games might not be able to describe yet. Help me check, make the closest version, and write up my idea the way the project asks.' },
+];
+const box = document.getElementById('cards');
+for (const c of cards) {
+  const msg = `${c.ask} ${tail}`;
+  const el = document.createElement('article'); el.className = 'card';
+  el.innerHTML = '<div class="ico" aria-hidden="true"></div><h3></h3><p></p><div class="prompt"></div><button class="copy" type="button">Copy the message</button>';
+  el.querySelector('.ico').textContent = c.ico; el.querySelector('h3').textContent = c.title; el.querySelector('p').textContent = c.text;
+  el.querySelector('.prompt').textContent = msg;
+  const b = el.querySelector('button');
+  b.setAttribute('aria-label', `Copy the message for: ${c.title}`);
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(msg); b.textContent = 'Copied. Paste it to your helper'; }
+    catch { const r = document.createRange(); r.selectNodeContents(el.querySelector('.prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected. Copy it with your keyboard'; }
+    setTimeout(() => { b.textContent = 'Copy the message'; }, 2500);
+  };
+  box.append(el);
+}
+// what games can't show yet: from the project's own list (docs/open-needs.json), so it stays current
+fetch('https://raw.githubusercontent.com/codecustard/continuum/main/docs/open-needs.json').then((r) => r.json()).then((d) => {
+  const ul = document.getElementById('needList'); ul.textContent = '';
+  for (const n of d.needs) {
+    const li = document.createElement('li'); li.textContent = n.plain + ' ';
+    const s = document.createElement('span'); s.className = 'n';
+    s.textContent = n.rule === 'three-games' ? `(${n.games} of 3 games so far)` : `(asked for by ${n.games} so far)`;
+    li.append(s); ul.append(li);
+  }
+}).catch(() => { document.getElementById('needs').hidden = true; });
+</script>
+</body>
+</html>

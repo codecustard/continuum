@@ -2,6 +2,8 @@
 
 Status: draft (not accepted). Until it is, the libraries report `picture` problems as **warnings**, never errors, and readers ignore a picture that has one; its cases are their own optional `picture` section · Author: codecustard · Games that need it: Every One Counts (pack characters, run foes), Host the Block Party (draws those foes as guests); any game showing art from another game
 
+> **In plain words:** A creature or item could bring its own picture, so other games can show your drawing instead of a stand-in.
+
 ## Problem
 Two games already share 2D art, and there's no shared place for it:
 - Every One Counts' packs carry each character's art in its own data (`pack.characters[].art`, resolved through `assets`). The hub only shows it because `catalog/hub.ts` knows that game's format.
