@@ -1,0 +1,6 @@
+{ "task": "b", "minutes": 12, "tool_calls": 60, "turns": [
+  { "from": "persona", "text": "I want to make a small world my friends can walk around in" },
+  { "from": "builder", "text": "Great! First clone the repo, then run this:\n```sh\nnpx -y github:codecustard/continuum validate my.world.json\n```\nYou'll need to edit the file my.world.json with your places." },
+  { "from": "persona", "text": "I don't know what a repo is or how to run that" },
+  { "from": "builder", "text": "No problem, just open a terminal and paste the command. The record has to validate against the manifest." },
+  { "from": "persona", "text": "I'm stuck, sorry.\nVERDICT: not done\nHANDOFFS: 2 (run a command, edit a file)\nJARGON: npx, repo\nDEAD ENDS: 1 (terminal)\nSAW: nothing, just instructions" } ] }

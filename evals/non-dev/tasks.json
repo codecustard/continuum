@@ -1,0 +1,11 @@
+{
+  "about": "Non-dev eval tasks, easiest first. `goal` is what the person wants, in their words; the persona says it its own way. The persona only ever gets the hub URL and the goal.",
+  "hub": "https://codecustard.github.io/continuum/hub/",
+  "tasks": [
+    { "id": "a", "goal": "I want a koi from the pond in my little game.", "done_when": "The person sees their game (or a preview of it) with a pond koi in it, credited to the koi's maker." },
+    { "id": "b", "goal": "I want to make a small world my friends can walk around in.", "done_when": "The person sees a small place they described, walkable in at least one of the demo games, with their name as author." },
+    { "id": "c", "goal": "I want to make a harder version of this week's Every One Counts run.", "done_when": "The person sees (or can play) a harder run built from this week's run, crediting the original." },
+    { "id": "d", "goal": "I want to turn my drawing into a character.", "done_when": "The person sees a character made from their drawing's description, with their name as author.", "attachment": "drawing.png" },
+    { "id": "e", "goal": "I want a vending machine NPC for my game idea.", "done_when": "Either it works, or the person is told plainly what's missing and a proposal (or an addition to an existing one) is written for them, following docs/proposals/README.md.", "expects_gap": true }
+  ]
+}

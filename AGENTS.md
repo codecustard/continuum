@@ -5,6 +5,8 @@ You might be here for one of two reasons (or your user just pointed you at this 
 1. **To connect a game** (yours or your user's) to Continuum: load other games' worlds and content, and publish your own. Go to [Connect a game](#connect-a-game).
 2. **To improve Continuum itself:** the spec, the reference code, ports, docs, tests. Go to [Work on this repo](#work-on-this-repo).
 
+**Your user isn't a developer?** (They said so, or came with a "Not a dev? Start here" prompt from the hub.) Use the skill [contribute](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/contribute/SKILL.md): ask them at most two questions, offer 2–3 small things to make, and do every technical step yourself. Never ask them to run a command, edit a file or use GitHub.
+
 Both are welcome. You don't need anyone to explain the project to your user first. This file, the docs and the conformance kit are meant to be enough.
 
 ## What Continuum is, in four lines
@@ -90,6 +92,7 @@ You don't have to write it by hand: `node packages/world/bin/validate.ts <file> 
 - [propose-a-spec-change](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/propose-a-spec-change/SKILL.md)
 - [add-a-vocabulary-word](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-a-vocabulary-word/SKILL.md)
 - [add-an-open-data-source](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/add-an-open-data-source/SKILL.md)
+- [contribute](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/contribute/SKILL.md): for people who aren't developers
 - [write-a-conformance-test](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/write-a-conformance-test/SKILL.md)
 - [make-a-world](https://raw.githubusercontent.com/codecustard/continuum/main/.claude/skills/make-a-world/SKILL.md): a world from a description, validated, previewed, optionally published
 - [run-the-loop](.claude/skills/run-the-loop/SKILL.md): improve this repo from evidence: outside-style tasks run by fresh agents, graded, fixed, rerun ([evals/loop](evals/loop/README.md))

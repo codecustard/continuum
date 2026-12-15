@@ -1,5 +1,7 @@
 # Start here
 
+**Not a developer?** You can still make creatures, places and remixes for games with any AI helper: [start here](https://codecustard.github.io/continuum/start-here/).
+
 Continuum lets a game use what other games made: a sculpture, a level, a whole world. Each game draws it its own way, and the credit goes with it.
 
 ## The idea in one minute

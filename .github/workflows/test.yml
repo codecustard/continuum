@@ -34,6 +34,10 @@ jobs:
         run: node packages/add/build.mjs --check
       - name: Link-portal script is fresh
         run: node packages/link-portal/build.mjs --check
+      - name: Open needs page is fresh
+        run: node spec/open-needs.ts --check
+      - name: Non-dev eval scorer
+        run: python3 evals/non-dev/score.py --selftest
       - name: Record page bundle is fresh
         run: node site/hub/build.mjs --check
       - name: Improve-loop checks pass on references and fail on an untouched game

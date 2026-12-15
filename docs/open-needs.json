@@ -1,0 +1,11 @@
+{
+  "about": "Things games have tried to describe that Continuum can't say well yet, tracked where they came up. docs/open-needs.md is generated from this file and the proposals' status lines (node spec/open-needs.ts). Plain words only; nothing private.",
+  "needs": [
+    { "id": "vehicle", "plain": "Things you ride or fly, like a ship, a cart or a bike. Today they show as plain items.", "kind": "shared word", "games": 1, "rule": "three-games" },
+    { "id": "space", "plain": "Places in outer space. Games can already tell a place is in space from its name and description; a shared word for it is waiting.", "kind": "shared word", "games": 1, "rule": "three-games" },
+    { "id": "weapon-tool", "plain": "Weapons and tools. There's no shared word for either yet, so a sword or a hammer shows as a plain item.", "kind": "shared word", "games": 1, "rule": "three-games" },
+    { "id": "facts-license", "plain": "Using another game's facts (names and numbers) with credit. Today that reads as \"ask the owner first\", so tools won't copy it.", "kind": "license", "games": 1 },
+    { "id": "variants", "plain": "Things that are a variation of another thing (a rusty sword that's a sword with a few changes). Today you have to write out every detail again.", "kind": "record", "games": 1 }
+  ],
+  "proposals": ["0007", "0009", "0013", "0014", "0015", "0016"]
+}

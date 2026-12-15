@@ -2,6 +2,8 @@
 
 Status: section 1 (`encounter`) **draft**, built for review (reference + Godot, conformance `encounter-validate`; waiting on Every One Counts to publish one and Block Party to read it); section 2 (kind records) **parked: no game needs it yet** (2026-12-03) · Author: codecustard · Games that need it: Every One Counts (runs), Suikoi (koi), Hiili (wants to show other games' content), any wave, arena or tower-defense game
 
+> **In plain words:** A game could share an encounter (a wave of foes, a boss fight) that other games can stage their own way, and records could explain their own kind.
+
 ## Problem
 Worlds work in every engine because their body is written in shared words. Most other content isn't: an Every One Counts run's `body` is its own private format. To let Hiili use one, we wrote a guide into this repo (`docs/games/every-one-counts.md`). That doesn't scale and isn't a protocol:
 
