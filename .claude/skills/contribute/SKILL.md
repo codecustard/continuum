@@ -30,7 +30,7 @@ The person's problem isn't building; it's not knowing what to ask. So you ask, y
 2. Check: `npx -y github:codecustard/continuum validate <file-or-folder>`; fix every error, read the warnings.
 3. Credit: their chosen name as `origin.author`; credit whatever you built on in `origin.credit` (with `parent` for a remix).
 4. License: what they chose (default `CC-BY-4.0`).
-5. **Show them**: a picture they can look at (render a card or a preview screenshot, e.g. the portals demo for a place), and, if they want it online, save it to the public test storage (`docs/content.md`, no keys needed) and give them the hub link `https://codecustard.github.io/continuum/hub/record.html?ref=<ref>`. Ask before putting anything online; say it's public and test storage expires (about two months unless renewed).
+5. **Show them**: a picture they can look at (render a card or a preview screenshot, e.g. the portals demo for a place), and, if they want it online, save it to the public test storage (`docs/content.md`, no keys needed) and give them the hub link `https://codecustard.github.io/continuum/hub/record.html?ref=<ref>` (it opens as a showcase: picture, their name, what it is, how others may reuse it; the technical part is folded away; a place also gets a "Walk it in 3D" button). For preview screenshots of a place, pass their name: `preview.py <ref> --handle <their name>`. Ask before putting anything online; say it's public and test storage expires (about two months unless renewed).
 6. End with: what they made, their name on it, the link or picture, and one sentence on what other games will do with it.
 
 ## When it doesn't fit

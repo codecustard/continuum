@@ -55,7 +55,15 @@ label{font-weight:600;font-size:14px}
 .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;padding:16px;width:100%}
 .crew figure{margin:0;text-align:center;font-size:13px;color:#1B2230}.crew img{width:100%;aspect-ratio:1;object-fit:contain}
 .waves{border-collapse:collapse;margin:16px;font-size:14px;color:#1B2230}.waves td{padding:4px 10px;vertical-align:top;border-bottom:1px solid #D5D9E0}
-@media(max-width:600px){.wrap{padding:0 16px}.rec .in,.use{padding:18px}dl{grid-template-columns:1fr}dt{margin-top:6px}}
+.what{font-weight:600;color:var(--soft);font-size:15px}
+.by{font-size:17px}.reuse{font-weight:600}
+.places{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.rec .row .btn{margin:0}
+details.dev>summary{cursor:pointer;padding:16px 26px;font:700 17px 'Inter Tight';list-style-position:inside}
+details.dev>summary:focus-visible{outline:3px solid var(--koi);outline-offset:-3px}
+details.dev .use{padding-top:0}details.dev h2{font-size:20px;margin-top:8px}
+.another{display:none}body.showing .another{display:block}body.showing #lookup{display:none}
+@media(max-width:600px){.wrap{padding:0 16px}.rec .in,.use{padding:18px}details.dev>summary{padding:14px 18px}dl{grid-template-columns:1fr}dt{margin-top:6px}}
 </style>
 </head>
 <body>
@@ -64,6 +72,7 @@ label{font-weight:600;font-size:14px}
   <nav aria-label="Main"><a href="./">Hub</a><a href="../story/">Why Continuum</a><a href="https://github.com/codecustard/continuum">GitHub</a></nav>
 </div></header>
 <main class="wrap">
+  <section id="lookup">
   <div>
     <h1>Look up a record</h1>
     <p class="small" style="margin-top:6px">Paste what your agent made or loaded. Records aren't checked by anyone first: this page shows what's in them. To check a whole folder (records and a feed), open or drop it here: it runs the same check as <code>npx -y github:codecustard/continuum validate</code>, in your browser.</p>
@@ -75,7 +84,9 @@ label{font-weight:600;font-size:14px}
     <label class="file">or open files <input id="file" type="file" accept=".json,application/json" multiple></label>
     <label class="file">or a folder <input id="dir" type="file" webkitdirectory multiple></label>
   </form>
+  </section>
   <div id="out"><p class="small">Try the <a href="?ref=walrus:ZSPuTDL3epOq1FcIQpGLu-H2o66hjh_iTd_PUMCl5ac">Little lighthouse</a>, a sculpture a player carved in another game.</p></div>
+  <p class="small another"><a href="record.html">Look up another record</a></p>
 </main>
 <script type="module" src="record.js"></script>
 </body>

@@ -26,7 +26,7 @@ if (check) {
 }
 
 const svg = opt('--svg');
-if (svg) { writeFileSync(svg, layoutSvg(layoutWorld(record), record.name)); console.log(`wrote ${svg}`); process.exit(0); }
+if (svg) { writeFileSync(svg, layoutSvg(layoutWorld(record), record.name, record)); console.log(`wrote ${svg}`); process.exit(0); }
 
 const E = expectWorld(record);
 if (args.includes('--json')) { console.log(JSON.stringify(E, null, 2)); process.exit(0); }

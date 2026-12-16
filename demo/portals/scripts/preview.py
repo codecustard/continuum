@@ -2,7 +2,7 @@
 
 For checking a world you made (the make-a-world skill, step 8) without clicking around.
 Needs the server running (`npm start` in demo/portals) and Python Playwright.
-  python3 demo/portals/scripts/preview.py <world-ref> [--out DIR] [--base http://127.0.0.1:8787]
+  python3 demo/portals/scripts/preview.py <world-ref> [--out DIR] [--handle NAME] [--base http://127.0.0.1:8787]
 
 <world-ref> is what `?world=` takes: `<game>/world:<id>` for a file in examples/worlds/ (the build
 copies them all), `walrus:<blobId>` or `sui:<ContentRef id>`.
@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("world")
 ap.add_argument("--base", default="http://127.0.0.1:8787")
 ap.add_argument("--out", default="preview")
+ap.add_argument("--handle", default=None, help="the visitor's name in the pictures (default: preview-<game>)")
 ap.add_argument("--chrome", default=None)
 args = ap.parse_args()
 
@@ -43,7 +44,7 @@ async def main():
             pg = await b.new_page(viewport={"width": w, "height": h})
             errs = []
             pg.on("pageerror", lambda e: errs.append(str(e).splitlines()[0][:160]))
-            await pg.goto(f"{args.base}/{path}?world={args.world}&handle=preview-{name}")
+            await pg.goto(f"{args.base}/{path}?world={args.world}&handle={args.handle or 'preview-' + name}")
             try:
                 await pg.wait_for_function("window.portal && window.portal.session && window.portal.session.world", timeout=20000)
             except Exception:

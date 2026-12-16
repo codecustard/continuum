@@ -7,6 +7,7 @@ import { boot, mountPanel, MODE } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { trackActions } from './actions.js';
 import { backdropOf } from './backdrop.js';
+import { meaning } from '@continuum/world';
 
 const ENGINE = 'cozy-island';
 const LOOK = { shape: 'bean', colors: ['#7bd3ea', '#ff8fab'], description: 'A round little bean with a pink hat.' };
@@ -148,10 +149,11 @@ const DRAW = {
   creature(t, i, time) {
     const [x, y] = px(t.count > 1 ? scatter(t, i) : t.at ?? { x: 0.5, y: 0.5 });
     const breathe = 1 + Math.sin(time / 500 + i) * 0.04;
-    ink(() => { ctx.translate(x, y); ctx.scale(breathe, breathe); ctx.fillStyle = /\bred\b/i.test(t.description) ? RED : '#9a8a70';
+    const k = ({ tiny: 0.5, small: 0.7, medium: 1, large: 1.4, huge: 1.8 })[meaning(t).size_class] ?? 1; // its usual size, from its words
+    ink(() => { ctx.translate(x, y); ctx.scale(breathe * k, breathe * k); ctx.fillStyle = /\bred\b/i.test(t.description) ? RED : '#9a8a70';
       ctx.beginPath(); ctx.ellipse(0, 0, 18, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(12, -6); ctx.lineTo(22, -14); ctx.lineTo(20, -2); ctx.fill(); ctx.stroke(); });
-    label(t.name ?? t.is, x, y + 24);
+    label(t.name ?? t.is, x, y + 24 * k);
   },
   light(t) { const [x, y] = px(t.at); ink(() => { ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }); },
 };
@@ -164,6 +166,12 @@ function drawThing(t, time) {
     // Drawers that place one piece (seat, sign, rock, npc, light) get each copy at its own scattered spot.
     const own = fn.length >= 2 || ['water', 'ground', 'path'].includes(DRAW[t.is] ? t.is : t.like);
     for (let i = 0; i < n; i++) fn(own || n === 1 ? t : { ...t, at: scatter(t, i) }, i, time);
+    // every piece gets its name (a fireplace drawn as a small light still reads as the fireplace); creatures and people label themselves
+    const kind = DRAW[t.is] ? t.is : t.like;
+    if (!['water', 'ground', 'path', 'npc', 'creature'].includes(kind)) {
+      const [x, y] = px(t.at ?? { x: 0.5, y: 0.5 });
+      label(`${t.name ?? t.is}${n > 1 ? ` ×${n}` : ''}`, x, y + 24);
+    }
     return;
   }
   const [x, y] = px(t.at ?? { x: 0.5, y: 0.5 });
