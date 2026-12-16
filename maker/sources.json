@@ -4,7 +4,7 @@
     {
       "game": "every-one-counts",
       "url": "https://ones.suikoi.life/.well-known/continuum.game.json",
-      "hash": "sha256--5Skag2rGa9l9L5F4C5Qow_QDP_VmKT-RRiGO3xxtSM",
+      "hash": "sha256-Buzfg9tQOkAMCM9gK27OSVEJvxNxGM3hAUASAaaJEeE",
       "snapshot": "maker/snapshots/every-one-counts.game.json"
     }
   ]

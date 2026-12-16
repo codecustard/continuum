@@ -87,7 +87,7 @@
         },
         "art": {
          "type": "string",
-         "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+         "description": "A built-in (custard:<n> / builtin:<id>), an image stored here (/api/asset?id=…), or a file name in the record's assets (PNG/WebP, a Walrus blob or https URL, at most 200 KB and 2048 px): shown when the record (or the parent record it credits) has a license that allows reuse, otherwise a stand-in"
         },
         "ability": {
          "enum": [
@@ -274,7 +274,7 @@
         },
         "art": {
          "type": "string",
-         "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+         "description": "A built-in (custard:<n> / builtin:<id>), an image stored here (/api/asset?id=…), or a file name in the record's assets (PNG/WebP, a Walrus blob or https URL, at most 200 KB and 2048 px): shown when the record (or the parent record it credits) has a license that allows reuse, otherwise a stand-in"
         },
         "scale": {
          "type": "number",
@@ -413,7 +413,7 @@
         },
         "icon": {
          "type": "string",
-         "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+         "description": "A built-in (custard:<n> / builtin:<id>), an image stored here (/api/asset?id=…), or a file name in the record's assets (PNG/WebP, a Walrus blob or https URL, at most 200 KB and 2048 px): shown when the record (or the parent record it credits) has a license that allows reuse, otherwise a stand-in"
         },
         "fx": {
          "type": "object",
@@ -479,7 +479,7 @@
        },
        "icon": {
         "type": "string",
-        "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+        "description": "A built-in (custard:<n> / builtin:<id>), an image stored here (/api/asset?id=…), or a file name in the record's assets (PNG/WebP, a Walrus blob or https URL, at most 200 KB and 2048 px): shown when the record (or the parent record it credits) has a license that allows reuse, otherwise a stand-in"
        },
        "fx": {
         "type": "object",
@@ -528,7 +528,7 @@
           },
           "icon": {
            "type": "string",
-           "description": "An uploaded image (/api/asset?id=…), a built-in (custard:<n> / builtin:<id>), or before upload a local .png/.webp path"
+           "description": "A built-in (custard:<n> / builtin:<id>), an image stored here (/api/asset?id=…), or a file name in the record's assets (PNG/WebP, a Walrus blob or https URL, at most 200 KB and 2048 px): shown when the record (or the parent record it credits) has a license that allows reuse, otherwise a stand-in"
           },
           "fx": {
            "type": "object",
