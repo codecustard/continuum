@@ -4478,6 +4478,236 @@ async function verifyWitness(w, fact, trusted) {
   }
 }
 
+// packages/world/vocab/meaning.json
+var meaning_default = {
+  meaning: "continuum.meaning/0",
+  about: "Word lists for meaning(place or thing): what kind of place it is, whether it's lit, what a drawing can show. One source for every library; godot/addons/continuum/meaning_data.gd, ports/cpp/include/continuum_meaning.hpp and ports/csharp/Continuum/MeaningData.cs are generated from it by `node packages/world/bin/gen-meaning.ts`. A test harness format, not part of the record spec.",
+  settings: {
+    underground: ["tunnel", "tunnels", "cave", "caves", "cavern", "caverns", "grotto", "mine", "mines", "mineshaft", "shaft", "cellar", "basement", "dungeon", "crypt", "catacomb", "catacombs", "burrow", "den", "sewer", "sewers", "vault", "lair", "pit"],
+    indoor: ["room", "rooms", "hall", "hallway", "corridor", "chamber", "shop", "store", "house", "inn", "tavern", "kitchen", "library", "attic", "interior", "stair", "stairs", "staircase", "stairwell", "office", "classroom", "bedroom", "cabin", "temple", "church", "museum", "lobby", "barn", "greenhouse", "workshop", "bakery", "lighthouse", "tower", "castle"],
+    water: ["pond", "lake", "sea", "ocean", "river", "stream", "lagoon", "reef", "seabed", "seafloor", "waterhole", "pool", "bay", "sunken", "depths", "water"],
+    sky: ["sky", "skies", "cloud", "clouds", "airship"],
+    space: ["space", "orbit", "nebula", "nebulae", "asteroid", "asteroids", "galaxy", "galaxies", "cosmos", "starfield", "spaceship", "starship", "spacestation", "starbase", "wormhole", "void"],
+    outdoor: ["entrance", "outside", "hillside", "meadow", "field", "fields", "forest", "woods", "wood", "garden", "street", "square", "beach", "shore", "clearing", "savanna", "grassland", "grass", "dock", "pier", "path", "trail", "hill", "hills", "lane", "alley", "court", "courtyard", "market", "park", "yard", "plaza", "road", "gate", "mountain", "valley", "desert", "island", "jungle", "swamp", "lawn", "orchard", "farm", "camp", "rooftop", "bridge", "town", "village", "city", "harbor", "harbour"]
+  },
+  adjectives: {
+    underground: ["underground", "subterranean"],
+    water: ["underwater", "submerged"],
+    sky: ["floating", "airborne", "skyborne"],
+    space: ["interstellar", "orbital", "spaceborne", "cosmic"],
+    indoor: ["indoor", "indoors"],
+    outdoor: ["outdoor", "outdoors"]
+  },
+  containers: ["inside", "within", "beneath", "below", "under", "underneath", "in"],
+  articles: ["a", "an", "the"],
+  enclosure: { indoor: 1, underground: 2 },
+  tie_order: ["underground", "water", "indoor", "space", "outdoor"],
+  light: ["lantern", "lanterns", "lamp", "lamps", "torch", "torches", "candle", "candles", "fire", "fireplace", "campfire", "bonfire", "hearth", "glow", "glowing", "lit", "sunlit", "sunny", "sunlight", "daylight", "bright", "neon", "lights"],
+  dark: ["dark", "darkness", "unlit", "pitch", "gloom", "gloomy", "shadowy", "lightless"],
+  night: ["night", "nighttime", "midnight", "moonlit", "starlit", "starry", "dusk"],
+  props: {
+    crates: ["crate", "crates", "barrel", "barrels"],
+    crystals: ["crystal", "crystals", "glitter", "glittering", "gem", "gems"],
+    doors: ["door", "doors", "doorway", "gate", "gates"],
+    lanterns: ["lantern", "lanterns", "lamp", "lamps", "torch", "torches", "candle", "candles"],
+    rails: ["rail", "rails", "track", "tracks"],
+    trees: ["tree", "trees", "maple", "maples", "oak", "oaks", "pine", "pines", "acacia", "acacias", "palm", "palms"],
+    underwater: ["underwater", "submerged", "seabed", "seafloor", "reef"],
+    water: ["water", "drip", "drips", "dripping", "puddle", "puddles", "spring", "waves", "tide"],
+    windows: ["window", "windows"]
+  },
+  sizes: {
+    tiny: ["tiny", "minuscule", "wee"],
+    small: ["small", "little", "narrow"],
+    medium: ["medium"],
+    large: ["large", "big", "long", "wide", "tall"],
+    huge: ["huge", "giant", "enormous", "vast", "massive"]
+  },
+  size_order: ["tiny", "small", "medium", "large", "huge"],
+  size_by_noun: { large: ["golem", "troll", "ogre", "dragon", "whale", "bear", "elephant", "behemoth", "titan", "mammoth", "kraken", "yeti", "cyclops"], small: ["rat", "bat", "mouse", "frog", "toad", "beetle", "spider", "slime", "moth", "bee", "ant", "wisp", "imp", "crab", "snail", "worm"] },
+  size_by_like: {
+    creature: "small",
+    item: "small",
+    light: "small",
+    seat: "small",
+    sign: "small",
+    container: "small",
+    plant: "medium",
+    rock: "medium",
+    npc: "medium",
+    structure: "large",
+    water: "large",
+    ground: "large",
+    path: "large"
+  },
+  caps: { name_words: 64, description_words: 400, thing_words: 64, things: 64 }
+};
+
+// packages/world/vocab/behaviors.json
+var behaviors_default = {
+  behaviors: "continuum.behaviors/0",
+  about: "Shared behavior words: what a thing could DO in a game, suggested by what a record says it is. Not a record field (records stay descriptive): meaning() returns them as `suggests`, and a game's manifest (continuum.game/0) says which of its pieces suit which word. A suggestion is a hint for a composer, never a rule. `from`: words in the name or description, `like:<core noun>`, `size:<class>`, `setting:<setting>` or `prop:<prop>`.",
+  words: {
+    armored: { does: "takes less damage", from: ["armor", "armored", "armour", "armoured", "shell", "shelled", "plated", "scales", "scaled", "stone", "iron", "steel", "knight", "tortoise", "turtle", "beetle", "armadillo", "golem", "size:huge"] },
+    aura: { does: "helps everything near it", from: ["aura", "blessing", "blessed", "banner", "totem", "shrine", "holy", "halo", "crown", "king", "queen", "mint"] },
+    breath: { does: "breathes a cone of something", from: ["dragon", "wyrm", "drake", "breath", "breathes", "fire", "flame", "flames", "kaiju"] },
+    burn: { does: "sets things alight", from: ["fire", "flame", "flames", "lava", "magma", "ember", "embers", "burning", "phoenix", "torch"] },
+    burrow: { does: "digs under and pops up", from: ["burrow", "burrows", "digs", "digging", "mole", "worm", "gopher", "badger", "rat"] },
+    charge: { does: "rushes forward and hits hard", from: ["charge", "charges", "bull", "boar", "rhino", "ram", "aurochs", "bison", "horn", "horns", "antler", "antlers", "tusk", "tusks", "cherry"] },
+    explode: { does: "bursts when it falls", from: ["bomb", "bombs", "explode", "explodes", "explosive", "fuse", "firework", "fireworks", "volatile", "pop", "pops", "poprocks"] },
+    fast: { does: "moves quickly", from: ["fast", "quickly", "swift", "quick", "speedy", "rapid", "nimble", "hare", "rabbit", "cheetah", "fox", "skittish", "size:tiny"] },
+    fly: { does: "moves through the air", from: ["fly", "flies", "flying", "wing", "wings", "winged", "bird", "bat", "owl", "hawk", "eagle", "crow", "raven", "moth", "butterfly", "bee", "wasp", "dragon", "balloon", "setting:sky"] },
+    fragile: { does: "falls to a single good hit", from: ["fragile", "glass", "paper", "brittle", "delicate", "bubble", "egg", "ghost", "spirit", "wisp"] },
+    freeze: { does: "freezes or chills what it hits", from: ["ice", "icy", "frost", "frozen", "snow", "yeti", "glacier", "cold", "shaved"] },
+    glow: { does: "gives off light", from: ["glow", "glows", "glowing", "lantern", "lamp", "candle", "crystal", "firefly", "neon", "shining", "luminous", "like:light"] },
+    heal: { does: "restores health", from: ["heal", "heals", "healing", "healer", "medic", "potion", "herb", "herbs", "cream", "honey", "nurse", "cleric"] },
+    leap: { does: "jumps onto a far target", from: ["leap", "leaps", "jump", "jumps", "frog", "toad", "kangaroo", "gorilla", "cat", "spider", "monkey", "flea", "grasshopper"] },
+    lucky: { does: "sometimes lands a double hit", from: ["lucky", "luck", "clover", "dice", "coin", "gambler", "rabbit", "horseshoe", "star"] },
+    phase: { does: "passes through things, hard to hit", from: ["ghost", "ghosts", "ghostly", "spirit", "spirits", "phantom", "spectre", "specter", "wraith", "wisp", "haunted", "ethereal", "shade", "shadow"] },
+    poison: { does: "hurts over time", from: ["poison", "poisonous", "venom", "venomous", "toxic", "snake", "rattlesnake", "viper", "cobra", "spider", "scorpion", "slime", "toad", "mushroom"] },
+    ranged: { does: "attacks from a distance", from: ["bow", "archer", "shoot", "shoots", "sling", "slingshot", "spit", "spits", "throws", "thrower", "laser", "lasers", "beam", "cannon", "wand", "staff", "mage", "wizard", "candle"] },
+    revive: { does: "gets back up after falling", from: ["undead", "skeleton", "bone", "bones", "zombie", "phoenix", "revive", "immortal", "lich", "mummy"] },
+    ride: { does: "can be ridden", from: ["horse", "pony", "camel", "llama", "alpaca", "donkey", "mount", "steed", "saddle", "yak", "elephant"] },
+    roar: { does: "frightens or rallies with a cry", from: ["roar", "roars", "lion", "bear", "tiger", "howl", "howls", "wolf", "trumpet", "horn", "shout"] },
+    shield: { does: "blocks hits for others", from: ["shield", "shields", "wall", "guard", "guardian", "warden", "defender", "barrier", "bulwark", "wafer", "jawbreaker"] },
+    slow: { does: "moves slowly", from: ["slow", "slowly", "sluggish", "lumbering", "snail", "sloth", "tortoise", "turtle", "sleeps", "sleeping", "size:huge"] },
+    split: { does: "splits into smaller copies when it falls", from: ["slime", "jelly", "jellies", "gummy", "ooze", "blob", "amoeba", "swarm", "hydra"] },
+    stomp: { does: "shakes the ground around it", from: ["stomp", "stomps", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
+    summon: { does: "calls more of its kind", from: ["summon", "summons", "queen", "hive", "nest", "mother", "brood", "swarm", "colony", "necromancer", "pack", "herd"] },
+    swim: { does: "moves through water", from: ["swim", "swims", "fish", "koi", "carp", "shark", "whale", "dolphin", "eel", "octopus", "squid", "crab", "frog", "duck", "otter", "setting:water"] },
+    taunt: { does: "draws attacks onto itself", from: ["taunt", "taunts", "decoy", "loud", "bait", "clown", "jester", "wafer"] },
+    thorns: { does: "hurts what hits it", from: ["thorn", "thorns", "spike", "spikes", "spiky", "spiked", "cactus", "porcupine", "hedgehog", "urchin", "bramble", "briar"] },
+    wear: { does: "can be worn by a character", from: ["hat", "hats", "cap", "crown", "helmet", "helm", "mask", "cloak", "cape", "scarf", "boots", "ring", "amulet", "necklace", "glasses", "costume", "party"] }
+  }
+};
+
+// packages/world/src/meaning.ts
+var PLACES = continuum_vocab_0_default.places ?? {};
+var NOUNS2 = /* @__PURE__ */ new Set([...continuum_vocab_0_default.structural, ...continuum_vocab_0_default.nouns]);
+var invert = (lists) => {
+  const m = /* @__PURE__ */ new Map();
+  for (const [k, words] of Object.entries(lists)) for (const w of words) if (!m.has(w)) m.set(w, k);
+  return m;
+};
+var SETTING_OF = invert(meaning_default.settings);
+var ADJ_OF = invert(meaning_default.adjectives);
+var SIZE_OF = invert(meaning_default.sizes);
+var NOUN_SIZE = invert(meaning_default.size_by_noun ?? {});
+var nounSize = (L) => {
+  for (const w of L) {
+    const s = NOUN_SIZE.get(w) ?? (w.endsWith("s") ? NOUN_SIZE.get(w.slice(0, -1)) : void 0);
+    if (s) return s;
+  }
+  return null;
+};
+var CONTAINERS = new Set(meaning_default.containers);
+var ARTICLES = new Set(meaning_default.articles);
+var LIGHT = new Set(meaning_default.light);
+var DARK = new Set(meaning_default.dark);
+var NIGHT = new Set(meaning_default.night);
+var ENCL = meaning_default.enclosure;
+var SIZES2 = new Set(Object.keys(meaning_default.sizes));
+function meaningWords(text, cap) {
+  if (typeof text !== "string") return [];
+  const out = [];
+  let cur = "";
+  for (let i = 0; i < text.length && out.length < cap; i++) {
+    let c = text.charCodeAt(i);
+    if (c >= 65 && c <= 90) c += 32;
+    if (c >= 97 && c <= 122 || c >= 48 && c <= 57) cur += String.fromCharCode(c);
+    else if (cur) {
+      out.push(cur);
+      cur = "";
+    }
+  }
+  if (cur && out.length < cap) out.push(cur);
+  return out;
+}
+function container(words) {
+  for (let i = 0; i < words.length; i++) {
+    if (!CONTAINERS.has(words[i])) continue;
+    let j = i + 1;
+    if (j < words.length && ARTICLES.has(words[j])) j++;
+    const target = SETTING_OF.get(words[j]) ?? SETTING_OF.get(words[j + 1]);
+    if (target && ENCL[target]) return target;
+  }
+  return null;
+}
+function sizeFromComponent(c) {
+  const v = c?.value, u = c?.unit;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+  const per = { mm: 1e-3, cm: 0.01, m: 1, km: 1e3 };
+  if (typeof u !== "string" || !Object.hasOwn(per, u)) return null;
+  const m = v * per[u];
+  return m < 0.1 ? "tiny" : m < 0.5 ? "small" : m < 2 ? "medium" : m < 10 ? "large" : "huge";
+}
+function meaning(item, world) {
+  const it = item && typeof item === "object" ? item : {};
+  const thing = typeof it.is === "string";
+  const caps = meaning_default.caps;
+  const N = meaningWords(it.name, caps.name_words);
+  const D = meaningWords(it.description, caps.description_words);
+  const extra = [];
+  if (!thing && Array.isArray(it.things)) {
+    for (const t of it.things.slice(0, caps.things)) {
+      if (!t || typeof t !== "object") continue;
+      extra.push(...meaningWords(t.name, caps.thing_words), ...meaningWords(t.description, caps.thing_words));
+    }
+  }
+  let like = null;
+  if (!thing) like = typeof it.like === "string" && Object.hasOwn(PLACES, it.like) ? it.like : null;
+  else if (typeof it.like === "string" && NOUNS2.has(it.like)) like = it.like;
+  else if (NOUNS2.has(it.is)) like = it.is;
+  let setting = "unknown";
+  const adj = [...N, ...D].find((w) => ADJ_OF.has(w));
+  if (!thing && like) setting = PLACES[like];
+  else if (adj) setting = ADJ_OF.get(adj);
+  else {
+    let head = null;
+    for (const w of N) if (SETTING_OF.has(w)) head = SETTING_OF.get(w);
+    const box = container(N) ?? container(D);
+    if (head) setting = box && ENCL[box] > (ENCL[head] ?? 0) ? box : head;
+    else if (box) setting = box;
+    else {
+      const count = {};
+      for (const w of D) {
+        let s = SETTING_OF.get(w);
+        if (s === "sky") s = "outdoor";
+        if (s) count[s] = (count[s] ?? 0) + 1;
+      }
+      const max = Math.max(0, ...Object.values(count));
+      if (max > 0) setting = meaning_default.tie_order.find((s) => count[s] === max);
+    }
+  }
+  const words = /* @__PURE__ */ new Set([...N, ...D, ...extra, ...like ? [like] : []]);
+  const props = Object.keys(meaning_default.props).sort().filter((p) => meaning_default.props[p].some((w) => words.has(w)));
+  const night = [...words, ...meaningWords(world?.name, caps.name_words)].some((w) => NIGHT.has(w));
+  const has = (set) => [...words].some((w) => set.has(w));
+  const lit = has(LIGHT) ? true : has(DARK) || night ? false : setting === "underground" ? false : setting === "unknown" ? null : true;
+  let size_class = null;
+  if (typeof it.size === "string" && SIZES2.has(it.size)) size_class = it.size;
+  else if (thing && sizeFromComponent(it.components?.size)) size_class = sizeFromComponent(it.components.size);
+  else {
+    const base = nounSize(N) ?? nounSize(D) ?? (like && Object.hasOwn(meaning_default.size_by_like, like) ? meaning_default.size_by_like[like] : null);
+    const order = meaning_default.size_order;
+    for (const L of [N, D]) {
+      const i = L.findIndex((x) => SIZE_OF.has(x));
+      if (i < 0) continue;
+      const own = SIZE_OF.get(L[i]);
+      if (i === L.length - 1) size_class = own;
+      else {
+        const b = order.indexOf(base ?? "medium");
+        size_class = order[Math.max(b - 1, Math.min(b + 1, order.indexOf(own)))];
+      }
+      break;
+    }
+    if (!size_class) size_class = base;
+  }
+  const keys = /* @__PURE__ */ new Set([...words, ...like ? [`like:${like}`] : [], ...size_class ? [`size:${size_class}`] : [], `setting:${setting}`, ...props.map((p) => `prop:${p}`)]);
+  const suggests = Object.keys(behaviors_default.words).sort().filter((b) => behaviors_default.words[b].from.some((f) => keys.has(f)));
+  return { setting, lit, night, props, like, size_class, suggests };
+}
+
 // packages/world/src/layout.ts
 var LAYOUT_AS = [...VOCAB.nouns, "door", "marker"];
 
@@ -4905,236 +5135,6 @@ function glbToVoxels(bytes, cell_m) {
     cells[((y - lo[1]) * sz + (z - lo[2])) * sx + (x - lo[0])] = c;
   });
   return { ok: true, grid: { sx, sy, sz, cells, palette } };
-}
-
-// packages/world/vocab/meaning.json
-var meaning_default = {
-  meaning: "continuum.meaning/0",
-  about: "Word lists for meaning(place or thing): what kind of place it is, whether it's lit, what a drawing can show. One source for every library; godot/addons/continuum/meaning_data.gd, ports/cpp/include/continuum_meaning.hpp and ports/csharp/Continuum/MeaningData.cs are generated from it by `node packages/world/bin/gen-meaning.ts`. A test harness format, not part of the record spec.",
-  settings: {
-    underground: ["tunnel", "tunnels", "cave", "caves", "cavern", "caverns", "grotto", "mine", "mines", "mineshaft", "shaft", "cellar", "basement", "dungeon", "crypt", "catacomb", "catacombs", "burrow", "den", "sewer", "sewers", "vault", "lair", "pit"],
-    indoor: ["room", "rooms", "hall", "hallway", "corridor", "chamber", "shop", "store", "house", "inn", "tavern", "kitchen", "library", "attic", "interior", "stair", "stairs", "staircase", "stairwell", "office", "classroom", "bedroom", "cabin", "temple", "church", "museum", "lobby", "barn", "greenhouse", "workshop", "bakery", "lighthouse", "tower", "castle"],
-    water: ["pond", "lake", "sea", "ocean", "river", "stream", "lagoon", "reef", "seabed", "seafloor", "waterhole", "pool", "bay", "sunken", "depths", "water"],
-    sky: ["sky", "skies", "cloud", "clouds", "airship"],
-    space: ["space", "orbit", "nebula", "nebulae", "asteroid", "asteroids", "galaxy", "galaxies", "cosmos", "starfield", "spaceship", "starship", "spacestation", "starbase", "wormhole", "void"],
-    outdoor: ["entrance", "outside", "hillside", "meadow", "field", "fields", "forest", "woods", "wood", "garden", "street", "square", "beach", "shore", "clearing", "savanna", "grassland", "grass", "dock", "pier", "path", "trail", "hill", "hills", "lane", "alley", "court", "courtyard", "market", "park", "yard", "plaza", "road", "gate", "mountain", "valley", "desert", "island", "jungle", "swamp", "lawn", "orchard", "farm", "camp", "rooftop", "bridge", "town", "village", "city", "harbor", "harbour"]
-  },
-  adjectives: {
-    underground: ["underground", "subterranean"],
-    water: ["underwater", "submerged"],
-    sky: ["floating", "airborne", "skyborne"],
-    space: ["interstellar", "orbital", "spaceborne", "cosmic"],
-    indoor: ["indoor", "indoors"],
-    outdoor: ["outdoor", "outdoors"]
-  },
-  containers: ["inside", "within", "beneath", "below", "under", "underneath", "in"],
-  articles: ["a", "an", "the"],
-  enclosure: { indoor: 1, underground: 2 },
-  tie_order: ["underground", "water", "indoor", "space", "outdoor"],
-  light: ["lantern", "lanterns", "lamp", "lamps", "torch", "torches", "candle", "candles", "fire", "fireplace", "campfire", "bonfire", "hearth", "glow", "glowing", "lit", "sunlit", "sunny", "sunlight", "daylight", "bright", "neon", "lights"],
-  dark: ["dark", "darkness", "unlit", "pitch", "gloom", "gloomy", "shadowy", "lightless"],
-  night: ["night", "nighttime", "midnight", "moonlit", "starlit", "starry", "dusk"],
-  props: {
-    crates: ["crate", "crates", "barrel", "barrels"],
-    crystals: ["crystal", "crystals", "glitter", "glittering", "gem", "gems"],
-    doors: ["door", "doors", "doorway", "gate", "gates"],
-    lanterns: ["lantern", "lanterns", "lamp", "lamps", "torch", "torches", "candle", "candles"],
-    rails: ["rail", "rails", "track", "tracks"],
-    trees: ["tree", "trees", "maple", "maples", "oak", "oaks", "pine", "pines", "acacia", "acacias", "palm", "palms"],
-    underwater: ["underwater", "submerged", "seabed", "seafloor", "reef"],
-    water: ["water", "drip", "drips", "dripping", "puddle", "puddles", "spring", "waves", "tide"],
-    windows: ["window", "windows"]
-  },
-  sizes: {
-    tiny: ["tiny", "minuscule", "wee"],
-    small: ["small", "little", "narrow"],
-    medium: ["medium"],
-    large: ["large", "big", "long", "wide", "tall"],
-    huge: ["huge", "giant", "enormous", "vast", "massive"]
-  },
-  size_order: ["tiny", "small", "medium", "large", "huge"],
-  size_by_noun: { large: ["golem", "troll", "ogre", "dragon", "whale", "bear", "elephant", "behemoth", "titan", "mammoth", "kraken", "yeti", "cyclops"], small: ["rat", "bat", "mouse", "frog", "toad", "beetle", "spider", "slime", "moth", "bee", "ant", "wisp", "imp", "crab", "snail", "worm"] },
-  size_by_like: {
-    creature: "small",
-    item: "small",
-    light: "small",
-    seat: "small",
-    sign: "small",
-    container: "small",
-    plant: "medium",
-    rock: "medium",
-    npc: "medium",
-    structure: "large",
-    water: "large",
-    ground: "large",
-    path: "large"
-  },
-  caps: { name_words: 64, description_words: 400, thing_words: 64, things: 64 }
-};
-
-// packages/world/vocab/behaviors.json
-var behaviors_default = {
-  behaviors: "continuum.behaviors/0",
-  about: "Shared behavior words: what a thing could DO in a game, suggested by what a record says it is. Not a record field (records stay descriptive): meaning() returns them as `suggests`, and a game's manifest (continuum.game/0) says which of its pieces suit which word. A suggestion is a hint for a composer, never a rule. `from`: words in the name or description, `like:<core noun>`, `size:<class>`, `setting:<setting>` or `prop:<prop>`.",
-  words: {
-    armored: { does: "takes less damage", from: ["armor", "armored", "armour", "armoured", "shell", "shelled", "plated", "scales", "scaled", "stone", "iron", "steel", "knight", "tortoise", "turtle", "beetle", "armadillo", "golem", "size:huge"] },
-    aura: { does: "helps everything near it", from: ["aura", "blessing", "blessed", "banner", "totem", "shrine", "holy", "halo", "crown", "king", "queen", "mint"] },
-    breath: { does: "breathes a cone of something", from: ["dragon", "wyrm", "drake", "breath", "breathes", "fire", "flame", "flames", "kaiju"] },
-    burn: { does: "sets things alight", from: ["fire", "flame", "flames", "lava", "magma", "ember", "embers", "burning", "phoenix", "torch"] },
-    burrow: { does: "digs under and pops up", from: ["burrow", "burrows", "digs", "digging", "mole", "worm", "gopher", "badger", "rat"] },
-    charge: { does: "rushes forward and hits hard", from: ["charge", "charges", "bull", "boar", "rhino", "ram", "aurochs", "bison", "horn", "horns", "antler", "antlers", "tusk", "tusks", "cherry"] },
-    explode: { does: "bursts when it falls", from: ["bomb", "bombs", "explode", "explodes", "explosive", "fuse", "firework", "fireworks", "volatile", "pop", "pops", "poprocks"] },
-    fast: { does: "moves quickly", from: ["fast", "quickly", "swift", "quick", "speedy", "rapid", "nimble", "hare", "rabbit", "cheetah", "fox", "skittish", "size:tiny"] },
-    fly: { does: "moves through the air", from: ["fly", "flies", "flying", "wing", "wings", "winged", "bird", "bat", "owl", "hawk", "eagle", "crow", "raven", "moth", "butterfly", "bee", "wasp", "dragon", "balloon", "setting:sky"] },
-    fragile: { does: "falls to a single good hit", from: ["fragile", "glass", "paper", "brittle", "delicate", "bubble", "egg", "ghost", "spirit", "wisp"] },
-    freeze: { does: "freezes or chills what it hits", from: ["ice", "icy", "frost", "frozen", "snow", "yeti", "glacier", "cold", "shaved"] },
-    glow: { does: "gives off light", from: ["glow", "glows", "glowing", "lantern", "lamp", "candle", "crystal", "firefly", "neon", "shining", "luminous", "like:light"] },
-    heal: { does: "restores health", from: ["heal", "heals", "healing", "healer", "medic", "potion", "herb", "herbs", "cream", "honey", "nurse", "cleric"] },
-    leap: { does: "jumps onto a far target", from: ["leap", "leaps", "jump", "jumps", "frog", "toad", "kangaroo", "gorilla", "cat", "spider", "monkey", "flea", "grasshopper"] },
-    lucky: { does: "sometimes lands a double hit", from: ["lucky", "luck", "clover", "dice", "coin", "gambler", "rabbit", "horseshoe", "star"] },
-    phase: { does: "passes through things, hard to hit", from: ["ghost", "ghosts", "ghostly", "spirit", "spirits", "phantom", "spectre", "specter", "wraith", "wisp", "haunted", "ethereal", "shade", "shadow"] },
-    poison: { does: "hurts over time", from: ["poison", "poisonous", "venom", "venomous", "toxic", "snake", "rattlesnake", "viper", "cobra", "spider", "scorpion", "slime", "toad", "mushroom"] },
-    ranged: { does: "attacks from a distance", from: ["bow", "archer", "shoot", "shoots", "sling", "slingshot", "spit", "spits", "throws", "thrower", "laser", "lasers", "beam", "cannon", "wand", "staff", "mage", "wizard", "candle"] },
-    revive: { does: "gets back up after falling", from: ["undead", "skeleton", "bone", "bones", "zombie", "phoenix", "revive", "immortal", "lich", "mummy"] },
-    ride: { does: "can be ridden", from: ["horse", "pony", "camel", "llama", "alpaca", "donkey", "mount", "steed", "saddle", "yak", "elephant"] },
-    roar: { does: "frightens or rallies with a cry", from: ["roar", "roars", "lion", "bear", "tiger", "howl", "howls", "wolf", "trumpet", "horn", "shout"] },
-    shield: { does: "blocks hits for others", from: ["shield", "shields", "wall", "guard", "guardian", "warden", "defender", "barrier", "bulwark", "wafer", "jawbreaker"] },
-    slow: { does: "moves slowly", from: ["slow", "slowly", "sluggish", "lumbering", "snail", "sloth", "tortoise", "turtle", "sleeps", "sleeping", "size:huge"] },
-    split: { does: "splits into smaller copies when it falls", from: ["slime", "jelly", "jellies", "gummy", "ooze", "blob", "amoeba", "swarm", "hydra"] },
-    stomp: { does: "shakes the ground around it", from: ["stomp", "stomps", "colossal", "titan", "elephant", "mammoth", "golem", "behemoth", "size:huge"] },
-    summon: { does: "calls more of its kind", from: ["summon", "summons", "queen", "hive", "nest", "mother", "brood", "swarm", "colony", "necromancer", "pack", "herd"] },
-    swim: { does: "moves through water", from: ["swim", "swims", "fish", "koi", "carp", "shark", "whale", "dolphin", "eel", "octopus", "squid", "crab", "frog", "duck", "otter", "setting:water"] },
-    taunt: { does: "draws attacks onto itself", from: ["taunt", "taunts", "decoy", "loud", "bait", "clown", "jester", "wafer"] },
-    thorns: { does: "hurts what hits it", from: ["thorn", "thorns", "spike", "spikes", "spiky", "spiked", "cactus", "porcupine", "hedgehog", "urchin", "bramble", "briar"] },
-    wear: { does: "can be worn by a character", from: ["hat", "hats", "cap", "crown", "helmet", "helm", "mask", "cloak", "cape", "scarf", "boots", "ring", "amulet", "necklace", "glasses", "costume", "party"] }
-  }
-};
-
-// packages/world/src/meaning.ts
-var PLACES = continuum_vocab_0_default.places ?? {};
-var NOUNS2 = /* @__PURE__ */ new Set([...continuum_vocab_0_default.structural, ...continuum_vocab_0_default.nouns]);
-var invert = (lists) => {
-  const m = /* @__PURE__ */ new Map();
-  for (const [k, words] of Object.entries(lists)) for (const w of words) if (!m.has(w)) m.set(w, k);
-  return m;
-};
-var SETTING_OF = invert(meaning_default.settings);
-var ADJ_OF = invert(meaning_default.adjectives);
-var SIZE_OF = invert(meaning_default.sizes);
-var NOUN_SIZE = invert(meaning_default.size_by_noun ?? {});
-var nounSize = (L) => {
-  for (const w of L) {
-    const s = NOUN_SIZE.get(w) ?? (w.endsWith("s") ? NOUN_SIZE.get(w.slice(0, -1)) : void 0);
-    if (s) return s;
-  }
-  return null;
-};
-var CONTAINERS = new Set(meaning_default.containers);
-var ARTICLES = new Set(meaning_default.articles);
-var LIGHT = new Set(meaning_default.light);
-var DARK = new Set(meaning_default.dark);
-var NIGHT = new Set(meaning_default.night);
-var ENCL = meaning_default.enclosure;
-var SIZES2 = new Set(Object.keys(meaning_default.sizes));
-function meaningWords(text, cap) {
-  if (typeof text !== "string") return [];
-  const out = [];
-  let cur = "";
-  for (let i = 0; i < text.length && out.length < cap; i++) {
-    let c = text.charCodeAt(i);
-    if (c >= 65 && c <= 90) c += 32;
-    if (c >= 97 && c <= 122 || c >= 48 && c <= 57) cur += String.fromCharCode(c);
-    else if (cur) {
-      out.push(cur);
-      cur = "";
-    }
-  }
-  if (cur && out.length < cap) out.push(cur);
-  return out;
-}
-function container(words) {
-  for (let i = 0; i < words.length; i++) {
-    if (!CONTAINERS.has(words[i])) continue;
-    let j = i + 1;
-    if (j < words.length && ARTICLES.has(words[j])) j++;
-    const target = SETTING_OF.get(words[j]) ?? SETTING_OF.get(words[j + 1]);
-    if (target && ENCL[target]) return target;
-  }
-  return null;
-}
-function sizeFromComponent(c) {
-  const v = c?.value, u = c?.unit;
-  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
-  const per = { mm: 1e-3, cm: 0.01, m: 1, km: 1e3 };
-  if (typeof u !== "string" || !Object.hasOwn(per, u)) return null;
-  const m = v * per[u];
-  return m < 0.1 ? "tiny" : m < 0.5 ? "small" : m < 2 ? "medium" : m < 10 ? "large" : "huge";
-}
-function meaning(item, world) {
-  const it = item && typeof item === "object" ? item : {};
-  const thing = typeof it.is === "string";
-  const caps = meaning_default.caps;
-  const N = meaningWords(it.name, caps.name_words);
-  const D = meaningWords(it.description, caps.description_words);
-  const extra = [];
-  if (!thing && Array.isArray(it.things)) {
-    for (const t of it.things.slice(0, caps.things)) {
-      if (!t || typeof t !== "object") continue;
-      extra.push(...meaningWords(t.name, caps.thing_words), ...meaningWords(t.description, caps.thing_words));
-    }
-  }
-  let like = null;
-  if (!thing) like = typeof it.like === "string" && Object.hasOwn(PLACES, it.like) ? it.like : null;
-  else if (typeof it.like === "string" && NOUNS2.has(it.like)) like = it.like;
-  else if (NOUNS2.has(it.is)) like = it.is;
-  let setting = "unknown";
-  const adj = [...N, ...D].find((w) => ADJ_OF.has(w));
-  if (!thing && like) setting = PLACES[like];
-  else if (adj) setting = ADJ_OF.get(adj);
-  else {
-    let head = null;
-    for (const w of N) if (SETTING_OF.has(w)) head = SETTING_OF.get(w);
-    const box = container(N) ?? container(D);
-    if (head) setting = box && ENCL[box] > (ENCL[head] ?? 0) ? box : head;
-    else if (box) setting = box;
-    else {
-      const count = {};
-      for (const w of D) {
-        let s = SETTING_OF.get(w);
-        if (s === "sky") s = "outdoor";
-        if (s) count[s] = (count[s] ?? 0) + 1;
-      }
-      const max = Math.max(0, ...Object.values(count));
-      if (max > 0) setting = meaning_default.tie_order.find((s) => count[s] === max);
-    }
-  }
-  const words = /* @__PURE__ */ new Set([...N, ...D, ...extra, ...like ? [like] : []]);
-  const props = Object.keys(meaning_default.props).sort().filter((p) => meaning_default.props[p].some((w) => words.has(w)));
-  const night = [...words, ...meaningWords(world?.name, caps.name_words)].some((w) => NIGHT.has(w));
-  const has = (set) => [...words].some((w) => set.has(w));
-  const lit = has(LIGHT) ? true : has(DARK) || night ? false : setting === "underground" ? false : setting === "unknown" ? null : true;
-  let size_class = null;
-  if (typeof it.size === "string" && SIZES2.has(it.size)) size_class = it.size;
-  else if (thing && sizeFromComponent(it.components?.size)) size_class = sizeFromComponent(it.components.size);
-  else {
-    const base = nounSize(N) ?? nounSize(D) ?? (like && Object.hasOwn(meaning_default.size_by_like, like) ? meaning_default.size_by_like[like] : null);
-    const order = meaning_default.size_order;
-    for (const L of [N, D]) {
-      const i = L.findIndex((x) => SIZE_OF.has(x));
-      if (i < 0) continue;
-      const own = SIZE_OF.get(L[i]);
-      if (i === L.length - 1) size_class = own;
-      else {
-        const b = order.indexOf(base ?? "medium");
-        size_class = order[Math.max(b - 1, Math.min(b + 1, order.indexOf(own)))];
-      }
-      break;
-    }
-    if (!size_class) size_class = base;
-  }
-  const keys = /* @__PURE__ */ new Set([...words, ...like ? [`like:${like}`] : [], ...size_class ? [`size:${size_class}`] : [], `setting:${setting}`, ...props.map((p) => `prop:${p}`)]);
-  const suggests = Object.keys(behaviors_default.words).sort().filter((b) => behaviors_default.words[b].from.some((f) => keys.has(f)));
-  return { setting, lit, night, props, like, size_class, suggests };
 }
 
 // packages/world/src/feed.ts

@@ -5,6 +5,7 @@
 
 import type { WorldRecord } from './types.ts';
 import { nounKind, VOCAB } from './vocab.ts';
+import { meaning } from './meaning.ts';
 
 export const LAYOUT = {
   /** Footprint (cells, square) per place size. */
@@ -144,14 +145,28 @@ export function layoutWorld(record: WorldRecord): Layout {
 /** Core nouns a block game should have a block or prop for (VOCAB order), plus "door" and "marker". */
 export const LAYOUT_AS = [...(VOCAB.nouns as string[]), "door", "marker"];
 
-/** A top-down SVG of a layout (expect.ts --svg, the hub and the record page draw worlds with it). */
-export function layoutSvg(L: Layout, title: string): string {
-  const S = 10, P = 20, { x: X, y: Y, w: W, h: H } = L.bounds;
+/** A top-down SVG of a layout (expect.ts --svg, the hub and the record page draw worlds with it).
+ *  Given the world record too, each thing is a small labelled shape for its family (from meaning(): its core noun
+ *  and usual size), so a frog the vocabulary can't name still shows as "Frogs", a small animal, never a bare dot. */
+export function layoutSvg(L: Layout, title: string, world?: WorldRecord): string {
+  const named = !!world;
+  const S = named ? 14 : 10, P = 20, { x: X, y: Y, w: W, h: H } = L.bounds;
   const px = (x: number) => (x - X) * S + P, py = (y: number) => (y - Y) * S + P;
   const C: Record<string, string> = { water: '#5aa6d6', ground: '#a9c98a', path: '#b08a5a', structure: '#8a5a2b', plant: '#3f8a3f', rock: '#888', item: '#5a5', creature: '#f2643a', npc: '#7a3fbf', container: '#a65', seat: '#6b4a2a', light: '#f2b84b', sign: '#c9a46a', door: '#222', marker: '#e33' };
+  const info = new Map<string, { name: string; count: number; size: number }>();
+  const placeName = new Map<string, string>();
+  if (world) for (const p of world.body?.places ?? []) {
+    placeName.set(p.id, typeof p.name === 'string' && p.name ? p.name : p.id);
+    for (const t of p.things ?? []) {
+      const m = meaning(t);
+      const size = ({ tiny: 0.6, small: 0.8, medium: 1, large: 1.3, huge: 1.6 } as Record<string, number>)[m.size_class ?? ''] ?? 1;
+      info.set(`${p.id}\u0000${t.id}`, { name: typeof t.name === 'string' && t.name ? t.name : t.id, count: Math.max(1, Math.min(t.count ?? 1, 64)), size });
+    }
+  }
   const o: string[] = [];
   const keys = [...new Set(L.things.map((t) => t.as))];
-  const w = Math.max(W * S + 2 * P, 240), per = Math.max(1, Math.floor((w - 2 * P) / 78)), rows = Math.ceil(keys.length / per);
+  const LW = named ? 96 : 78;
+  const w = Math.max(W * S + 2 * P, 240), per = Math.max(1, Math.floor((w - 2 * P) / LW)), rows = Math.ceil(keys.length / per);
   const h = H * S + 2 * P + rows * 16 + 8;
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="sans-serif">`);
   o.push(`<title>${esc(title)}: continuum.layout/0 reference, north up, 1 square = 1 cell</title><rect width="100%" height="100%" fill="#eef2ea"/><defs>`);
@@ -165,10 +180,48 @@ export function layoutSvg(L: Layout, title: string): string {
       o.push(`<circle clip-path="url(#c${i})" cx="${px(c.x) + S / 2}" cy="${py(c.y) + S / 2}" r="${(t.radius! + 0.5) * S}" fill="${C[t.as]}"><title>${esc(t.id)}</title></circle>`);
     }
   });
-  for (const t of L.things) if (!t.radius) for (const c of t.cells) o.push(`<rect x="${px(c.x)}" y="${py(c.y)}" width="${S}" height="${S}" fill="${C[t.as] ?? C.marker}"><title>${esc(t.id)} (${t.as})</title></rect>`);
-  for (const r of L.places) o.push(`<text x="${px(r.x) + 4}" y="${py(r.y) + 14}" font-size="12" font-weight="bold" fill="#24402f">${esc(r.place)}</text>`);
-  keys.forEach((k, i) => { const x = P + (i % per) * 78, y = H * S + 2 * P + Math.floor(i / per) * 16; o.push(`<rect x="${x}" y="${y}" width="10" height="10" fill="${C[k] ?? C.marker}"/><text x="${x + 14}" y="${y + 9}" font-size="10" fill="#24402f">${k}</text>`); });
+  const labels: string[] = [];
+  for (const t of L.things) {
+    if (t.radius) continue;
+    const it = info.get(`${t.place}\u0000${t.id}`);
+    if (!named || !it) { for (const c of t.cells) o.push(`<rect x="${px(c.x)}" y="${py(c.y)}" width="${S}" height="${S}" fill="${C[t.as] ?? C.marker}"><title>${esc(t.id)} (${t.as})</title></rect>`); continue; }
+    const r = S * 0.7 * it.size * (t.cells.length > 1 ? 0.85 : 1);
+    for (const c of t.cells) o.push(glyph(t.as, px(c.x) + S / 2, py(c.y) + S / 2, r, C[t.as] ?? C.marker, `${it.name} (${FAMILY[t.as] ?? 'something'})`));
+    const c0 = t.cells[0];
+    const text = clip(it.name, 22) + (it.count > 1 ? ` \u00d7${it.count}` : '');
+    labels.push(`<text x="${px(c0.x) + S / 2}" y="${py(c0.y) + S / 2 + r + 10}" font-size="10" font-weight="600" text-anchor="middle" fill="#24402f" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(text)}</text>`);
+  }
+  o.push(...labels);
+  for (const r of L.places) o.push(`<text x="${px(r.x) + 4}" y="${py(r.y) + 14}" font-size="12" font-weight="bold" fill="#24402f"${named ? ' stroke="#d3e6bd" stroke-width="3" paint-order="stroke"' : ''}>${esc(named ? clip(placeName.get(r.place) ?? r.place, 28) : r.place)}</text>`);
+  keys.forEach((k, i) => { const x = P + (i % per) * LW, y = H * S + 2 * P + Math.floor(i / per) * 16; o.push(`<rect x="${x}" y="${y}" width="10" height="10" fill="${C[k] ?? C.marker}"/><text x="${x + 14}" y="${y + 9}" font-size="10" fill="#24402f">${named ? FAMILY[k] ?? k : k}</text>`); });
   o.push('</svg>');
   return o.join('\n');
+}
+
+/** Plain words for each shape family (legend and hover text of the labelled drawing). */
+const FAMILY: Record<string, string> = { water: 'water', ground: 'ground', path: 'path', structure: 'building', plant: 'plant', rock: 'rock', item: 'item', creature: 'animal', npc: 'character', container: 'storage', seat: 'seat', light: 'light', sign: 'sign', door: 'door', marker: 'other' };
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '\u2026' : s);
+/** A small generic shape for a family, centred on (x, y), about r across from the centre. */
+function glyph(as: string, x: number, y: number, r: number, fill: string, hover: string): string {
+  const f = (n: number) => Math.round(n * 10) / 10;
+  const k = '#24402f', sw = 'stroke-width="1"';
+  const body = ((): string => {
+    switch (as) {
+      case 'creature': return `<ellipse cx="${f(x - r * 0.15)}" cy="${f(y + r * 0.1)}" rx="${f(r * 0.85)}" ry="${f(r * 0.55)}" fill="${fill}" stroke="${k}" ${sw}/><circle cx="${f(x + r * 0.65)}" cy="${f(y - r * 0.3)}" r="${f(r * 0.4)}" fill="${fill}" stroke="${k}" ${sw}/><circle cx="${f(x + r * 0.75)}" cy="${f(y - r * 0.38)}" r="${f(r * 0.1)}" fill="${k}"/>`;
+      case 'npc': return `<path d="M${f(x - r * 0.7)} ${f(y + r)} Q${f(x)} ${f(y - r * 0.2)} ${f(x + r * 0.7)} ${f(y + r)} Z" fill="${fill}" stroke="${k}" ${sw}/><circle cx="${f(x)}" cy="${f(y - r * 0.4)}" r="${f(r * 0.45)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'plant': return `<rect x="${f(x - r * 0.12)}" y="${f(y)}" width="${f(r * 0.24)}" height="${f(r)}" fill="#6b4a2a"/><circle cx="${f(x)}" cy="${f(y - r * 0.2)}" r="${f(r * 0.75)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'light': return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" opacity=".35"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.5)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'seat': return `<rect x="${f(x - r * 0.8)}" y="${f(y - r * 0.7)}" width="${f(r * 1.6)}" height="${f(r * 0.45)}" rx="${f(r * 0.15)}" fill="${fill}" stroke="${k}" ${sw}/><rect x="${f(x - r * 0.8)}" y="${f(y - r * 0.15)}" width="${f(r * 1.6)}" height="${f(r * 0.6)}" rx="${f(r * 0.15)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'container': return `<rect x="${f(x - r * 0.75)}" y="${f(y - r * 0.45)}" width="${f(r * 1.5)}" height="${f(r * 1.1)}" fill="${fill}" stroke="${k}" ${sw}/><rect x="${f(x - r * 0.85)}" y="${f(y - r * 0.75)}" width="${f(r * 1.7)}" height="${f(r * 0.35)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'structure': return `<path d="M${f(x - r)} ${f(y - r * 0.1)} L${f(x)} ${f(y - r)} L${f(x + r)} ${f(y - r * 0.1)} Z" fill="${fill}" stroke="${k}" ${sw}/><rect x="${f(x - r * 0.75)}" y="${f(y - r * 0.1)}" width="${f(r * 1.5)}" height="${f(r * 1.05)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'sign': return `<rect x="${f(x - r * 0.1)}" y="${f(y)}" width="${f(r * 0.2)}" height="${f(r)}" fill="#6b4a2a"/><rect x="${f(x - r * 0.8)}" y="${f(y - r * 0.7)}" width="${f(r * 1.6)}" height="${f(r * 0.9)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'rock': return `<path d="M${f(x - r)} ${f(y + r * 0.6)} L${f(x - r * 0.6)} ${f(y - r * 0.3)} L${f(x + r * 0.1)} ${f(y - r * 0.7)} L${f(x + r)} ${f(y - r * 0.1)} L${f(x + r * 0.9)} ${f(y + r * 0.6)} Z" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'path': return `<rect x="${f(x - r * 0.9)}" y="${f(y - r * 0.35)}" width="${f(r * 1.8)}" height="${f(r * 0.7)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      case 'door': return `<rect x="${f(x - r * 0.5)}" y="${f(y - r * 0.8)}" width="${f(r)}" height="${f(r * 1.6)}" rx="${f(r * 0.2)}" fill="${fill}"/>`;
+      case 'item': return `<rect x="${f(x - r * 0.55)}" y="${f(y - r * 0.55)}" width="${f(r * 1.1)}" height="${f(r * 1.1)}" rx="${f(r * 0.25)}" fill="${fill}" stroke="${k}" ${sw}/>`;
+      default: return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.7)}" fill="#fff" stroke="${fill}" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+    }
+  })();
+  return `<g>${body}<title>${esc(hover)}</title></g>`;
 }
 function esc(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); }

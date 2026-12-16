@@ -47,7 +47,7 @@ Read `like` and `components` too: a `suikoi/koi` your game doesn't know is still
 
 **Build order:** areas (water, ground) first, then paths, then structures (a dock's planks go over its water), then everything else, then doors. If your water flows, place still or source water for imported areas so a pool stays a pool. Put the world on flat ground or carve a flat area first; heights are yours to choose.
 
-**Check it:** `node packages/world/bin/expect.ts <world> --check build.json` grades what you built, cell by cell ([expect.md](expect.md)); `--svg ref.svg` draws this reference to hold a screenshot against. By eye: after building the pond you should see a round pool of water with lily pads, a few koi and lanterns, a plank dock to the south with a bench and a sign, and a path south to a clearing with trees, a rock and a keeper. If you only logged it, it isn't done.
+**Check it:** `node packages/world/bin/expect.ts <world> --check build.json` grades what you built, cell by cell ([expect.md](expect.md)); `--svg ref.svg` draws this reference to hold a screenshot against (each thing as a small shape for its family with its name, so things the vocabulary can't name still read as what they are; the hub and the record page use the same drawing). By eye: after building the pond you should see a round pool of water with lily pads, a few koi and lanterns, a plank dock to the south with a bench and a sign, and a path south to a clearing with trees, a rock and a keeper. If you only logged it, it isn't done.
 
 ## The algorithm
 

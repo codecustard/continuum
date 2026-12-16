@@ -75,12 +75,12 @@ const NOUN_ICONS = {
 function nounIcon(t) {
   const noun = NOUN_ICONS[t.is] ? t.is : NOUN_ICONS[t.like] ? t.like : null;
   const art = noun ? NOUN_ICONS[noun] : '<circle cx="60" cy="60" r="30" fill="none" stroke="#e33" stroke-width="6"/>';
-  return `<figure class="noun"><svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="${esc(noun ?? 'marker')}">${art}</svg><figcaption>No model or picture yet. Games draw it from its words: ${esc(t.is)}${t.like && t.like !== t.is ? `, like ${esc(t.like)}` : ''}.</figcaption></figure>`;
+  return `<figure class="noun"><svg viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="${esc(noun ?? 'marker')}">${art}</svg><figcaption>No picture yet: each game draws ${esc(t.name ?? 'it', 60)} its own way.</figcaption></figure>`;
 }
 
 function picture(rec) {
   try {
-    if (rec.kind === 'world') return layoutSvg(layoutWorld(rec), String(rec.name ?? ''));
+    if (rec.kind === 'world') return layoutSvg(layoutWorld(rec), String(rec.name ?? ''), rec);
     if (rec.kind === 'thing') {
       const t = rec.body?.thing ?? {}, c = t.components ?? {};
       const glb = c.model?.glb && assetUrl(rec, c.model.glb);
@@ -146,33 +146,69 @@ function creditList(rec) {
 const creditNames = (rec) => { const n = (Array.isArray(rec.origin?.credit) ? rec.origin.credit : []).slice(0, 16).filter((e) => e && typeof e.name === 'string' && e.name).map((e) => e.name.slice(0, 60)); return n.length ? `, and ${n.join(', ')}` : ''; };
 const prompt = (rec, ref) => `Add Continuum to this game: github.com/codecustard/continuum. My goal: ${useLine(rec, ref)} Credit "${String(rec.name ?? '').slice(0, 80)}" by ${String(rec.origin?.author ?? 'its author').slice(0, 40)}${creditNames(rec)}${rec.license ? ` (${rec.license})` : ''}.`;
 
+// Plain words for the person who made it and the people they share it with. The developer details live below, folded.
+const THING_WORDS = { creature: 'a creature', npc: 'a character', plant: 'a plant', item: 'a thing you can carry', container: 'something that holds things', seat: 'somewhere to sit', light: 'a light', sign: 'a sign', structure: 'a building', rock: 'a rock', water: 'some water', ground: 'some ground', path: 'a path' };
+function whatItIs(rec) {
+  const b = rec.body ?? {};
+  if (rec.kind === 'world') { const n = Array.isArray(b.places) ? b.places.length : 0; return n > 1 ? `A small world with ${n} places you can walk around` : 'A small place you can walk around'; }
+  if (rec.kind === 'thing') { const t = b.thing ?? {}; const w = THING_WORDS[t.is] ?? THING_WORDS[t.like]; return w ? w[0].toUpperCase() + w.slice(1) : 'A thing games can show'; }
+  if (rec.kind === 'pack') return 'A set of characters for a game';
+  if (rec.kind === 'encounter' || rec.kind === 'run') return 'A level for a game';
+  if (rec.kind === 'takeout') return 'Something someone found and kept';
+  return 'Something made for games';
+}
+const REUSE_PLAIN = { free: () => 'Free to use.', credit: (a) => `Free to use with credit to ${a}.`, 'share-alike': (a) => `Free to use with credit to ${a}; changed copies keep the same terms.`, ask: () => 'Ask the maker first before using it.' };
+// Each place of a world and what's there, in words: readable on a phone even when the map is small.
+function placeList(rec) {
+  const places = Array.isArray(rec.body?.places) ? rec.body.places.slice(0, 24) : [];
+  if (!places.length) return '';
+  return `<ul class="places">${places.map((p) => { const ts = (Array.isArray(p.things) ? p.things : []).slice(0, 24).map((t) => `${esc(t?.name ?? t?.id, 40)}${t?.count > 1 ? ` ×${Number(t.count) | 0}` : ''}`); return `<li><b>${esc(p.name ?? p.id, 60)}</b>${ts.length ? `: ${ts.join(', ')}` : ''}</li>`; }).join('')}</ul>`;
+}
+const walkUrl = (rec, ref) => (rec.kind === 'world' && ref && /^(walrus|sui):/.test(ref) ? `../portals/3d.html?world=${encodeURIComponent(ref)}` : null);
+
 async function show(text, ref, extra = {}) {
   const out = $('#out');
   if (text.length > MAX) { out.innerHTML = `<p class="err">Over 512 KB: not a record any game will load.</p>`; return; }
   let rec;
   try { rec = JSON.parse(text); } catch { out.innerHTML = '<p class="err">That isn\'t JSON.</p>'; return; }
   if (rec?.schema !== 'continuum.content/0') { out.innerHTML = '<p class="err">Not a Continuum record (its schema isn\'t continuum.content/0).</p>'; return; }
+  document.body.classList.add('showing');
   const c = checkRecordText(text); // exactly what `npx … validate` checks
   const check = { ok: c.ok, errors: c.errors.map((e) => `${e.path}: ${e.message}`), warnings: c.warnings.map((e) => `${e.path}: ${e.message}`) };
   await catalogP;
   const cat = ref ? listed(extra.walrus ?? ref) ?? listed(ref) : null;
   const reuse = reuseOf(rec.license);
+  const author = String(rec.origin?.author ?? 'its maker').slice(0, 64);
   const desc = rec.body?.description ?? rec.body?.thing?.description ?? rec.body?.blurb ?? '';
   const end = cat?.stored_until_epoch;
   const stored = !ref ? 'Not published: only in the file you opened.'
     : ref.startsWith('https://') ? `At ${esc(ref, 200)}.`
     : `Walrus testnet, <code>${esc(extra.walrus ?? ref, 60)}</code>${end ? `, until about ${epochDate(end)} (epoch ${end})` : ` (end date not recorded here${cat ? '' : ': not in the catalog'})`}.`;
+  const plays = check.ok ? playLinks(TEMPLATES, rec, { ref, walrus: extra.walrus ?? cat?.walrus }) : [];
+  const walk = check.ok ? walkUrl(rec, extra.walrus ?? ref) : null;
+  if (ref) document.title = `${String(rec.name ?? 'Record').slice(0, 60)} by ${author}`;
   out.innerHTML = `
     <article class="box rec">
       <div class="pic">${picture(rec)}</div>
       <div class="in">
-        <p class="meta"><span class="pill">${esc(rec.kind, 32)}</span> from ${esc(rec.game, 64)} · by ${esc(rec.origin?.author, 64)}${cat ? ' · <span class="pill">in the catalog</span>' : ''}</p>
+        <p class="what">${esc(whatItIs(rec), 80)}</p>
         <h1>${esc(rec.name, 80)}</h1>
+        <p class="by">Made by <b>${esc(author, 64)}</b>${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(rec.origin.game, 64)}` : ''}<span id="remix"></span></p>
+        ${creditList(rec).length ? `<p class="small">Also credited: ${creditList(rec).join(', ')}</p>` : ''}
         ${desc ? `<p>${esc(desc, 600)}</p>` : ''}
+        ${placeList(rec)}
+        <p class="reuse">${esc(REUSE_PLAIN[reuse](author), 160)}</p>
+        ${check.ok ? '' : `<p class="err">This one has problems, so games may not load it. Details are under “For developers”.</p>`}
+        <div class="row">${walk ? `<a class="btn koi" href="${esc(walk, 300)}" target="_blank" rel="noopener">Walk it in 3D</a>` : ''}${plays.map((l) => `<a class="btn ${walk ? 'line' : 'koi'}" href="${esc(l.url, 300)}" target="_blank" rel="noopener">Play this in ${esc(l.name, 40)}</a>`).join('')}${ref ? '<button class="btn line" id="cpL">Copy link to share</button>' : ''}</div>
+      </div>
+    </article>
+    <details class="box dev">
+      <summary>For developers</summary>
+      <div class="use">
         <p class="${check.ok ? 'ok' : 'err'}">${check.ok ? `Valid${check.warnings.length ? `, ${check.warnings.length} warning${check.warnings.length > 1 ? 's' : ''}` : ''}: any game can load it.` : `Not valid: ${check.errors.length} problem${check.errors.length > 1 ? 's' : ''}. Games will refuse it.`}</p>
-        ${check.ok ? playLinks(TEMPLATES, rec, { ref, walrus: extra.walrus ?? cat?.walrus }).map((l) => `<a class="btn koi play" href="${esc(l.url, 300)}" target="_blank" rel="noopener">Play this in ${esc(l.name, 40)} →</a>`).join(' ') : ''}
         ${[...check.errors, ...check.warnings].length ? `<ul class="probs">${[...check.errors, ...check.warnings].slice(0, 8).map((e) => `<li>${esc(e, 200)}</li>`).join('')}</ul>` : ''}
         <dl>
+          <dt>Kind</dt><dd>${esc(rec.kind, 32)} from ${esc(rec.game, 64)}${cat ? ' (in the catalog)' : ''}</dd>
           <dt>License</dt><dd>${esc(rec.license ?? 'none', 64)}. ${REUSE[reuse]}</dd>
           <dt>Credit</dt><dd>${esc(rec.origin?.author, 64)}${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(rec.origin.game, 64)}` : ''}</dd>
           ${creditList(rec).length ? `<dt>Also credit</dt><dd>${creditList(rec).join('<br>')}</dd>` : ''}
@@ -180,24 +216,25 @@ async function show(text, ref, extra = {}) {
           <dt>Stored</dt><dd>${stored}</dd>
           <dt>Reference</dt><dd>${ref ? `<code>${esc(ref, 80)}</code>` : '(none yet)'}${extra.walrus && extra.walrus !== ref ? `<br><code>${esc(extra.walrus, 60)}</code>` : ''}</dd>
         </dl>
+        <h2>Use this in your game</h2>
+        <p>${esc(useLine(rec, ref ?? 'the file'), 400)}</p>
+        <label for="pr">Prompt for your coding agent</label>
+        <textarea id="pr" readonly>${esc(prompt(rec, ref ?? 'the file'), 800)}</textarea>
+        <label for="sn">Code</label>
+        <pre id="sn">${esc(snippet(rec, ref), 2000)}</pre>
+        <div class="row"><button class="btn koi" id="cpP">Copy prompt</button>${ref ? '<button class="btn line" id="cpR">Copy reference</button>' : ''}${ref && /^(walrus|sui):/.test(ref) ? `<a class="btn line" href="${esc(AGG + (extra.walrus ?? ref).replace('walrus:', ''), 200)}">Raw record</a>` : ''}</div>
       </div>
-    </article>
-    <section class="box use">
-      <h2>Use this in your game</h2>
-      <p>${esc(useLine(rec, ref ?? 'the file'), 400)}</p>
-      <label for="pr">Prompt for your coding agent</label>
-      <textarea id="pr" readonly>${esc(prompt(rec, ref ?? 'the file'), 800)}</textarea>
-      <label for="sn">Code</label>
-      <pre id="sn">${esc(snippet(rec, ref), 2000)}</pre>
-      <div class="row"><button class="btn koi" id="cpP">Copy prompt</button>${ref ? '<button class="btn line" id="cpR">Copy reference</button>' : ''}${ref && /^(walrus|sui):/.test(ref) ? `<a class="btn line" href="${esc(AGG + (extra.walrus ?? ref).replace('walrus:', ''), 200)}">Raw record</a>` : ''}</div>
-    </section>`;
+    </details>`;
   $('#cpP').onclick = () => navigator.clipboard.writeText($('#pr').value);
   if ($('#cpR')) $('#cpR').onclick = () => navigator.clipboard.writeText(ref);
+  if ($('#cpL')) $('#cpL').onclick = () => { navigator.clipboard.writeText(recordPageUrl(ref)); $('#cpL').textContent = 'Link copied'; };
   if (rec.origin?.parent) {
     const chain = await parentChain(rec);
     $('#chain').innerHTML = chain.map((c) => c.rec
       ? `<a href="?ref=${esc(c.ref, 120)}">${esc(c.rec.name, 80)}</a> (${esc(c.rec.kind, 32)} from ${esc(c.rec.game, 64)}, by ${esc(c.rec.origin?.author, 64)})`
       : `<code>${esc(c.ref, 80)}</code>${c.gone ? ' (no longer stored)' : ''}`).join(' ← ');
+    const first = chain[0];
+    $('#remix').innerHTML = first?.rec ? `, from <a href="?ref=${esc(first.ref, 120)}">${esc(first.rec.name, 80)}</a> by ${esc(first.rec.origin?.author, 64)}` : ', from an earlier version';
   }
 }
 
