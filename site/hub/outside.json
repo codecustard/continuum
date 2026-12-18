@@ -1,5 +1,5 @@
 {
- "about": "Outside collections the hub indexes live in the visitor's browser: name, picture linked from the maker's site (never copied), the maker's short description, a link back. Nothing here is a Continuum record and nothing is offered for reuse. Set hidden: true to take a whole source off the hub; add an item id to exclude to take one item off. snapshot is the fallback list (rebuilt daily by node site/hub/outside-snapshot.mjs). Check: node site/hub/outside-check.mjs. docs/outside.md.",
+ "about": "Outside collections the hub indexes (live in the visitor's browser where the source allows it, else from a list built daily): name, picture linked from the maker's site (never copied), the maker's short description, a link back. Nothing here is a Continuum record and nothing is offered for reuse. Set hidden: true to take a whole source off the hub; add an item id to exclude to take one item off. snapshot is the fallback list (rebuilt daily by node site/hub/outside-snapshot.mjs). Check: node site/hub/outside-check.mjs. docs/outside.md.",
  "sources": [
   {
    "id": "goblox",
@@ -17,6 +17,30 @@
     "image_base": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/"
    },
    "snapshot": "outside/goblox.json",
+   "exclude": []
+  },
+  {
+   "id": "wildforest",
+   "adapter": "list",
+   "name": "Wild Forest",
+   "link": "https://playwildforest.io",
+   "item_link": "https://playwildforest.io",
+   "hidden": false,
+   "credit": "Pictures and names belong to Wild Forest / Zillion Whales.",
+   "reuse": "Ask the maker before using.",
+   "live": {
+    "image_host": "ww-nft-static.sfo3.cdn.digitaloceanspaces.com",
+    "image_base": "https://ww-nft-static.sfo3.cdn.digitaloceanspaces.com/images_unit/"
+   },
+   "build": {
+    "kind": "erc721-types",
+    "rpc": "https://api.roninchain.com/rpc",
+    "contract": "0xa038c593115f6fcd673f6833e15462b475994879",
+    "metadata": "https://nft-info.wf-server.com/v1/unit_info_release?nftId={id}",
+    "group": "type_id",
+    "pause_ms": 150
+   },
+   "snapshot": "outside/wildforest.json",
    "exclude": []
   }
  ]
