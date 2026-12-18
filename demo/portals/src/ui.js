@@ -101,8 +101,8 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
       <button data-keep hidden>Keep it (take home)</button>
     </section>
     <section data-catch hidden><h3>Catch</h3><div data-catch-text class="result"></div><button data-keep2 hidden>Keep it (take home)</button>${fishInGame ? `<div class="small muted">${esc(fishInGame)}</div>` : ''}</section>
-    <section><h3>${MODE.dev ? 'Your shelf <span class="muted small">(things you took home, from any engine)</span>' : 'Things you kept <span class="muted small">(from any game)</span>'}</h3><ul data-shelf class="small"></ul></section>
-    <section><h3>Log</h3><ul data-log class="small log"></ul>
+    <section><h3>${MODE.dev ? 'Your shelf <span class="muted small">(things you took home, from any engine)</span>' : 'Things you caught and kept'}</h3><ul data-shelf class="small"></ul></section>
+    <section><h3>${MODE.dev ? 'Log' : 'Chat'}</h3><ul data-log class="small log"></ul>
       <form data-say class="row"><input data-text placeholder="say something" maxlength="280"><button>Say</button></form></section>`;
   const $ = (s) => el.querySelector(s);
   if (!MODE.dev) {
@@ -110,7 +110,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     el.querySelector('[data-seed]')?.closest('label')?.remove();
     el.querySelector('[data-fish-box] .muted')?.remove();
     el.querySelector('header div.muted')?.remove(); // world id, handle id, relay status (keeps the "in" between game and world)
-    el.insertAdjacentHTML('beforeend', '<p class="small muted">Developer view: add <code>?dev</code> to the address.</p>');
+    el.insertAdjacentHTML('beforeend', '<details class="small muted"><summary>For developers</summary>Add <code>?dev</code> to the address for seeds, ids and the relay.</details>');
   }
   // ?clean: game only (for side-by-side clips). The panel is hidden; a small overlay shows the
   // last few log lines and the shelf.
@@ -145,7 +145,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     $('[data-place-name]').textContent = p.name;
     $('[data-place-desc]').textContent = p.description;
     const exitName = (to) => session.placeById(to.split(':').pop())?.name ?? (to.includes(':') ? `${to.split(':')[1]} (${to.split(':')[0]})` : to);
-    $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${esc(e.dir ?? '')} → ${esc(exitName(e.to))}</button>`).join(' ');
+    $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${MODE.dev ? `${esc(e.dir ?? '')} → ` : 'Go to '}${esc(exitName(e.to))}</button>`).join(' ');
     $('[data-fish-box]').hidden = !session.fishable() || !!fishInGame;
     const links = session.world.body.doors.filter((d) => d.place === p.id && d.link);
     $('[data-portals-box]').hidden = !links.length;
@@ -174,7 +174,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     const here = [...session.players.values()].filter((p) => p.place === session.place);
     const elsewhere = [...session.players.values()].filter((p) => p.place !== session.place);
     $('[data-players]').innerHTML =
-      `<li><b>${esc(session.handle)}</b> (you)${MODE.dev ? ` at ${fmt(session.at)}` : ''}</li>` +
+      (MODE.dev ? `<li><b>${esc(session.handle)}</b> (you) at ${fmt(session.at)}</li>` : '<li><b>You</b></li>') +
       here.map((p) => `<li>${esc(p.handle)} <span class="muted">from ${esc(MODE.dev ? p.engine : gameName(p.engine))}</span>${MODE.dev ? ` — ${esc(describePlayer(p))} at ${fmt(p.at)}` : ''}</li>`).join('') +
       (elsewhere.length ? `<li class="muted">${elsewhere.map((p) => `${esc(p.handle)} in ${esc(session.placeById(p.place)?.name ?? p.place ?? '?')}`).join(', ')}</li>` : '');
   };
@@ -292,5 +292,5 @@ export function gapsHtml(translations, made) {
   const word = (is) => String(is).split('/').pop().replace(/[-_]+/g, ' ');
   const seen = new Map();
   for (const x of list) seen.set(word(x.body.of.is), x.body.piece === 'marker' ? 'a placeholder' : `a ${String(x.body.piece).replace(/[-_]+/g, ' ')}`);
-  return `<h3>Drawn its own way</h3><p class="small muted">This game has no picture for these yet, so it shows something close.</p><ul class="small">${[...seen].map(([w, d]) => `<li>${esc(w)}: shown as ${esc(d)}</li>`).join('')}</ul>`;
+  return `<h3>Not drawn yet</h3><p class="small">This game doesn't have a picture for ${[...seen.keys()].map((w) => `the ${esc(w)}`).join(', ')} yet, so you'll see a small sign there instead.</p>`;
 }
