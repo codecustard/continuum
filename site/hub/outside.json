@@ -1,156 +1,23 @@
 {
- "about": "Outside collections the hub shows in index mode: name, picture linked from the maker's site (never copied), the maker's short description, and a link back. Nothing here is a Continuum record and nothing is offered for reuse. Set hidden: true to take a whole collection off the hub; delete an item to take it off. Check: node site/hub/outside-check.mjs (add --rehash to re-fetch pictures and compare).",
- "collections": [
+ "about": "Outside collections the hub indexes live in the visitor's browser: name, picture linked from the maker's site (never copied), the maker's short description, a link back. Nothing here is a Continuum record and nothing is offered for reuse. Set hidden: true to take a whole source off the hub; add an item id to exclude to take one item off. snapshot is the fallback list (rebuilt daily by node site/hub/outside-snapshot.mjs). Check: node site/hub/outside-check.mjs. docs/outside.md.",
+ "sources": [
   {
    "id": "goblox",
+   "adapter": "icrc7",
    "name": "World of Goblox",
    "link": "https://goblox.game",
+   "item_link": "https://goblox.game",
    "hidden": false,
    "credit": "Pictures and names belong to World of Goblox.",
    "reuse": "Ask the maker before using.",
-   "fetched": "2026-12-18",
-   "items": [
-    {
-     "name": "Blank Vellum",
-     "what": "Common item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/920ad40c-b59f-4d67-968d-7519ac249725.png",
-     "sha256": "858bea3b86dfb5db825e4c9adc42fa0e7bb751039e7dd0d4663be5a8395a121d",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Elixir of the Blue",
-     "what": "Rare item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/f599b8f8-4009-4b77-8ee8-4899f73d5a53.png",
-     "sha256": "92305b240d789e8b525f81bc4743ccda83e162fcf86ae4d403e441daa5f219b2",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Elixir of the Dunes",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/66812ab1-cc45-44c2-82e0-6f45396fbc8e.png",
-     "sha256": "bc6ad97af00d337836538f20cc2ede8aeab45bbe011ac24fe955c996ff293744",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Elixir of the Oak",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/d45cefb7-c31e-472f-bdeb-96f7049889b9.png",
-     "sha256": "7866a32508bcb514ade1db63ccecb3f834c452609821036bd804beff7acf0d30",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Elixir of the Ghost",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/3c5d2132-a601-41db-af85-061fd6fde574.png",
-     "sha256": "676fa03f4f71d719a72cc70a2ee06d32d2eac1714963ac84dd10ebe0af2751aa",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Elixir of the Ox",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/d178975a-249b-40a0-9b5c-48c747ea4e83.png",
-     "sha256": "61500aaedac69c15d3772f4a4290b2c878d5973ae586d7d2e8a2db0633f0f1ab",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Empty Vial",
-     "what": "Common item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/3f01cf46-4bbc-4fe5-a0cc-567da9e6c14e.png",
-     "sha256": "e43768f33ed321566deca9ea04f6004cdfedf12d723161357ada2eab4515f3a5",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Greater Magic Essence",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/14a9c027-0a65-4a07-9391-7ea7e6888a4e.png",
-     "sha256": "2d133a3a3cb934e075702c194513d4c655f9d0fab6774bc565664dc859f71e36",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Heavy Leather",
-     "what": "Common item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/71b20e8e-68ad-4df2-8358-97191051cee1.png",
-     "sha256": "41c01ef62dd5eea337a60a7d55f6f43175593525a2207c5bfe374aa6d4f97ba8",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Large Glimmering Shard",
-     "what": "Rare item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/4d92fe6e-d497-4195-bcf7-00670d33ac5e.png",
-     "sha256": "f54fb13c4ea812f0957536cb973d40ed4f46809e7c99f57e5bd612ac28649f78",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Lesser Astral Essence",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/fd8622af-af4c-4944-847f-65d2134f98a7.png",
-     "sha256": "4af4266773a994187590282096cbf868963ce2c6a0b57c812b6f66dd0e9991d5",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Lesser Magic Essence",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/d5073bfc-9b92-4aa9-a9cd-192cf20887e2.png",
-     "sha256": "dad0c1eeaaaa4cabc6e20389c6a46887240e91852bc43052bbda8f20543a3bc6",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Light Leather",
-     "what": "Common item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/cfe6186b-7ced-44a9-bf94-7891fe75079c.png",
-     "sha256": "d264a9360fea19c9b2eb286287613ccdd05f989659736dbae02e1d8bea23a555",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Medium Leather",
-     "what": "Common item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/5a695274-e48c-4677-b975-fc3f15850f2f.png",
-     "sha256": "20cff86fed394abaaf87734a2ee9232f37dd6cea8b892e7202f23553ae99c572",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Runed Copper Rod",
-     "what": "Common item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/9c1136f8-500f-4d57-9516-5a4144940e62.png",
-     "sha256": "7cdbf98f18affc3c9a366677afb03b402c4d50808fa15852695f8f453d96da2e",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Scroll of Enchant Gloves - Agility",
-     "what": "Rare item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/cac057f8-c070-41c0-9965-3f619d399f48.png",
-     "sha256": "aeda6f9647dffbd1009e05c6e486ea077f911ee9244130fe259d4058013a19f8",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Scroll of Enchant Chest - Greater Vigour",
-     "what": "Rare item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/8f4de234-168d-420c-84ec-d56c73d58775.png",
-     "sha256": "d498a93a22880059f2eac1f2ade2bd6b078c16b3e7053055d7730f35bca02d87",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Scroll of Enchant Weapon - The Hedge Wizard's Fire",
-     "what": "Epic item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/0a736413-6aa8-461e-8631-3fdb1a4adb9d.png",
-     "sha256": "210ae090c3f844be3cfe3371e395f3c98859f3bf36db5b29ea5f9fc4472d458b",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Scroll of Enchant Boots - Lesser Agility",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/a2d61e1f-2898-4f6e-aa9b-94639987945d.png",
-     "sha256": "9af9896a81efedd3caf2c710eac963ba234bb1b08af928ce11252341df50637a",
-     "link": "https://goblox.game"
-    },
-    {
-     "name": "Scroll of Enchant Weapon - Lesser Might",
-     "what": "Uncommon item",
-     "image": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/1fa4264f-5ae9-40dd-857a-9db2b0307893.png",
-     "sha256": "96d3c5d444387a06b620067bb354f0fc4d32db5e8dfb3edb6e01e2b96b78a4b2",
-     "link": "https://goblox.game"
-    }
-   ]
+   "live": {
+    "host": "https://icp-api.io",
+    "collection": "qp3v2-yyaaa-aaaaj-a63ua-cai",
+    "image_host": "rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io",
+    "image_base": "https://rcvru-xqaaa-aaaaj-a63tq-cai.icp0.io/gfx/harrow/icons/big/"
+   },
+   "snapshot": "outside/goblox.json",
+   "exclude": []
   }
  ]
 }

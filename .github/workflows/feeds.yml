@@ -26,12 +26,14 @@ jobs:
       - run: npm ci
       - name: Pull feeds
         run: node catalog/pull.ts
+      - name: Refresh outside-collection snapshots (the hub's fallback list; query calls only)
+        run: node site/hub/outside-snapshot.mjs
       - name: Rebuild, commit and redeploy if anything changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           node catalog/build.ts
-          git add -A catalog/feeds site/catalog.json conformance/README.md
+          git add -A catalog/feeds site/catalog.json conformance/README.md site/hub/outside
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           node catalog/hub.ts && git add site/hub/hub.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Catalog: pull feeds"
