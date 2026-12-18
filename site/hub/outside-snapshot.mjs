@@ -1,12 +1,12 @@
 // Rebuilds the fallback snapshot of each outside source (site/hub/outside/<id>.json): the names, short
 // descriptions and picture addresses the hub shows when the live read fails, and the names it searches.
 // Query calls only; no pictures are downloaded or stored. Run daily by .github/workflows/feeds.yml.
-//   node site/hub/outside-snapshot.mjs
+//   node site/hub/outside-snapshot.mjs [--only <source id>]
 // last_id is the newest item number scanned, so the hub only asks for items after it.
 // Exits 0 and keeps the last good snapshot if a source can't be read.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { HttpAgent, Actor } from '@dfinity/agent';
-import { cleanItem } from './src/outside-words.js';
+import { cleanItem } from './src/outside-item.js';
 
 const here = (p) => new URL(p, import.meta.url).pathname;
 const cfg = JSON.parse(readFileSync(here('outside.json'), 'utf8'));
@@ -78,6 +78,8 @@ const READ = { icrc7, 'erc721-types': erc721Types };
 for (const src of cfg.sources) {
   const kind = src.build?.kind ?? src.adapter;
   if (src.hidden || !READ[kind]) continue;
+  const only = process.argv.indexOf('--only');
+  if (only > 0 && process.argv[only + 1] !== src.id) continue;
   const file = here(src.snapshot.replace(/^\.?\/?/, ''));
   let old = null; try { old = JSON.parse(readFileSync(file, 'utf8')); } catch {}
   try {

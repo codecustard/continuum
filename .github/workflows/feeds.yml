@@ -27,7 +27,7 @@ jobs:
       - name: Pull feeds
         run: node catalog/pull.ts
       - name: Refresh outside-collection snapshots (the hub's fallback list; query calls only)
-        run: node site/hub/outside-snapshot.mjs
+        run: node site/hub/outside-snapshot.mjs && node site/hub/outside-links.mjs
       - name: Rebuild, commit and redeploy if anything changed
         env:
           GH_TOKEN: ${{ github.token }}
