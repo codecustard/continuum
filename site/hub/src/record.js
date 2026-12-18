@@ -1,7 +1,7 @@
 // The record page (site/hub/record.html): any ref or file → the record drawn, its words, license, credit chain,
 // storage and a snippet to use it. Bundled with the reference (packages/world) by site/hub/build.mjs, so it checks
 // records exactly as validate.ts does. Every string in a record is a stranger's: escaped, capped, never acted on.
-import { checkAnyRecord, checkRecordText, checkFeed, validateGameManifest, FEED_SCHEMA, layoutWorld, layoutSvg, reuseOf, reuseWords, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
+import { checkAnyRecord, checkRecordText, checkFeed, validateGameManifest, FEED_SCHEMA, layoutWorld, layoutSvg, reuseOf, reuseWords, creditedName, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
 import TEMPLATES from '../../../maker/templates.json';
 import { playLinks } from '../../../maker/match.js';
 
@@ -152,9 +152,9 @@ function snippet(rec, ref) {
 const gameTitle = (slug) => (Array.isArray(TEMPLATES?.templates) ? TEMPLATES.templates : []).find((t) => t.id === slug)?.name ?? String(slug).split(/[-_]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 
 // Draft 0011: origin.credit, extra people and sources to credit. Shown as given; a label, never proof.
-function creditList(rec) {
+function creditList(rec, { skipParent = false } = {}) {
   const list = Array.isArray(rec.origin?.credit) ? rec.origin.credit : [];
-  return list.slice(0, 16).filter((e) => e && typeof e.name === 'string' && e.name).map((e) => {
+  return list.slice(0, 16).filter((e) => e && typeof e.name === 'string' && e.name && !(skipParent && rec.origin?.parent && e.link === rec.origin.parent)).map((e) => {
     const link = typeof e.link === 'string' ? e.link : '';
     const name = /^https:\/\/\S+$/.test(link) ? `<a href="${esc(link, 256)}" rel="noopener nofollow">${esc(e.name, 120)}</a>`
       : /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/.test(link) ? `<a href="?ref=${esc(link, 120)}">${esc(e.name, 120)}</a>`
@@ -215,7 +215,7 @@ async function show(text, ref, extra = {}) {
         <p class="what">${esc(whatItIs(rec), 80)}</p>
         <h1>${esc(rec.name, 80)}</h1>
         <p class="by">Made by <b>${esc(author, 64)}</b>${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(gameTitle(rec.origin.game), 64)}` : ''}<span id="remix"></span></p>
-        ${creditList(rec).length ? `<p class="small">Also credited: ${creditList(rec).join(', ')}</p>` : ''}
+        ${creditList(rec, { skipParent: true }).length ? `<p class="small">Also credited: ${creditList(rec, { skipParent: true }).join(', ')}</p>` : ''}
         ${desc ? `<p>${esc(desc, 600)}</p>` : ''}
         ${placeList(rec)}
         <p class="reuse">${esc(REUSE_PLAIN[reuse](author), 160)}</p>
@@ -255,7 +255,7 @@ async function show(text, ref, extra = {}) {
       ? `<a href="?ref=${esc(c.ref, 120)}">${esc(c.rec.name, 80)}</a> (${esc(c.rec.kind, 32)} from ${esc(c.rec.game, 64)}, by ${esc(c.rec.origin?.author, 64)})`
       : `<code>${esc(c.ref, 80)}</code>${c.gone ? ' (no longer stored)' : ''}`).join(' ← ');
     const first = chain[0];
-    $('#remix').innerHTML = first?.rec ? `, from <a href="?ref=${esc(first.ref, 120)}">${esc(first.rec.name, 80)}</a> by ${esc(first.rec.origin?.author, 64)} <span class="small">(${esc(reuseWords(first.rec.license), 80)})</span>` : ', from an earlier version';
+    $('#remix').innerHTML = first?.rec ? `, from <a href="?ref=${esc(first.ref, 120)}">${esc(first.rec.name, 80)}</a> by ${esc(creditedName(rec, first.ref) ?? first.rec.origin?.author, 64)} <span class="small">(${esc(reuseWords(first.rec.license), 80)})</span>` : ', from an earlier version';
   }
 }
 

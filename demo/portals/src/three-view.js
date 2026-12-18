@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { boot, mountPanel, MODE, gapsHtml } from './ui.js';
+import { boot, mountPanel, MODE, gapsHtml, shownName } from './ui.js';
+import { gameName } from './catch-card.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
 import { isCoreNoun } from '@continuum/world';
 import { backdropOf } from './backdrop.js';
@@ -236,7 +237,7 @@ function buildPlace() {
 }
 
 // ---- players -----------------------------------------------------------------------
-const me = custardMesh(LOOK.colors, session.handle, 'you');
+const me = custardMesh(LOOK.colors, shownName(session.handle, true), shownName(session.handle, true) === 'You' ? '' : 'you');
 scene.add(me);
 const others = new Map();
 function syncOthers() {
@@ -244,7 +245,7 @@ function syncOthers() {
   for (const p of session.players.values()) {
     if (p.place !== session.place || !p.at) continue;
     if (!others.has(p.id)) {
-      const mesh = custardMesh(p.look?.colors, p.handle, `from ${p.engine}`);
+      const mesh = custardMesh(p.look?.colors, shownName(p.handle), `from ${MODE.dev ? p.engine : gameName(p.engine)}`);
       mesh.position.copy(toWorld(p.at));
       scene.add(mesh);
       others.set(p.id, { mesh });

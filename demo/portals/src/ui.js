@@ -101,7 +101,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
       <button data-keep hidden>Keep it (take home)</button>
     </section>
     <section data-catch hidden><h3>Catch</h3><div data-catch-text class="result"></div><button data-keep2 hidden>Keep it (take home)</button>${fishInGame ? `<div class="small muted">${esc(fishInGame)}</div>` : ''}</section>
-    <section><h3>${MODE.dev ? 'Your shelf <span class="muted small">(things you took home, from any engine)</span>' : 'Things you caught and kept'}</h3><ul data-shelf class="small"></ul></section>
+    <section data-shelf-box><h3>${MODE.dev ? 'Your shelf <span class="muted small">(things you took home, from any engine)</span>' : 'Things you caught and kept'}</h3><ul data-shelf class="small"></ul></section>
     <section><h3>${MODE.dev ? 'Log' : 'Chat'}</h3><ul data-log class="small log"></ul>
       <form data-say class="row"><input data-text placeholder="say something" maxlength="280"><button>Say</button></form></section>`;
   const $ = (s) => el.querySelector(s);
@@ -147,6 +147,8 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     const exitName = (to) => session.placeById(to.split(':').pop())?.name ?? (to.includes(':') ? `${to.split(':')[1]} (${to.split(':')[0]})` : to);
     $('[data-exits]').innerHTML = (p.exits ?? []).map((e) => `<button data-exit="${esc(e.to)}" title="${esc(e.description)}">${MODE.dev ? `${esc(e.dir ?? '')} → ` : 'Go to '}${esc(exitName(e.to))}</button>`).join(' ');
     $('[data-fish-box]').hidden = !session.fishable() || !!fishInGame;
+    // nothing to catch here and nothing kept yet: no "Things you caught and kept" list to puzzle over
+    $('[data-shelf-box]').hidden = !MODE.dev && !session.fishable() && !session.souvenirList().length;
     const links = session.world.body.doors.filter((d) => d.place === p.id && d.link);
     $('[data-portals-box]').hidden = !links.length;
     $('[data-portals]').innerHTML = links.map((d) => `<button data-portal="${esc(d.id)}" title="${esc(d.description)}">✦ ${esc(d.link.description ?? d.link.world)}</button> <span class="muted">${esc(d.link.world)}</span>`).join('<br>');
@@ -175,7 +177,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     const elsewhere = [...session.players.values()].filter((p) => p.place !== session.place);
     $('[data-players]').innerHTML =
       (MODE.dev ? `<li><b>${esc(session.handle)}</b> (you) at ${fmt(session.at)}</li>` : '<li><b>You</b></li>') +
-      here.map((p) => `<li>${esc(p.handle)} <span class="muted">from ${esc(MODE.dev ? p.engine : gameName(p.engine))}</span>${MODE.dev ? ` — ${esc(describePlayer(p))} at ${fmt(p.at)}` : ''}</li>`).join('') +
+      here.map((p) => `<li>${esc(shownName(p.handle))} <span class="muted">from ${esc(MODE.dev ? p.engine : gameName(p.engine))}</span>${MODE.dev ? ` — ${esc(describePlayer(p))} at ${fmt(p.at)}` : ''}</li>`).join('') +
       (elsewhere.length ? `<li class="muted">${elsewhere.map((p) => `${esc(p.handle)} in ${esc(session.placeById(p.place)?.name ?? p.place ?? '?')}`).join(', ')}</li>` : '');
   };
   const fmt = (at) => (at ? `(${at.x.toFixed(2)}, ${at.y.toFixed(2)})` : '?');
@@ -293,4 +295,10 @@ export function gapsHtml(translations, made) {
   const seen = new Map();
   for (const x of list) seen.set(word(x.body.of.is), x.body.piece === 'marker' ? 'a placeholder' : `a ${String(x.body.piece).replace(/[-_]+/g, ' ')}`);
   return `<h3>Not drawn yet</h3><p class="small">This game doesn't have a picture for ${[...seen.keys()].map((w) => `the ${esc(w)}`).join(', ')} yet, so you'll see a small sign there instead.</p>`;
+}
+
+/** A name to show over a player: their chosen name, or "You" / "Visitor" when the handle is only a generated id (the id stays under ?dev). */
+export function shownName(handle, self = false) {
+  if (MODE.dev) return handle;
+  return /^[a-z]+-[0-9a-f]{8,}$/.test(String(handle)) ? (self ? 'You' : 'Visitor') : handle;
 }
