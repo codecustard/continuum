@@ -2,6 +2,7 @@
 // descriptions and picture addresses the hub shows when the live read fails, and the names it searches.
 // Query calls only; no pictures are downloaded or stored. Run daily by .github/workflows/feeds.yml.
 //   node site/hub/outside-snapshot.mjs
+// last_id is the newest item number scanned, so the hub only asks for items after it.
 // Exits 0 and keeps the last good snapshot if a source can't be read.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { HttpAgent, Actor } from '@dfinity/agent';
@@ -31,19 +32,20 @@ async function icrc7(src) {
       if (it?.image) out.push(it);
     });
   }
-  return out;
+  return { items: out, last_id: ids.length ? Number(ids[ids.length - 1]) : 0 };
 }
 const READ = { icrc7 };
 for (const src of cfg.sources) {
   if (src.hidden || !READ[src.adapter]) continue;
   try {
-    const items = (await READ[src.adapter](src)).filter((it) => !(src.exclude ?? []).includes(it.id));
+    const read = await READ[src.adapter](src);
+    const items = read.items.filter((it) => !(src.exclude ?? []).includes(it.id));
     const base = src.live.image_base ?? '';
     const file = here(src.snapshot.replace(/^\.?\/?/, ''));
-    const snap = { source: src.id, fetched: new Date().toISOString().slice(0, 19) + 'Z', image_base: base,
+    const snap = { source: src.id, fetched: new Date().toISOString().slice(0, 19) + 'Z', last_id: read.last_id, image_base: base,
       items: items.map((it) => [it.id, it.name, it.what, base && it.image.startsWith(base) ? it.image.slice(base.length) : it.image]) };
     let old = null; try { old = JSON.parse(readFileSync(file, 'utf8')); } catch {}
-    if (old && JSON.stringify(old.items) === JSON.stringify(snap.items)) { console.log(`${src.id}: unchanged (${items.length})`); continue; }
+    if (old && old.last_id === snap.last_id && JSON.stringify(old.items) === JSON.stringify(snap.items)) { console.log(`${src.id}: unchanged (${items.length})`); continue; }
     writeFileSync(file, JSON.stringify(snap) + '\n');
     console.log(`${src.id}: ${items.length} items`);
   } catch (e) { console.log(`${src.id}: couldn't read (${e.message}); kept the last snapshot`); }
