@@ -291,10 +291,11 @@ export function gapsHtml(translations, made) {
   if (!list.length) return '';
   if (MODE.dev) return `<h3>Filled gaps <span class="muted small">(things this engine didn't know)</span></h3><ul class="small">${list
     .map((x) => `<li><code>${esc(x.body.of.is)}</code> → <b>${esc(x.body.piece)}</b>${x.body.float ? ' floating' : ''} <span class="muted">· ${made.includes(x) ? 'interpreted now' : 'saved translation'} by ${esc(x.body.by)} · <code>${esc(x.id)}</code> credits <code>${esc(x.body.derive.from)}</code></span></li>`).join('')}</ul>`;
+  // Only things shown as a placeholder sign are "not drawn yet"; the rest this game draws with a piece of its own (a koi as a fish, a bear as a creature).
   const word = (is) => String(is).split('/').pop().replace(/[-_]+/g, ' ');
-  const seen = new Map();
-  for (const x of list) seen.set(word(x.body.of.is), x.body.piece === 'marker' ? 'a placeholder' : `a ${String(x.body.piece).replace(/[-_]+/g, ' ')}`);
-  return `<h3>Not drawn yet</h3><p class="small">This game doesn't have a picture for ${[...seen.keys()].map((w) => `the ${esc(w)}`).join(', ')} yet, so you'll see a small sign there instead.</p>`;
+  const signs = [...new Set(list.filter((x) => x.body.piece === 'marker').map((x) => word(x.body.of.is)))];
+  if (!signs.length) return '';
+  return `<h3>Not drawn yet</h3><p class="small">This game doesn't have a picture for ${signs.map((w) => `the ${esc(w)}`).join(', ')} yet, so you'll see a small sign there instead.</p>`;
 }
 
 /** A name to show over a player: their chosen name, or "You" / "Visitor" when the handle is only a generated id (the id stays under ?dev). */
