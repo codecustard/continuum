@@ -29,3 +29,13 @@ export function reuseOf(license: unknown): Reuse {
   if (SHARE_ALIKE.has(license)) return 'share-alike';
   return 'ask';
 }
+
+/** Plain words for a reuse level, for pages people read (the record page). The licence id itself belongs in developer details. */
+export const REUSE_WORDS: Record<Reuse, string> = {
+  free: 'free to reuse',
+  credit: 'free to reuse, credit the maker',
+  'share-alike': 'free to reuse, credit the maker and keep the same terms',
+  ask: 'check the licence before reusing',
+};
+/** reuseOf() in plain words. */
+export const reuseWords = (license: unknown): string => REUSE_WORDS[reuseOf(license)];

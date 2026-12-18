@@ -1,7 +1,7 @@
 // The record page (site/hub/record.html): any ref or file → the record drawn, its words, license, credit chain,
 // storage and a snippet to use it. Bundled with the reference (packages/world) by site/hub/build.mjs, so it checks
 // records exactly as validate.ts does. Every string in a record is a stranger's: escaped, capped, never acted on.
-import { checkAnyRecord, checkRecordText, checkFeed, validateGameManifest, FEED_SCHEMA, layoutWorld, layoutSvg, reuseOf, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
+import { checkAnyRecord, checkRecordText, checkFeed, validateGameManifest, FEED_SCHEMA, layoutWorld, layoutSvg, reuseOf, reuseWords, useLine, epochDate, recordPageUrl } from '../../../packages/world/src/index.ts';
 import TEMPLATES from '../../../maker/templates.json';
 import { playLinks } from '../../../maker/match.js';
 
@@ -95,10 +95,28 @@ function picture(rec) {
     }
     const waves = rec.kind === 'encounter' ? rec.body?.waves : rec.body?.file?.waves;
     if (Array.isArray(waves)) {
-      return `<table class="waves">${waves.slice(0, 64).map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.name, 80)}</td><td>${(w.creatures ?? w.foes ?? []).slice(0, 32).map((c) => `${Number(c.count) || 1}× ${esc(c.name ?? c.is ?? c.foe, 40)}${c.boss ? ' (boss)' : ''}`).join(', ')}</td></tr>`).join('')}</table>`;
+      const names = creatureNames(rec);
+      return `<table class="waves">${waves.slice(0, 64).map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.name, 80)}</td><td>${(w.creatures ?? w.foes ?? []).slice(0, 32).map((c) => `${Number(c.count) || 1}× ${esc(creatureLabel(c, names), 40)}${c.boss ? ' (boss)' : ''}`).join(', ')}</td></tr>`).join('')}</table>`;
     }
   } catch { /* fall through */ }
   return `<p class="none">No drawing for a ${esc(rec.kind)} record yet.</p>`;
+}
+
+// A wave's creatures by their names, never the game's internal ids (those stay in the raw record under "For developers").
+// The names come from the record itself: the entry's own `name`, or the run file's foe table / boss (a game's own format).
+function creatureNames(rec) {
+  const m = new Map(), f = rec.body?.file ?? {};
+  for (const x of [...(Array.isArray(f.foes) ? f.foes : []), ...(f.boss && typeof f.boss === 'object' ? [f.boss] : [])].slice(0, 200)) {
+    if (x && typeof x.id === 'string' && typeof x.name === 'string' && x.name) m.set(x.id, x.name);
+  }
+  return m;
+}
+function creatureLabel(c, names) {
+  if (typeof c?.name === 'string' && c.name) return c.name;
+  const named = names.get(c?.foe) ?? names.get(c?.is);
+  if (named) return named;
+  const w = THING_WORDS[c?.like] ?? THING_WORDS[c?.is];
+  return w ?? 'a creature';
 }
 
 async function parentChain(rec, depth = 6) {
@@ -157,7 +175,7 @@ function whatItIs(rec) {
   if (rec.kind === 'takeout') return 'Something someone found and kept';
   return 'Something made for games';
 }
-const REUSE_PLAIN = { free: () => 'Free to use.', credit: (a) => `Free to use with credit to ${a}.`, 'share-alike': (a) => `Free to use with credit to ${a}; changed copies keep the same terms.`, ask: () => 'Ask the maker first before using it.' };
+const REUSE_PLAIN = { free: () => 'Free to reuse.', credit: (a) => `Free to reuse, with credit to ${a}.`, 'share-alike': (a) => `Free to reuse, with credit to ${a}; changed copies keep the same terms.`, ask: () => 'Check with the maker before reusing it.' };
 // Each place of a world and what's there, in words: readable on a phone even when the map is small.
 function placeList(rec) {
   const places = Array.isArray(rec.body?.places) ? rec.body.places.slice(0, 24) : [];
@@ -234,7 +252,7 @@ async function show(text, ref, extra = {}) {
       ? `<a href="?ref=${esc(c.ref, 120)}">${esc(c.rec.name, 80)}</a> (${esc(c.rec.kind, 32)} from ${esc(c.rec.game, 64)}, by ${esc(c.rec.origin?.author, 64)})`
       : `<code>${esc(c.ref, 80)}</code>${c.gone ? ' (no longer stored)' : ''}`).join(' ← ');
     const first = chain[0];
-    $('#remix').innerHTML = first?.rec ? `, from <a href="?ref=${esc(first.ref, 120)}">${esc(first.rec.name, 80)}</a> by ${esc(first.rec.origin?.author, 64)}` : ', from an earlier version';
+    $('#remix').innerHTML = first?.rec ? `, from <a href="?ref=${esc(first.ref, 120)}">${esc(first.rec.name, 80)}</a> by ${esc(first.rec.origin?.author, 64)} <span class="small">(${esc(reuseWords(first.rec.license), 80)})</span>` : ', from an earlier version';
   }
 }
 
