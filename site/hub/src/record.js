@@ -148,6 +148,9 @@ function snippet(rec, ref) {
   ].join('\n');
 }
 
+// A game's slug as words ("every-one-counts" → "Every One Counts"): its listed name when the maker knows it.
+const gameTitle = (slug) => (Array.isArray(TEMPLATES?.templates) ? TEMPLATES.templates : []).find((t) => t.id === slug)?.name ?? String(slug).split(/[-_]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+
 // Draft 0011: origin.credit, extra people and sources to credit. Shown as given; a label, never proof.
 function creditList(rec) {
   const list = Array.isArray(rec.origin?.credit) ? rec.origin.credit : [];
@@ -156,7 +159,7 @@ function creditList(rec) {
     const name = /^https:\/\/\S+$/.test(link) ? `<a href="${esc(link, 256)}" rel="noopener nofollow">${esc(e.name, 120)}</a>`
       : /^(walrus:[A-Za-z0-9_-]{43}|sui:0x[0-9a-fA-F]{1,64})$/.test(link) ? `<a href="?ref=${esc(link, 120)}">${esc(e.name, 120)}</a>`
       : esc(e.name, 120);
-    const bits = [typeof e.role === 'string' && e.role ? esc(e.role, 40) : '', typeof e.game === 'string' && e.game ? `in ${esc(e.game, 64)}` : ''].filter(Boolean);
+    const bits = [typeof e.role === 'string' && e.role ? esc(e.role, 40) : '', typeof e.game === 'string' && e.game ? `in ${esc(gameTitle(e.game), 64)}` : ''].filter(Boolean);
     return name + (bits.length ? ` (${bits.join(', ')})` : '');
   });
 }
@@ -211,7 +214,7 @@ async function show(text, ref, extra = {}) {
       <div class="in">
         <p class="what">${esc(whatItIs(rec), 80)}</p>
         <h1>${esc(rec.name, 80)}</h1>
-        <p class="by">Made by <b>${esc(author, 64)}</b>${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(rec.origin.game, 64)}` : ''}<span id="remix"></span></p>
+        <p class="by">Made by <b>${esc(author, 64)}</b>${rec.origin?.game && rec.origin.game !== rec.game ? ` in ${esc(gameTitle(rec.origin.game), 64)}` : ''}<span id="remix"></span></p>
         ${creditList(rec).length ? `<p class="small">Also credited: ${creditList(rec).join(', ')}</p>` : ''}
         ${desc ? `<p>${esc(desc, 600)}</p>` : ''}
         ${placeList(rec)}
