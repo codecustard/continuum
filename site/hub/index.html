@@ -146,6 +146,8 @@ header .search{max-width:440px}
 .oi img{width:64px;height:64px;image-rendering:pixelated;object-fit:contain}.oi b{font-size:14px;line-height:1.25}
 .osearch{max-width:420px;margin-bottom:16px}#oList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px;align-items:start}#oList .ocol{margin-bottom:0}.opager{display:flex;align-items:center;justify-content:center;gap:14px}.opager .btn:disabled{opacity:.45;cursor:default}
 .oi .ph{width:64px;height:64px;border-radius:8px;background:var(--pill)}.vh{position:absolute;left:-9999px}
+.oopen{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}.oopen:focus-visible{outline:2px solid var(--koi);outline-offset:4px;border-radius:8px}.oalso{font-size:12px;font-weight:600;color:var(--forest,#2E6B4F);background:var(--pill);border-radius:99px;padding:1px 8px}
+.orel{display:grid;gap:8px;margin-bottom:6px}.orow{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg)}.orow:hover{box-shadow:inset 0 0 0 1px var(--line)}.orow img,.orow .ph{width:40px;height:40px;image-rendering:pixelated;flex:none}.orow span{display:flex;flex-direction:column}.oh3{font-size:16px;margin:16px 0 8px}.opix{image-rendering:pixelated;max-width:256px;margin:auto}
 .oi a{font-size:13px;font-weight:600;color:var(--koi);min-height:44px;display:inline-flex;align-items:center}
 </style>
 </head>
@@ -181,10 +183,9 @@ header .search{max-width:440px}
   </aside>
 </div>
 <section class="outside" id="outside" aria-labelledby="oH" hidden>
-  <div class="head"><h2 id="oH">From other games</h2><p class="small">Outside collections, read from each game and linked back to it. They aren't Continuum pieces: look, but ask the maker before using anything.</p></div>
+  <div class="head"><h2 id="oH">From other games</h2><p class="small">Things from other games, each linked back to where it lives.</p></div>
   <label class="search osearch"><span class="vh">Search other games by name</span><input id="oq" type="search" placeholder="Search other games by name"></label>
   <div id="oList"></div>
-  <p class="small">Made one of these and want it off this list? <a href="https://github.com/codecustard/continuum/issues/new?title=Please%20remove%20from%20%22From%20other%20games%22">Open an issue</a> and we'll remove it.</p>
 </section>
 <div id="legacy" hidden>
 <section class="feat" aria-labelledby="featName">
@@ -249,7 +250,8 @@ header .search{max-width:440px}
   </div>
 </section>
 
-<p class="small" style="font-weight:400">Prototype. Every world and thing here (outside collections aside) is a real published record on the Walrus and Sui test networks; play links open the browser demos. <a href="../catalog.json">catalog.json</a> · <a href="https://github.com/codecustard/continuum">GitHub</a> · <span id="stamp"></span></p>
+<p class="small" style="font-weight:400">Prototype. Every world and thing from our games is a real published record on the Walrus and Sui test networks; play links open the browser demos. <a href="../catalog.json">catalog.json</a> · <a href="https://github.com/codecustard/continuum">GitHub</a> · <span id="stamp"></span></p>
+<p class="small" style="font-weight:400">Listed from public sources. Want something removed? <a href="https://github.com/codecustard/continuum/issues/new?title=Please%20remove%20from%20the%20hub">Open an issue</a>.</p>
 </main>
 <main class="wrap" id="gp" hidden></main>
 
