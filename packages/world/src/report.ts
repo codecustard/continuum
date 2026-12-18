@@ -109,3 +109,20 @@ export function whatHappened(r: any, o: HappenedOptions = {}): string {
   else lines.push(`- Another game uses it: ${useLine(r, ref ?? (o.file ?? 'the file'))}`);
   return lines.join('\n');
 }
+
+/**
+ * The display name a record gives for whoever made `ref` (draft 0011 `origin.credit`): the credit entry whose `link` is that ref.
+ * A remix credits its original this way ("Kevin Ngo" for walrus:WDVK…), so pages can show the person's name rather than the
+ * original's author handle. Shown as given: a label, never proof. Null when no entry links to `ref`.
+ */
+export function creditedName(rec: unknown, ref: string): string | null {
+  const list = (rec as { origin?: { credit?: unknown } })?.origin?.credit;
+  if (!Array.isArray(list) || !ref) return null;
+  for (const e of list.slice(0, 64)) {
+    if (e && typeof e === 'object' && (e as { link?: unknown }).link === ref) {
+      const n = (e as { name?: unknown }).name;
+      if (typeof n === 'string' && n.trim()) return n.trim().slice(0, 120);
+    }
+  }
+  return null;
+}
