@@ -1,5 +1,6 @@
 // Shared side panel and boot for both views. Rendering of the world itself is per view.
 
+import { gameName } from './catch-card.js';
 import { parseWorld } from '@continuum/world';
 import { PortalSession, browserStorage, makeHandle, describeOutcome } from './session.js';
 import { localRelaySupported, makeLocalSocket } from './local-socket.js';
@@ -81,8 +82,8 @@ export async function boot({ engine, look }) {
   }
   window.addEventListener('storage', (e) => { if (e.key === 'continuum.portals.souvenirs') session.refreshSouvenirs(); });
   const relayUrl = relayParam && relayParam !== 'local' ? relayParam : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
-  if (relayParam === 'local' && !WS) session.emit('log', 'this browser has no SharedWorker: playing offline');
-  else session.connect(WS ? 'local' : relayUrl).catch((e) => session.emit('log', `${e.message}: playing offline`));
+  if (relayParam === 'local' && !WS) session.emit('log', MODE.dev ? 'this browser has no SharedWorker: playing offline' : 'Playing on your own for now.');
+  else session.connect(WS ? 'local' : relayUrl).catch((e) => session.emit('log', MODE.dev ? `${e.message}: playing offline` : 'Playing on your own for now: others who open this link explore it separately.'));
   return session;
 }
 
@@ -100,7 +101,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
       <button data-keep hidden>Keep it (take home)</button>
     </section>
     <section data-catch hidden><h3>Catch</h3><div data-catch-text class="result"></div><button data-keep2 hidden>Keep it (take home)</button>${fishInGame ? `<div class="small muted">${esc(fishInGame)}</div>` : ''}</section>
-    <section><h3>Your shelf <span class="muted small">(things you took home, from any engine)</span></h3><ul data-shelf class="small"></ul></section>
+    <section><h3>${MODE.dev ? 'Your shelf <span class="muted small">(things you took home, from any engine)</span>' : 'Things you kept <span class="muted small">(from any game)</span>'}</h3><ul data-shelf class="small"></ul></section>
     <section><h3>Log</h3><ul data-log class="small log"></ul>
       <form data-say class="row"><input data-text placeholder="say something" maxlength="280"><button>Say</button></form></section>`;
   const $ = (s) => el.querySelector(s);
@@ -108,7 +109,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     // Developer knobs only with ?dev: seed field, relay status and world ids, raw world refs.
     el.querySelector('[data-seed]')?.closest('label')?.remove();
     el.querySelector('[data-fish-box] .muted')?.remove();
-    el.querySelector('header .muted')?.remove();
+    el.querySelector('header div.muted')?.remove(); // world id, handle id, relay status (keeps the "in" between game and world)
     el.insertAdjacentHTML('beforeend', '<p class="small muted">Developer view: add <code>?dev</code> to the address.</p>');
   }
   // ?clean: game only (for side-by-side clips). The panel is hidden; a small overlay shows the
@@ -173,15 +174,15 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     const here = [...session.players.values()].filter((p) => p.place === session.place);
     const elsewhere = [...session.players.values()].filter((p) => p.place !== session.place);
     $('[data-players]').innerHTML =
-      `<li><b>${esc(session.handle)}</b> (you) at ${fmt(session.at)}</li>` +
-      here.map((p) => `<li>${esc(p.handle)} <span class="muted">from ${esc(p.engine)}</span> — ${esc(describePlayer(p))} at ${fmt(p.at)}</li>`).join('') +
+      `<li><b>${esc(session.handle)}</b> (you)${MODE.dev ? ` at ${fmt(session.at)}` : ''}</li>` +
+      here.map((p) => `<li>${esc(p.handle)} <span class="muted">from ${esc(MODE.dev ? p.engine : gameName(p.engine))}</span>${MODE.dev ? ` — ${esc(describePlayer(p))} at ${fmt(p.at)}` : ''}</li>`).join('') +
       (elsewhere.length ? `<li class="muted">${elsewhere.map((p) => `${esc(p.handle)} in ${esc(session.placeById(p.place)?.name ?? p.place ?? '?')}`).join(', ')}</li>` : '');
   };
   const fmt = (at) => (at ? `(${at.x.toFixed(2)}, ${at.y.toFixed(2)})` : '?');
 
   const renderShelf = (list = session.souvenirList()) => {
     $('[data-shelf]').innerHTML = list.length
-      ? list.map(({ record: r, check }) => `<li data-rec="${esc(r.id)}"><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}${r.body.derive.witness ? ' <span class="ok" title="the relay picked and signed the seed">· fair seed</span>' : ' <span class="muted">· practice seed</span>'} ${onchainHtml(r)}</li>`).join('')
+      ? list.map(({ record: r, check }) => !MODE.dev ? `<li data-rec="${esc(r.id)}"><b>${esc(r.name)}</b> <span class="muted">kept in ${esc(gameName(r.game))}</span> ${onchainHtml(r)}</li>` : `<li data-rec="${esc(r.id)}"><b>${esc(r.name)}</b> <span class="muted">from <code>${esc(r.body.derive.from)}</code>, kept in ${esc(r.game)}</span> ${check.checked ? '<span class="ok" title="' + esc(check.reason) + '">✓ checked</span>' : '<span class="muted">' + esc(check.reason) + '</span>'}${r.body.derive.witness ? ' <span class="ok" title="the relay picked and signed the seed">· fair seed</span>' : ' <span class="muted">· practice seed</span>'} ${onchainHtml(r)}</li>`).join('')
       : '<li class="muted">Nothing yet. Catch something and keep it.</li>';
   };
 
@@ -225,7 +226,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     let o;
     try { o = await session.fish(seed); } catch (e) { $('[data-result]').textContent = e.message; $('[data-fish]').disabled = false; return; }
     pending = o;
-    $('[data-result]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}" · entry ${o.entry} of <code>${esc(o.table)}</code></span>`;
+    $('[data-result]').innerHTML = `<b>${esc(describeOutcome(o))}</b>${MODE.dev ? ` <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}" · entry ${o.entry} of <code>${esc(o.table)}</code></span>` : ''}`;
     $('[data-keep]').hidden = o.nothing;
     $('[data-fish]').disabled = false;
     if ($('[data-seed]')) $('[data-seed]').value = seed;
@@ -269,7 +270,7 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     pending = o;
     const box = $('[data-catch]');
     box.hidden = false;
-    box.querySelector('[data-catch-text]').innerHTML = `<b>${esc(describeOutcome(o))}</b> <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}"</span>`;
+    box.querySelector('[data-catch-text]').innerHTML = `<b>${esc(describeOutcome(o))}</b>${MODE.dev ? ` <span class="muted small">${o.witness ? 'relay-picked' : 'your'} seed "${esc(o.seed)}"</span>` : ''}`;
     box.querySelector('[data-keep2]').hidden = o.nothing;
   }
   $('[data-keep2]')?.addEventListener('click', () => {
@@ -280,4 +281,16 @@ export function mountPanel(session, el, { engineLabel, describePlayer, onFishSta
     pending = null;
   });
   return { log, renderPlace, showCatch, keepPending: () => $('[data-keep2]') && !$('[data-keep2]').hidden && $('[data-keep2]').click() };
+}
+
+/** The things this game had no piece for, and what it drew instead. Players see names in plain words; ?dev shows the translation records. */
+export function gapsHtml(translations, made) {
+  const list = [...translations.values()];
+  if (!list.length) return '';
+  if (MODE.dev) return `<h3>Filled gaps <span class="muted small">(things this engine didn't know)</span></h3><ul class="small">${list
+    .map((x) => `<li><code>${esc(x.body.of.is)}</code> → <b>${esc(x.body.piece)}</b>${x.body.float ? ' floating' : ''} <span class="muted">· ${made.includes(x) ? 'interpreted now' : 'saved translation'} by ${esc(x.body.by)} · <code>${esc(x.id)}</code> credits <code>${esc(x.body.derive.from)}</code></span></li>`).join('')}</ul>`;
+  const word = (is) => String(is).split('/').pop().replace(/[-_]+/g, ' ');
+  const seen = new Map();
+  for (const x of list) seen.set(word(x.body.of.is), x.body.piece === 'marker' ? 'a placeholder' : `a ${String(x.body.piece).replace(/[-_]+/g, ' ')}`);
+  return `<h3>Drawn its own way</h3><p class="small muted">This game has no picture for these yet, so it shows something close.</p><ul class="small">${[...seen].map(([w, d]) => `<li>${esc(w)}: shown as ${esc(d)}</li>`).join('')}</ul>`;
 }

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { boot, mountPanel } from './ui.js';
+import { boot, mountPanel, MODE, gapsHtml } from './ui.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
 import { isCoreNoun } from '@continuum/world';
 import { backdropOf } from './backdrop.js';
@@ -32,14 +32,12 @@ if (made.length) { try { localStorage.setItem(TKEY, JSON.stringify([...savedLoca
 
 let fishAnim = 0;
 const panel = mountPanel(session, panelEl, {
-  engineLabel: '3D view (custard scene)',
+  engineLabel: MODE.dev ? '3D view (custard scene)' : '3D walk',
   describePlayer: (p) => (p.engine === ENGINE ? 'a 3D custard' : `built here as a 3D custard (in their game: ${p.look?.description ?? p.look?.shape ?? 'unknown'})`),
   onFishStart: () => new Promise((r) => { fishAnim = performance.now(); setTimeout(r, 900); }),
 });
 const tbox = document.createElement('section');
-tbox.innerHTML = `<h3>Filled gaps <span class="muted small">(things this engine didn't know)</span></h3><ul class="small">${[...translations.values()]
-  .map((x) => `<li><code>${x.body.of.is}</code> → <b>${x.body.piece}</b>${x.body.tint ? ` <span class="swatch" style="background:${x.body.tint}"></span>` : ''}${x.body.float ? ' floating' : ''} <span class="muted">· ${made.includes(x) ? 'interpreted now' : 'saved translation'} by ${x.body.by} · <code>${x.id}</code> credits <code>${x.body.derive.from}</code></span></li>`)
-  .join('')}</ul>`;
+tbox.innerHTML = gapsHtml(translations, made);
 panelEl.insertBefore(tbox, panelEl.children[3]);
 
 // ---- scene -------------------------------------------------------------------------

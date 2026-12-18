@@ -7,7 +7,7 @@
 // in the other views; everything you see is the savanna's own.
 
 import { isCoreNoun } from '@continuum/world';
-import { boot, mountPanel, MODE } from './ui.js';
+import { boot, mountPanel, MODE, gapsHtml } from './ui.js';
 import { mountCatchCard, koiColors, gameName } from './catch-card.js';
 import { trackActions } from './actions.js';
 import { ruleInterpreter, translateWorld, CATALOG_3D } from './interpret.js';
@@ -194,7 +194,7 @@ const panel = mountPanel(session, document.getElementById('cx'), {
   onFishStart: () => new Promise((r) => { fishT = 0; ACT.cast(session.fishable()); setTimeout(r, 900); }),
 });
 const gaps = document.createElement('section');
-gaps.innerHTML = `<h3>Filled gaps</h3><ul class="small">${[...translations.values()].map((x) => `<li><code>${esc(x.body.of.is)}</code> → ${esc(x.body.piece)}${x.body.float ? ', floating' : ''} <span class="muted">(${made.includes(x) ? 'interpreted' : 'saved'}, credits <code>${esc(x.body.derive.from)}</code>)</span></li>`).join('')}</ul>`;
+gaps.innerHTML = gapsHtml(translations, made);
 document.getElementById('cx').appendChild(gaps);
 session.on('acted', (a) => { if (a.verb === 'fish' && a.outcome) say(`${a.self ? 'You' : a.who} caught: ${a.outcome.nothing ? 'nothing' : (a.outcome.variant ?? a.outcome.thing?.name)}${a.outcome.size ? `, ${a.outcome.size.value} ${a.outcome.size.unit}` : ''}`); });
 addEventListener('keydown', (e) => {
