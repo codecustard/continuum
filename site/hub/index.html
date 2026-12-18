@@ -138,6 +138,13 @@ header .search{max-width:440px}
 @media(max-width:820px){.two,.dlg{grid-template-columns:1fr}}
 @media(max-width:600px){header nav{order:3}.wrap{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.outside{margin-top:40px}.outside .head p{max-width:60ch}
+.ocol{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:20px 22px;display:grid;gap:14px;margin-bottom:16px}
+.ocol .oh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}.ocol h3{font-size:19px}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.oi{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 8px;border-radius:12px;background:var(--bg)}
+.oi img{width:64px;height:64px;image-rendering:pixelated;object-fit:contain}.oi b{font-size:14px;line-height:1.25}
+.oi a{font-size:13px;font-weight:600;color:var(--koi);min-height:44px;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -171,6 +178,11 @@ header .search{max-width:440px}
     <section class="panel line" aria-labelledby="pubH"><h2 id="pubH">Publish yours</h2><p>List your records in a feed once; new ones show up here on their own.</p><a href="https://github.com/codecustard/continuum/blob/main/docs/feeds.md">How feeds work</a></section>
   </aside>
 </div>
+<section class="outside" id="outside" aria-labelledby="oH" hidden>
+  <div class="head"><h2 id="oH">From other games</h2><p class="small">Outside collections, shown with a link back to each game. They aren't Continuum pieces: look, but ask the maker before using anything.</p></div>
+  <div id="oList"></div>
+  <p class="small">Made one of these and want it off this list? <a href="https://github.com/codecustard/continuum/issues/new?title=Please%20remove%20from%20%22From%20other%20games%22">Open an issue</a> and we'll remove it.</p>
+</section>
 <div id="legacy" hidden>
 <section class="feat" aria-labelledby="featName">
   <div class="box">
@@ -234,7 +246,7 @@ header .search{max-width:440px}
   </div>
 </section>
 
-<p class="small" style="font-weight:400">Prototype. Every world and thing here is a real published record on the Walrus and Sui test networks; play links open the browser demos. <a href="../catalog.json">catalog.json</a> · <a href="https://github.com/codecustard/continuum">GitHub</a> · <span id="stamp"></span></p>
+<p class="small" style="font-weight:400">Prototype. Every world and thing here (outside collections aside) is a real published record on the Walrus and Sui test networks; play links open the browser demos. <a href="../catalog.json">catalog.json</a> · <a href="https://github.com/codecustard/continuum">GitHub</a> · <span id="stamp"></span></p>
 </main>
 <main class="wrap" id="gp" hidden></main>
 
@@ -625,6 +637,15 @@ fetch('hub.json').then((r) => r.json()).then((H) => {
   };
   window.addEventListener('hashchange', route); route();
 }).catch(() => { $('#grid').innerHTML = '<p class="empty">Couldn\'t load the catalog. Reload the page.</p>'; });
+fetch('outside.json').then((r) => r.json()).then((O) => {
+  const host = (u) => { try { return new URL(u).host; } catch { return ''; } };
+  const cols = (O.collections ?? []).filter((c) => !c.hidden && (c.items ?? []).length);
+  if (!cols.length) return;
+  $('#oList').innerHTML = cols.map((c) => `<div class="ocol"><div class="oh"><h3>${esc(c.name)}</h3><a href="${esc(c.link)}" rel="noopener">${esc(host(c.link))}</a></div>
+    <p class="small">${esc(c.credit)} ${esc(c.reuse)}</p>
+    <div class="ogrid">${c.items.map((it) => `<div class="oi"><img src="${esc(it.image)}" alt="${esc(it.name)}" width="64" height="64" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><b>${esc(it.name)}</b><span class="small">${esc(it.what)}</span><a href="${esc(it.link)}" rel="noopener">See it on ${esc(host(it.link))}</a></div>`).join('')}</div></div>`).join('');
+  $('#outside').hidden = false;
+}).catch(() => {});
 }
 </script>
 </body>
