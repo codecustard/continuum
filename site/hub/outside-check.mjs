@@ -14,7 +14,7 @@ const text = (where, s, optional = false) => {
   if (typeof s !== 'string' || (!optional && !s.trim())) errs.push(`${where}: missing`);
   else if (BANNED.test(s)) errs.push(`${where}: uses "${s.match(BANNED)[0]}"`);
 };
-const ADAPTERS = ['icrc7'];
+const ADAPTERS = ['icrc7', 'list'];
 const pictures = new Set();
 
 if (!Array.isArray(data.sources) || !data.sources.length) errs.push('sources: empty');
@@ -26,7 +26,9 @@ for (const [i, s] of (data.sources ?? []).entries()) {
   for (const k of ['name', 'credit', 'reuse']) text(`${at}.${k}`, s[k]);
   if (s.reuse !== 'Ask the maker before using.') errs.push(`${at}.reuse: must read "Ask the maker before using."`);
   for (const k of ['link', 'item_link']) if (!httpsUrl(s[k])) errs.push(`${at}.${k}: https URL`);
-  if (!httpsUrl(s.live?.host) || !s.live?.image_host) errs.push(`${at}.live: host and image_host`);
+  if (!s.live?.image_host) errs.push(`${at}.live.image_host: the host pictures are linked from`);
+  if (s.adapter === 'icrc7' && !httpsUrl(s.live?.host)) errs.push(`${at}.live.host: https URL`);
+  if (s.adapter === 'list' && !s.build?.kind) errs.push(`${at}.build.kind: how the daily list is built`);
   if (!Array.isArray(s.exclude) || s.exclude.some((n) => !Number.isInteger(n))) errs.push(`${at}.exclude: list of item ids`);
   let snap;
   try { snap = JSON.parse(readFileSync(here(s.snapshot), 'utf8')); } catch { errs.push(`${at}.snapshot: can't read ${s.snapshot}`); continue; }

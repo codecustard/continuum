@@ -73,7 +73,22 @@ function icrc7(src) {
     },
   };
 }
-const ADAPTERS = { icrc7 };
+// ---- adapter: a list built daily in CI (for sources a browser can't read directly) ----
+function list(src) {
+  const exclude = new Set(src.exclude ?? []);
+  let loaded;
+  return {
+    async list({ page = 0, query = '' }) {
+      const snap = await (loaded ??= snapshot(src));
+      if (!snap) throw new Error('no list');
+      const all = snap.list.filter((it) => !exclude.has(it.id));
+      const q = query.trim().toLowerCase();
+      const hits = q ? all.filter((it) => String(it.name).toLowerCase().includes(q)) : all;
+      return { items: hits.slice(page * PAGE, page * PAGE + PAGE), total: hits.length, live: true, more: (page + 1) * PAGE < hits.length };
+    },
+  };
+}
+const ADAPTERS = { icrc7, list };
 
 // ---- page ----
 fetch('outside.json').then((r) => r.json()).then((O) => {
@@ -82,11 +97,12 @@ fetch('outside.json').then((r) => r.json()).then((O) => {
   $('#oList').innerHTML = sources.map((s) => `<div class="ocol" data-src="${esc(s.id)}">
     <div class="oh"><h3>${esc(s.name)}</h3><a href="${esc(s.link)}" rel="noopener">${esc(host(s.link))}</a></div>
     <p class="small">${esc(s.credit)} ${esc(s.reuse)}</p>
-    <label class="search osearch"><span class="vh">Search ${esc(s.name)} by name</span><input type="search" placeholder="Search ${esc(s.name)} by name" data-q></label>
     <p class="small" data-state role="status" aria-live="polite">Loading…</p>
     <div class="ogrid" data-grid></div>
     <div class="opager"><button class="btn line" data-prev>Previous</button><span class="small" data-pg></span><button class="btn line" data-next>Next</button></div></div>`).join('');
   $('#outside').hidden = false;
+  const redraw = [];
+  let t; $('#oq').oninput = (e) => { clearTimeout(t); t = setTimeout(() => redraw.forEach((f) => f(e.target.value.slice(0, 60))), 250); };
   for (const s of sources) {
     const box = document.querySelector(`.ocol[data-src="${CSS.escape(s.id)}"]`);
     const ad = ADAPTERS[s.adapter](s);
@@ -98,7 +114,7 @@ fetch('outside.json').then((r) => r.json()).then((O) => {
       if (my !== seq) return;
       const items = r.items.map((it) => cleanItem(it, s)).filter(Boolean);
       box.querySelector('[data-grid]').innerHTML = items.map((it) => `<div class="oi">${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.name)}" width="64" height="64" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="ph" aria-hidden="true"></span>'}<b>${esc(it.name)}</b><span class="small">${esc(it.what)}</span><a href="${esc(it.link)}" rel="noopener">See it on ${esc(host(it.link))}</a></div>`).join('')
-        || `<p class="small">${query ? `Nothing called “${esc(query)}”.` : 'Nothing to show right now.'}</p>`;
+        || `<p class="small">${query ? `Nothing called “${esc(query)}” in ${esc(s.name)}.` : 'Nothing to show right now.'}</p>`;
       const n = r.total ? `${r.total.toLocaleString('en-US')} ${query ? 'found' : 'items'}` : '';
       box.querySelector('[data-state]').textContent = r.live ? n : `${n}${n ? ' · ' : ''}Couldn't reach ${s.name} just now, so this list may be out of date${r.fetched ? ` (saved ${String(r.fetched).slice(0, 10)})` : ''}.`;
       box.querySelector('[data-pg]').textContent = `Page ${page + 1}`;
@@ -107,7 +123,7 @@ fetch('outside.json').then((r) => r.json()).then((O) => {
     };
     box.querySelector('[data-prev]').onclick = () => { if (page > 0) { page--; draw(); } };
     box.querySelector('[data-next]').onclick = () => { page++; draw(); };
-    let t; box.querySelector('[data-q]').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { query = e.target.value.slice(0, 60); page = 0; draw(); }, 250); };
-    draw().catch(() => { box.querySelector('[data-state]').textContent = `Couldn't load ${s.name} right now.`; });
+    redraw.push((q) => { query = q; page = 0; draw().catch(() => {}); });
+    draw().catch(() => { box.querySelector('[data-state]').textContent = `Couldn't load ${s.name} right now.`; box.querySelector('[data-grid]').innerHTML = ''; });
   }
 }).catch(() => {});
