@@ -1,7 +1,8 @@
 // "From other games": outside collections the hub indexes live, in the visitor's browser.
 // Each source has an adapter with one job: list({ page, query }) → { items, total, live, more }.
 // An item is { name, image, what, link, source, id }. Presentation only; not part of the spec.
-// If the live read fails, the adapter falls back to the source's snapshot (rebuilt daily in CI).
+// Pages draw from the source's saved list (rebuilt daily in CI); one check per visit adds anything newer.
+// If the check fails, the list is shown with a "may be out of date" line.
 // docs/outside.md
 import { HttpAgent, Actor } from '@dfinity/agent';
 import { cleanItem } from './outside-words.js';
@@ -31,45 +32,44 @@ const icrcIdl = ({ IDL }) => {
   });
 };
 function icrc7(src) {
-  let actor;
-  const get = async () => (actor ??= Actor.createActor(icrcIdl, { agent: await HttpAgent.create({ host: src.live.host }), canisterId: src.live.collection }));
+  // Cheap by design: pages draw from the saved list (rebuilt daily). One query per visit asks only
+  // for item numbers after the newest one in that list; new items, if any, are read and added.
+  // The result is kept for the visit (and for 10 minutes in this tab), so paging and search make no calls.
+  // Edits to existing items show up with the next daily rebuild.
   const text = (m) => Object.fromEntries((m ?? []).map(([k, v]) => [k, typeof v?.Text === 'string' ? v.Text : null]));
   const exclude = new Set(src.exclude ?? []);
   // the hub lists item designs with a picture; characters, creatures and places stay off
   const keep = (kv) => !kv.kind && kv.image && !exclude.has(kv.id);
-  const metaFor = async (ids) => {
-    const a = await get();
-    const md = await withTimeout(a.icrc7_token_metadata(ids.map(BigInt)));
-    return md.map((m, i) => ({ id: Number(ids[i]), ...text(m[0]) }));
-  };
-  const cursors = [null]; // id to start after, per page
+  const KEY = `outside:${src.id}`, TTL = 10 * 60 * 1000;
+  let merged;
+  const load = () => (merged ??= (async () => {
+    const snap = await snapshot(src);
+    const base = (snap?.list ?? []).filter((it) => !exclude.has(it.id));
+    try { // same tab, recently checked: no call at all
+      const c = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+      if (c && c.fetched === snap?.fetched && Date.now() - c.at < TTL) return { list: base.concat(c.added), live: true, added: c.added.length };
+    } catch {}
+    try {
+      const a = Actor.createActor(icrcIdl, { agent: await HttpAgent.create({ host: src.live.host, retryTimes: 1 }), canisterId: src.live.collection });
+      const added = []; let after = snap?.last_id ?? 0;
+      for (let round = 0; round < 10; round++) { // the check: usually one call that returns nothing
+        const ids = await withTimeout(a.icrc7_tokens([BigInt(after)], [100n]));
+        if (!ids.length) break;
+        const md = await withTimeout(a.icrc7_token_metadata(ids));
+        md.forEach((m, i) => { const kv = { id: Number(ids[i]), ...text(m[0]) }; if (keep(kv)) added.push({ id: kv.id, name: kv.name, what: kv.description, image: kv.image }); });
+        after = Number(ids[ids.length - 1]);
+        if (ids.length < 100) break;
+      }
+      try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), fetched: snap?.fetched, added })); } catch {}
+      return { list: base.concat(added), live: true, added: added.length };
+    } catch { return { list: base, live: false, fetched: snap?.fetched }; }
+  })());
   return {
     async list({ page = 0, query = '' }) {
-      const snap = await snapshot(src);
+      const m = await load();
       const q = query.trim().toLowerCase();
-      if (q) { // search by name over the snapshot's names, then read those items live
-        const hits = (snap?.list ?? []).filter((it) => it.name.toLowerCase().includes(q) && !exclude.has(it.id));
-        const slice = hits.slice(page * PAGE, page * PAGE + PAGE);
-        try {
-          const live = slice.length ? (await metaFor(slice.map((h) => h.id))).filter(keep).map((kv) => ({ ...kv, what: kv.description })) : [];
-          return { items: live, total: hits.length, live: true, more: (page + 1) * PAGE < hits.length };
-        } catch { return { items: slice, total: hits.length, live: false, more: (page + 1) * PAGE < hits.length, fetched: snap?.fetched }; }
-      }
-      try { // browse: page through the collection live
-        const a = await get();
-        const out = []; let after = cursors[page] ?? null; let done = false;
-        while (out.length < PAGE && !done) {
-          const ids = await withTimeout(a.icrc7_tokens(after == null ? [] : [BigInt(after)], [100n]));
-          if (!ids.length) { done = true; break; }
-          for (const kv of await metaFor(ids.map(Number))) { if (out.length < PAGE && keep(kv)) out.push({ ...kv, what: kv.description }); after = kv.id; if (out.length === PAGE) break; }
-          if (ids.length < 100 && out.length < PAGE) done = true;
-        }
-        cursors[page + 1] = after;
-        return { items: out, total: snap?.list.length, live: true, more: !done };
-      } catch {
-        const list = (snap?.list ?? []).filter((it) => !exclude.has(it.id));
-        return { items: list.slice(page * PAGE, page * PAGE + PAGE), total: list.length, live: false, more: (page + 1) * PAGE < list.length, fetched: snap?.fetched };
-      }
+      const hits = q ? m.list.filter((it) => String(it.name).toLowerCase().includes(q)) : m.list;
+      return { items: hits.slice(page * PAGE, page * PAGE + PAGE), total: hits.length, live: m.live, more: (page + 1) * PAGE < hits.length, fetched: m.fetched };
     },
   };
 }

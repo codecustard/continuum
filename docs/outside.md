@@ -2,7 +2,7 @@
 
 The hub can list collections from games that never joined Continuum, the way a search engine lists pages: each item's name, its picture linked from the maker's site, the maker's short description, and a link back. That's all.
 
-- **Read live.** The visitor's browser reads each source directly (query calls only), 20 at a time, with search by name. If the source can't be reached, the hub shows its last snapshot and says it may be out of date.
+- **Cheap, and still current.** Pages draw from the source's saved list (`site/hub/outside/<source>.json`, rebuilt daily). Once per visit the browser asks the source only for items newer than that list (query calls only; usually one call that returns nothing) and adds them. The result is kept for the visit, so paging and search make no calls. Edits to existing items appear after the next daily rebuild. If the check fails, the hub says the list may be out of date.
 - **Nothing is copied.** Pictures are links to the maker's site. The snapshot (`site/hub/outside/<source>.json`, rebuilt daily) keeps only names, short descriptions and picture addresses.
 - **Nothing is offered for reuse.** No Play, Remix, take-out, 3D walk, agent prompt or record page. Each source says "Ask the maker before using."
 - **Nothing is a Continuum record.** Outside items aren't in `catalog.json`, and `add`/MCP don't see them.
@@ -17,6 +17,6 @@ A source is one entry in `site/hub/outside.json` plus an adapter in `site/hub/sr
 list({ page, query }) → { items: [{ id, name, what, image, link }], total, live, more, fetched? }
 ```
 
-Today there's one adapter, `icrc7` (an ICP collection read with `icrc7_tokens` and `icrc7_token_metadata`). The snapshot builder (`site/hub/outside-snapshot.mjs`) reads the same source. This is presentation for the hub, not part of the spec.
+Today there's one adapter, `icrc7` (an ICP collection read with `icrc7_tokens` and `icrc7_token_metadata`). The saved list records `last_id`, the newest item number it scanned, so the check starts after it. The snapshot builder (`site/hub/outside-snapshot.mjs`) reads the same source. This is presentation for the hub, not part of the spec.
 
 Check: `node site/hub/outside-check.mjs` (CI: shape, wording, no picture copies in the site) and `node --test site/hub/outside.test.mjs` (the word filter).
