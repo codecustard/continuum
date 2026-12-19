@@ -14,3 +14,7 @@ evals/portals/runs/
 ports/csharp/**/bin/
 ports/csharp/**/obj/
 services/hub-index/data/
+services/hub-index/data/
+services/hub-index/wrangler.toml
+services/hub-index/.wrangler/
+services/hub-index/seed.sql

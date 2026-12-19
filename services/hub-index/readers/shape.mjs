@@ -1,22 +1,22 @@
-// Turning outside metadata into index items: { key, name, what, image, type }.
+// Turning outside metadata into index items: { key, ref, name, what, image, type, kind }.
 // key is what makes two copies "the same design": a type field if the collection has one,
-// else name + picture.
-import { normalizeUrl } from '../safefetch.mjs';
+// else name + picture. ref is what the Hub links by: the type if there is one, else the item id.
+import { normalizeUrl } from '../guard.mjs';
 
 export function typeOf(m) {
   const attrs = Array.isArray(m.attributes) ? m.attributes : [];
-  const at = attrs.find((a) => /^(type|unit|kind|class|item type)$/i.test(String(a?.trait_type ?? '')));
-  const t = m.type_id ?? m.typeId ?? m.item_type ?? m.properties?.type_id ?? m.properties?.type ?? m.type ?? at?.value;
+  const at = attrs.find((a) => /^(type|unit|class|item type)$/i.test(String(a?.trait_type ?? '')));
+  const t = m.type_id ?? m.typeId ?? m.item_type ?? m.properties?.type_id ?? m.type ?? at?.value;
   return t == null || t === '' ? null : String(t);
 }
-export function shape(m, fallbackName) {
-  const name = String(m.name ?? m.title ?? fallbackName ?? '').trim().slice(0, 120);
-  const image = normalizeUrl(m.image ?? m.image_url ?? m.thumbnail ?? m.icon ?? '');
+export function shape(m, id, gateway) {
+  const name = String(m.name ?? m.title ?? '').trim().slice(0, 120);
+  const image = normalizeUrl(m.image ?? m.image_url ?? m.thumbnail ?? m.icon ?? '', gateway);
   const what = String(m.description ?? '').trim().replace(/\s+/g, ' ').slice(0, 160);
   const type = typeOf(m);
-  return { key: type ? `t:${type}` : `n:${name}|${image ?? ''}`, name, what, image, type };
+  return { key: type ? `t:${type}` : `n:${name}|${image ?? ''}`, ref: type ?? String(id), name, what, image, type, kind: m.kind ?? null };
 }
-// Is this set worth indexing? Returns null if yes, else the reason it's skipped.
+// Is this set worth indexing? null if yes, else the reason it's skipped.
 export function junk(items) {
   if (items.length < 3) return null;
   const good = items.filter((i) => i.name && i.image);

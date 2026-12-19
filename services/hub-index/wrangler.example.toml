@@ -1,0 +1,21 @@
+# Copy to wrangler.toml (not committed) and fill in database_id from `wrangler d1 create hub-index`.
+name = "hub-index"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [{ pattern = "hub.suikoi.life", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hub-index"
+database_id = "PASTE-THE-ID-FROM-wrangler-d1-create"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+ALLOW_ORIGIN = "https://codecustard.github.io"
+# Free plan: ~10 ms CPU per request; skipping ICP signature checks keeps lookups inside it.
+ICP_VERIFY = "0"
