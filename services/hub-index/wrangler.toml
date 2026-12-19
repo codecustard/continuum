@@ -1,4 +1,4 @@
-# Copy to wrangler.toml (not committed) and fill in database_id from `wrangler d1 create hub-index`.
+# The hub index Worker. Deployed by Cloudflare Workers Builds from this folder (DEPLOY.md).
 name = "hub-index"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
@@ -9,7 +9,7 @@ routes = [{ pattern = "hub.suikoi.life", custom_domain = true }]
 [[d1_databases]]
 binding = "DB"
 database_name = "hub-index"
-database_id = "PASTE-THE-ID-FROM-wrangler-d1-create"
+database_id = "be60040b-f270-4dd1-841b-cdd208208912"
 migrations_dir = "migrations"
 
 [triggers]
