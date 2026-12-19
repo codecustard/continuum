@@ -1,13 +1,14 @@
 // Outside items as the hub shows them, and how they cross-link. Shared by the hub page,
 // the daily list builders and the tests. Their names and descriptions are shown as they are.
 
-// An outside item for display, or null if it has no name. Pictures only from the source's own host.
+// An outside item for display, or null if it has no name. Pictures only over https, and only from the
+// source's own host unless the index service already checked it (any_image).
 export function cleanItem(it, src) {
   const name = String(it?.name ?? '').trim().slice(0, 120);
   if (!name) return null;
   const what = String(it?.what ?? '').trim().slice(0, 160);
   let image = '';
-  try { const u = new URL(it.image); if (u.protocol === 'https:' && u.host === src.live?.image_host) image = u.href; } catch {}
+  try { const u = new URL(it.image); if (u.protocol === 'https:' && (src.any_image || u.host === src.live?.image_host)) image = u.href; } catch {}
   return { name, what, image, link: src.item_link ?? src.link, source: src.id, id: it.id };
 }
 

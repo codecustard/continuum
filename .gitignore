@@ -13,3 +13,4 @@ evals/portals/runs/
 !site/portals/build/
 ports/csharp/**/bin/
 ports/csharp/**/obj/
+services/hub-index/data/
