@@ -5,6 +5,7 @@ export function configFrom(env = {}) {
   const n = (k, d) => Number(s(k, d));
   return {
     allowOrigin: s('ALLOW_ORIGIN', '*'),
+    hubPage: s('HUB_PAGE', 'https://codecustard.github.io/continuum/hub/#outside'), // where a person opening / lands
     roninRpc: s('RONIN_RPC', 'https://api.roninchain.com/rpc'),
     icpHost: s('ICP_HOST', 'https://icp-api.io'),
     icpVerify: s('ICP_VERIFY', '1') === '1', // check node signatures on ICP query answers (costs CPU and one call)

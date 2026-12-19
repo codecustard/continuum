@@ -1,6 +1,6 @@
 {
  "about": "Outside collections the hub indexes, like any aggregator: name, picture linked from the source (never copied), the source's own short description, a link back. Read live in the visitor's browser where the source allows it, else from a list built daily (snapshot). Nothing here is a Continuum record. Set hidden: true to take a whole source off; add an item id to exclude to take one item off. Cross-links: outside/links.json (node site/hub/outside-links.mjs). Check: node site/hub/outside-check.mjs. docs/outside.md. index_url: the hub index service (services/hub-index); empty means the hub uses the lists built into the site.",
- "index_url": "",
+ "index_url": "https://hub.suikoi.life",
  "sources": [
   {
    "id": "goblox",

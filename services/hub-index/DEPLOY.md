@@ -2,7 +2,14 @@
 
 The hub index runs as a Cloudflare Worker on the free plan, with a D1 database (`hub-index`) and a Cron Trigger. It answers `https://hub.suikoi.life`. It's read-only: public RPC and metadata reads, no keys, no transactions. Cloudflare Workers Builds deploys it from this repo on every push to main.
 
-## Workers Builds (the normal way)
+## What's set up (Dec 18)
+- Cloudflare Worker **`hub-index`**, connected to `codecustard/continuum` with Workers Builds: every push to `main` builds and deploys from `services/hub-index` (build `npm ci`, deploy `npm run deploy`).
+- Build API token: **"hub-index build token"** (it has D1 edit for the migrations).
+- D1 database **`hub-index`**; custom domain **`hub.suikoi.life`**; Cron Trigger every 15 minutes.
+- **Build logs:** Workers & Pages → `hub-index` → Deployments (each build's log). **Runtime and cron logs:** the Worker's Logs tab (or `npx wrangler tail hub-index`). **`/health`** shows the last cron run (time, outside calls used, errors).
+- The Hub's `site/hub/outside.json` has `index_url: https://hub.suikoi.life`. Opening `https://hub.suikoi.life/` in a browser goes to the Hub page.
+
+## Workers Builds (how it was set up)
 Once, in the Cloudflare dashboard of the account that has `suikoi.life`:
 1. **Workers & Pages → Create → Import a repository →** `codecustard/continuum`.
 2. **Project name:** `hub-index` (must match `name` in `wrangler.toml`).

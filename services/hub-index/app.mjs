@@ -10,7 +10,7 @@ import { makeFetcher } from './guard.mjs';
 
 const PAGE = 20;
 const view = (it) => ({ id: it.ref, name: it.name, what: it.what, image: it.image });
-const summary = (s) => ({ id: s.id, name: s.name, link: s.link, chain: s.chain, kind: s.kind ?? null, status: s.status, reason: s.reason ?? null, count: s.count ?? 0, added: s.added });
+const summary = (s) => ({ id: s.id, name: s.name, link: s.link, chain: s.chain, kind: s.kind ?? null, status: s.status, reason: s.reason ?? null, count: s.count ?? 0, added: s.added, updated: s.updated ?? null, ...(s.error ? { error: s.error } : {}) });
 
 export function makeApp({ store, cfg, resolve, readers, now = () => Date.now() }) {
   const today = () => new Date(now()).toISOString().slice(0, 10);
@@ -58,11 +58,13 @@ export function makeApp({ store, cfg, resolve, readers, now = () => Date.now() }
   async function handle(req, ip) {
     const json = (code, body) => new Response(JSON.stringify(body), { status: code, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': cfg.allowOrigin, 'cache-control': code === 200 ? 'public, max-age=60' : 'no-store', vary: 'origin' } });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': cfg.allowOrigin, 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
-    if (req.method !== 'GET') return json(405, { error: 'GET only' });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'GET only' });
     if (!(await store.hit(`r:${ip}`, 60_000, cfg.perMinute, now()))) return json(429, { error: 'slow down' });
     const url = new URL(req.url);
+    // a person opening the bare address lands on the Hub
+    if (url.pathname === '/' && /text\/html/.test(req.headers.get('accept') ?? '')) return new Response(null, { status: 302, headers: { location: cfg.hubPage } });
     try {
-      if (url.pathname === '/health') return json(200, { ok: true });
+      if (url.pathname === '/health') return json(200, { ok: true, cron: await store.getMeta('cron') });
       if (url.pathname === '/index.json') return json(200, { sources: (await store.listSources()).filter(visible).map(summary) });
       const m = /^\/source\/([a-z0-9-]{1,40})$/.exec(url.pathname);
       if (m) {
@@ -100,7 +102,7 @@ export function makeApp({ store, cfg, resolve, readers, now = () => Date.now() }
   // one gentle pass within this run's call budget: collections being indexed first, then a daily
   // "anything new?" check on finished ones
   async function cron() {
-    const day = today(); const fetcher = fetcherFor();
+    const day = today(); const fetcher = fetcherFor(); const started = now(); const errors = [];
     await store.sweep(now());
     const all = (await store.listSources()).filter((s) => !s.hidden && s.status !== 'skipped' && s.address);
     const todo = [...all.filter((s) => s.status === 'indexing'), ...all.filter((s) => s.status === 'done' && s.checked_on !== day)];
@@ -125,10 +127,11 @@ export function makeApp({ store, cfg, resolve, readers, now = () => Date.now() }
           }
         }
         s.updated = day; delete s.error;
-      } catch (e) { s.error = String(e.message).slice(0, 120); }
+      } catch (e) { s.error = String(e.message).slice(0, 120); errors.push(`${s.id}: ${s.error}`); }
       delete s.count;
       await store.putSource(s);
     }
+    await store.setMeta('cron', { at: new Date(started).toISOString(), ms: now() - started, calls: cfg.callsPerRequest - fetcher.left(), errors });
     store.flush();
   }
   return { handle, cron, firstLook };
