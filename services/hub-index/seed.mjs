@@ -28,7 +28,7 @@ const q = (v) => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'${S
 export function seedSql(rows) {
   const lines = [];
   for (const { source: s, items } of rows) {
-    lines.push(`INSERT OR REPLACE INTO sources (id, chain, address, status, hidden, added, data) VALUES (${[s.id, s.chain, s.address, s.status, s.hidden ? 1 : 0, s.added, JSON.stringify(s)].map(q).join(', ')});`);
+    lines.push(`INSERT OR IGNORE INTO sources (id, chain, address, status, hidden, added, data) VALUES (${[s.id, s.chain, s.address, s.status, s.hidden ? 1 : 0, s.added, JSON.stringify(s)].map(q).join(', ')});`);
     items.forEach((it, i) => lines.push(`INSERT OR IGNORE INTO items (source, key, n, ref, name, what, image, type) VALUES (${[s.id, it.key, i + 1, it.ref, it.name, it.what ?? '', it.image, it.type].map(q).join(', ')});`));
   }
   return lines.join('\n') + '\n';

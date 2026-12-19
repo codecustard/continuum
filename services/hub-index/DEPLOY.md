@@ -1,48 +1,45 @@
 # Deploying the hub index (Cloudflare Worker)
 
-The hub index runs as a Cloudflare Worker on the free plan, with a D1 database and a Cron Trigger. It answers `https://hub.suikoi.life`. It's read-only: public RPC and metadata reads, no keys, no transactions.
+The hub index runs as a Cloudflare Worker on the free plan, with a D1 database (`hub-index`) and a Cron Trigger. It answers `https://hub.suikoi.life`. It's read-only: public RPC and metadata reads, no keys, no transactions. Cloudflare Workers Builds deploys it from this repo on every push to main.
 
-Run these from `services/hub-index/` on a machine with the repo, Node 22 and `npm ci` done at the repo root (for the ICP reader); `npx wrangler@4` fetches wrangler. You need to be signed in to the Cloudflare account that has the `suikoi.life` zone (`npx wrangler@4 login`).
+## Workers Builds (the normal way)
+Once, in the Cloudflare dashboard of the account that has `suikoi.life`:
+1. **Workers & Pages → Create → Import a repository →** `codecustard/continuum`.
+2. **Project name:** `hub-index` (must match `name` in `wrangler.toml`).
+3. **Production branch:** `main`.
+4. **Root directory:** `services/hub-index`.
+5. **Build command:** `npm ci`.
+6. **Deploy command:** `npm run deploy`.
+7. Save and deploy.
 
-## 1. Config (once)
-```sh
-cp wrangler.example.toml wrangler.toml       # wrangler.toml is git-ignored; don't commit it
-npx wrangler@4 d1 create hub-index             # prints a database_id
-```
-Paste that `database_id` into `wrangler.toml`. Nothing else needs to change. The custom domain `hub.suikoi.life` and the cron (every 15 minutes) are already in it.
+`npm run deploy` (`deploy.mjs`) does three things:
+- applies the D1 migrations (idempotent);
+- loads the starting index from the Hub's built lists (World of Goblox, Wild Forest, ~3,450 rows), only if the database is empty, so re-deploys never duplicate or wipe anything;
+- runs `wrangler deploy`.
 
-## 2. Database (once)
-```sh
-npx wrangler@4 d1 migrations apply hub-index --remote
-node seed.mjs --sql > seed.sql               # the Hub's built lists: World of Goblox, Wild Forest (~3,450 rows)
-npx wrangler@4 d1 execute hub-index --remote --file seed.sql
-```
+`wrangler.toml` holds the D1 binding, the `hub.suikoi.life` custom domain, the 15-minute cron and the vars. Cloudflare creates the DNS record and certificate on the first deploy.
 
-## 3. Deploy
-```sh
-npx wrangler@4 deploy
-```
-Cloudflare creates the DNS record and certificate for `hub.suikoi.life`. Wait a minute or two for the certificate.
+If the migration step fails with an authorization error, give the build's API token **D1: Edit** (Workers Builds → Settings → Build → API token).
 
-## 4. Check
+## Check
 ```sh
 curl -s https://hub.suikoi.life/health                       # {"ok":true}
 curl -s "https://hub.suikoi.life/search?q=knight" | head -c 300
 curl -s "https://hub.suikoi.life/search?q=0xa038c593115f6fcd673f6833e15462b475994879" | head -c 300
-npx wrangler@4 tail                                            # live logs, incl. the cron
 ```
+Logs, including the cron: the Worker's **Logs** tab, or `npx wrangler tail` locally.
 
-## 5. Turn it on in the Hub
+## Turn it on in the Hub
 Set `"index_url": "https://hub.suikoi.life"` in `site/hub/outside.json` and push to main (Pages redeploys). If the Worker is down, the Hub uses the lists built into the site. To turn it off, set `index_url` back to `""`.
 
-## Updating
-Pull, then `npx wrangler@4 deploy`. New schema files in `migrations/`: `npx wrangler@4 d1 migrations apply hub-index --remote` first.
+## Without the dashboard (local wrangler)
+From `services/hub-index/`, signed in with `npx wrangler login`: `npm ci && npm run deploy`. Rehearse against a local D1 first with `DEPLOY_LOCAL=1 npm run deploy`, which ends with a dry-run deploy.
 
 ## Local
 ```sh
-npx wrangler@4 d1 migrations apply hub-index --local
-npx wrangler@4 d1 execute hub-index --local --file seed.sql
-npx wrangler@4 dev --local --test-scheduled      # cron: curl localhost:8787/cdn-cgi/handler/scheduled
+cd services/hub-index && npm ci
+DEPLOY_LOCAL=1 npm run deploy       # local D1: migrations + starting index
+npm run dev                          # wrangler dev; cron: curl localhost:8787/cdn-cgi/handler/scheduled
 ```
 Or without Cloudflare: `node node.mjs` (JSON files, a timer instead of the cron). Tests, from the repo root: `node --test services/hub-index/test/*.test.mjs` (add `LIVE=1` to read real Ronin and ICP collections).
 

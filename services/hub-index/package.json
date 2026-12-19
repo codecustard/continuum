@@ -1,0 +1,20 @@
+{
+  "name": "continuum-hub-index",
+  "private": true,
+  "type": "module",
+  "description": "The Hub's index of outside collections, as a Cloudflare Worker (D1 + cron). See DEPLOY.md.",
+  "scripts": {
+    "deploy": "node deploy.mjs",
+    "dev": "wrangler dev --local --test-scheduled",
+    "start": "node node.mjs"
+  },
+  "dependencies": {
+    "@dfinity/agent": "3.4.3",
+    "@dfinity/candid": "3.4.3",
+    "@dfinity/principal": "3.4.3"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  },
+  "engines": { "node": ">=20" }
+}
