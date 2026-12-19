@@ -8,10 +8,10 @@ export function memoryStore(dir = null) {
   const st = load('index.json', { sources: [], items: {}, days: {} });
   const sources = new Map(st.sources.map((s) => [s.id, s]));
   const items = new Map(Object.entries(st.items));
-  const days = st.days; const hits = new Map();
+  const days = st.days; const hits = new Map(); const meta = st.meta ?? {};
   let dirty = false;
   const save = () => { dirty = true; };
-  const flush = () => { if (!dir || !dirty) return; const p = join(dir, 'index.json'); writeFileSync(p + '.tmp', JSON.stringify({ sources: [...sources.values()], items: Object.fromEntries(items), days })); renameSync(p + '.tmp', p); dirty = false; };
+  const flush = () => { if (!dir || !dirty) return; const p = join(dir, 'index.json'); writeFileSync(p + '.tmp', JSON.stringify({ sources: [...sources.values()], items: Object.fromEntries(items), days, meta })); renameSync(p + '.tmp', p); dirty = false; };
   const visible = (s) => !s.hidden && s.status !== 'skipped';
   return {
     flush,
@@ -38,6 +38,8 @@ export function memoryStore(dir = null) {
       const h = hits.get(key); if (!h || h.reset <= now) { hits.set(key, { n: 1, reset: now + windowMs }); return true; }
       h.n++; return h.n <= limit;
     },
+    async getMeta(key) { return meta[key] ?? null; },
+    async setMeta(key, v) { meta[key] = v; save(); },
     async sweep(now) { for (const [k, h] of hits) if (h.reset <= now) hits.delete(k); },
   };
 }

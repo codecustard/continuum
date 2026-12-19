@@ -101,3 +101,15 @@ test('live: one real Ronin and one real ICP collection', { skip: !process.env.LI
   const moki = await get('/search?q=0x47b5a7c2e4f07772696bbf8c8c32fe2b9eabd550');
   assert.match(moki.body.lookup.reason, /profile-picture/);
 });
+
+test('a person opening the bare address lands on the Hub; API stays JSON', async () => {
+  const app = makeApp({ store: memoryStore(), cfg: configFrom() });
+  const r = await app.handle(new Request('http://x/', { headers: { accept: 'text/html,application/xhtml+xml' } }), '1');
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://codecustard.github.io/continuum/hub/#outside');
+  assert.equal((await app.handle(new Request('http://x/'), '1')).status, 404);
+  assert.equal((await app.handle(new Request('http://x/nope', { headers: { accept: 'text/html' } }), '1')).status, 404);
+  assert.equal((await app.handle(new Request('http://x/health', { method: 'HEAD' }), '1')).status, 200);
+  await app.cron();
+  const h = await (await app.handle(new Request('http://x/health'), '1')).json();
+  assert.ok(h.cron?.at, 'the last cron run shows on /health');
+});
