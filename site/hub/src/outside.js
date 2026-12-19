@@ -199,6 +199,7 @@ Promise.all([fetch('outside.json').then((r) => r.json()), fetch('outside/links.j
         redraw.forEach((f) => f(''));
         try {
           const r = await cache(q);
+          if (r.error) { $('#oNote').textContent = /lookups|slow down/.test(r.error) ? 'Too many lookups right now. Try again in a bit.' : "Couldn't look that up right now."; return; }
           if (!r.lookup?.ok) { $('#oNote').textContent = r.lookup?.reason ? `Couldn't add that one: ${r.lookup.reason}.` : 'Nothing found for that.'; return; }
           $('#oNote').textContent = r.lookup.new ? `Added ${r.source.name} to the Hub. The rest of it fills in over the next day.` : `${r.source.name} is already here.`;
           if (!SRC[r.source.id]) { const s = fromBox({ ...r.source, fresh: r.lookup.new }); SRC[s.id] = s; sources.push(s); column(s, { first: true }).scrollIntoView({ block: 'nearest' }); }
