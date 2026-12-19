@@ -1,4 +1,6 @@
 // "From other games": outside collections the hub indexes, side by side, with cross-links between them.
+// With the index service up (outside.json index_url), everything comes from it, including collections
+// added because someone searched their address; else the lists built into the site are used.
 // Each source has an adapter with one job: list({ page, query }) → { items, total, live, more }.
 // An item is { name, image, what, link, source, id }. Presentation only; not part of the spec.
 // Pages draw from the source's saved list (rebuilt daily in CI); one check per visit adds anything newer.
@@ -90,15 +92,43 @@ function list(src) {
 }
 const ADAPTERS = { icrc7, list };
 
+// ---- adapter: the hub index service (served from our box), when it's up ----
+// It holds every source, including collections added because someone searched their address.
+function box(src, base, cache) {
+  return {
+    async list({ page = 0, query = '' }) {
+      if (query) {
+        const r = await cache(query);
+        const hits = (r.results ?? []).filter((x) => x.source === src.id);
+        return { items: hits.slice(page * PAGE, page * PAGE + PAGE), total: hits.length, live: true, more: (page + 1) * PAGE < hits.length };
+      }
+      const r = await withTimeout(fetch(`${base}/source/${encodeURIComponent(src.id)}?page=${page}`).then((x) => { if (!x.ok) throw new Error(x.status); return x.json(); }), 8000);
+      return { items: r.items, total: r.source.count, live: true, more: r.more };
+    },
+  };
+}
+const looksLikeId = (q) => /^(0x[0-9a-fA-F]{40}|ronin:[0-9a-fA-F]{40}|0x[0-9a-fA-F]{64}|[a-z0-9]{5}(-[a-z0-9]{5}){3}-cai)$/.test(q.trim());
+
 // ---- page ----
 const pic = (it, size = 64) => it.image ? `<img src="${esc(it.image)}" alt="" width="${size}" height="${size}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="ph" aria-hidden="true"></span>';
-Promise.all([fetch('outside.json').then((r) => r.json()), fetch('outside/links.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(([O, L]) => {
-  const sources = (O.sources ?? []).filter((s) => !s.hidden && ADAPTERS[s.adapter]);
+async function boxUp(url) {
+  if (!url) return null;
+  try { const r = await withTimeout(fetch(`${url}/index.json`), 4000); return r.ok ? await r.json() : null; } catch { return null; }
+}
+Promise.all([fetch('outside.json').then((r) => r.json()), fetch('outside/links.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(async ([O, L]) => {
+  const base = String(O.index_url ?? '').replace(/\/$/, '');
+  const B = await boxUp(base); // null: the box is down or not set up, so use the lists built into the site
+  const CONF = Object.fromEntries((O.sources ?? []).map((s) => [s.id, s]));
+  const fromBox = (b) => ({ ...(CONF[b.id] ?? {}), id: b.id, name: b.name, link: b.link, item_link: CONF[b.id]?.item_link ?? b.link, kind: b.kind ?? CONF[b.id]?.kind, any_image: true, adapter: 'box', fresh: b.fresh });
+  let sources = B ? (B.sources ?? []).filter((b) => !CONF[b.id]?.hidden).map(fromBox) : (O.sources ?? []).filter((s) => !s.hidden && ADAPTERS[s.adapter]);
   if (!sources.length) return;
   const SRC = Object.fromEntries(sources.map((s) => [s.id, s]));
+  const searches = new Map();
+  const cache = (q) => { if (!searches.has(q)) searches.set(q, withTimeout(fetch(`${base}/search?q=${encodeURIComponent(q)}`).then((r) => r.json()), 30000)); return searches.get(q); };
+  const adapterFor = (s) => (B ? box(s, base, cache) : ADAPTERS[s.adapter](s));
   const related = L?.related ?? {}, takes = L?.takes ?? {}, kinds = L?.kinds ?? {};
   const shown = new Map(); // "src:id" -> item, for the detail view
-  const find = async (sid, id) => shown.get(`${sid}:${id}`) ?? (await snapshot(SRC[sid]))?.list.find((x) => x.id === id);
+  const find = async (sid, id) => shown.get(`${sid}:${id}`) ?? (CONF[sid]?.snapshot ? (await snapshot(CONF[sid]))?.list.find((x) => String(x.id) === String(id)) : null);
 
   // detail: picture, what it is, the game it's from, related things in other games, our games that take it
   async function open(sid, id) {
@@ -116,22 +146,20 @@ Promise.all([fetch('outside.json').then((r) => r.json()), fetch('outside/links.j
       ${games.length ? `<h3 class="oh3">Could show up in</h3><p>${games.map((g) => `<a href="#game-${esc(g.game)}" data-close>${esc(g.name)}</a> <span class="small">${esc(g.as)}</span>`).join('<br>')}</p>` : ''}</div>`;
     if (!$('#dlg').open) $('#dlg').showModal();
   }
-  $('#dInfo').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-oitem]'); if (b) { const [sid, id] = b.dataset.oitem.split(':'); open(sid, Number(id)); return; }
-    if (e.target.closest('[data-close]')) $('#dlg').close();
-  });
-
-  $('#oList').innerHTML = sources.map((s) => `<div class="ocol" data-src="${esc(s.id)}">
-    <div class="oh"><h3><a href="${esc(s.link)}" rel="noopener">${esc(s.name)}</a></h3><span class="small" data-state role="status" aria-live="polite">Loading…</span></div>
-    <div class="ogrid" data-grid></div>
-    <div class="opager"><button class="btn line" data-prev>Previous</button><span class="small" data-pg></span><button class="btn line" data-next>Next</button></div></div>`).join('');
+  const pick = (e) => { const b = e.target.closest('[data-oitem]'); if (!b) return false; const k = b.dataset.oitem; const i = k.indexOf(':'); open(k.slice(0, i), k.slice(i + 1)); return true; };
+  $('#dInfo').addEventListener('click', (e) => { if (!pick(e) && e.target.closest('[data-close]')) $('#dlg').close(); });
+  $('#oList').addEventListener('click', pick);
   $('#outside').hidden = false;
-  $('#oList').addEventListener('click', (e) => { const b = e.target.closest('[data-oitem]'); if (b) { const [sid, id] = b.dataset.oitem.split(':'); open(sid, Number(id)); } });
+
   const redraw = [];
-  let t; $('#oq').oninput = (e) => { clearTimeout(t); t = setTimeout(() => redraw.forEach((f) => f(e.target.value.slice(0, 60))), 250); };
-  for (const s of sources) {
-    const box = document.querySelector(`.ocol[data-src="${CSS.escape(s.id)}"]`);
-    const ad = ADAPTERS[s.adapter](s);
+  function column(s, { first = false } = {}) {
+    const box = document.createElement('div');
+    box.className = 'ocol'; box.dataset.src = s.id;
+    box.innerHTML = `<div class="oh"><h3><a href="${esc(s.link)}" rel="noopener">${esc(s.name)}</a>${s.fresh ? ' <span class="onew">New to the Hub</span>' : ''}</h3><span class="small" data-state role="status" aria-live="polite">Loading…</span></div>
+      <div class="ogrid" data-grid></div>
+      <div class="opager"><button class="btn line" data-prev>Previous</button><span class="small" data-pg></span><button class="btn line" data-next>Next</button></div>`;
+    $('#oList')[first ? 'prepend' : 'append'](box);
+    const ad = adapterFor(s);
     let page = 0, query = '', seq = 0;
     const draw = async () => {
       const my = ++seq;
@@ -154,5 +182,32 @@ Promise.all([fetch('outside.json').then((r) => r.json()), fetch('outside/links.j
     box.querySelector('[data-next]').onclick = () => { page++; draw(); };
     redraw.push((q) => { query = q; page = 0; draw().catch(() => {}); });
     draw().catch(() => { box.querySelector('[data-state]').textContent = `couldn't load right now`; box.querySelector('[data-grid]').innerHTML = ''; });
+    return box;
   }
+  for (const s of sources) column(s);
+
+  // search: names across every source; with the index service up, an address or id we don't have
+  // yet is read right then and shows up as a new collection
+  let t;
+  $('#oq').oninput = (e) => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      const q = e.target.value.slice(0, 120).trim();
+      $('#oNote').textContent = '';
+      if (B && looksLikeId(q)) {
+        $('#oNote').textContent = 'Looking that up…';
+        redraw.forEach((f) => f(''));
+        try {
+          const r = await cache(q);
+          if (!r.lookup?.ok) { $('#oNote').textContent = r.lookup?.reason ? `Couldn't add that one: ${r.lookup.reason}.` : 'Nothing found for that.'; return; }
+          $('#oNote').textContent = r.lookup.new ? `Added ${r.source.name} to the Hub. The rest of it fills in over the next day.` : `${r.source.name} is already here.`;
+          if (!SRC[r.source.id]) { const s = fromBox({ ...r.source, fresh: r.lookup.new }); SRC[s.id] = s; sources.push(s); column(s, { first: true }).scrollIntoView({ block: 'nearest' }); }
+          else document.querySelector(`.ocol[data-src="${CSS.escape(r.source.id)}"]`)?.scrollIntoView({ block: 'nearest' });
+        } catch { $('#oNote').textContent = "Couldn't look that up right now."; }
+        return;
+      }
+      if (!B && looksLikeId(q)) { $('#oNote').textContent = "Adding a new collection by its address isn't available right now."; redraw.forEach((f) => f('')); return; }
+      redraw.forEach((f) => f(q.slice(0, 60)));
+    }, looksLikeId(e.target.value) ? 0 : 250);
+  };
 }).catch(() => {});

@@ -7,6 +7,10 @@ The hub lists collections from games that never joined Continuum, the way any ag
 - **Nothing is a Continuum record.** Outside items aren't in `catalog.json`, and `add`/MCP don't see them.
 - **Takedowns.** The hub footer says where to ask. Add an item's id to the source's `exclude`, or set `"hidden": true` on a source to take all of it off.
 
+## The index service
+
+`services/hub-index/` is a small service on our own server that holds the index: every source, plus collections added because someone pasted their address into the Hub's search (a Ronin `0x…` contract or an ICP canister id). It reads the first 20 items right then and the rest a little each day, keeps one entry per design where the collection has a type field, and skips sets with no names or pictures and numbered profile-picture sets with no game data. The Hub uses it when `index_url` in `site/hub/outside.json` is set and the service answers; otherwise it uses the lists built into the site. Setup: `services/hub-index/DEPLOY.md`.
+
 ## Cross-links
 
 `site/hub/outside-links.mjs` (daily, after the lists; no network) writes `site/hub/outside/links.json`:
