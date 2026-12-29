@@ -46,8 +46,8 @@ export function creditOf(rec: any, ref: string): string {
 
 // A tiny app script: a label over the model with the credit (editable as a text field).
 const script = (credit: string) => `app.configure([{ key: 'credit', type: 'text', label: 'Credit', initial: ${JSON.stringify(credit)} }])
-const ui = app.create('ui'); ui.billboard = 'y'; ui.position.y = 1.2; ui.width = 360; ui.height = 40; ui.backgroundColor = 'rgba(0,0,0,0.55)'; ui.padding = 6; ui.borderRadius = 8
-const t = app.create('uitext'); t.value = props.credit || ${JSON.stringify(credit)}; t.color = '#ffffff'; t.fontSize = 13
+const ui = app.create('ui'); ui.billboard = 'y'; ui.position.y = 1.3; ui.width = 520; ui.height = 52; ui.backgroundColor = 'rgba(0,0,0,0.55)'; ui.padding = 6; ui.borderRadius = 8; ui.justifyContent = 'center'
+const t = app.create('uitext'); t.value = (props.credit || ${JSON.stringify(credit)}).replace(/ · (?=[^·]*$)/, '\\n'); t.color = '#ffffff'; t.fontSize = 13; t.textAlign = 'center'
 ui.add(t); app.add(ui)
 `;
 
